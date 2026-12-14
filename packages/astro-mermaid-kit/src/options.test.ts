@@ -22,7 +22,7 @@ describe('resolveOptions', () => {
       sourceView: 'plain',
       figureClasses: [],
       validate: false,
-      feed: { mode: 'image', format: 'png', scale: 2 },
+      feed: { mode: 'image', format: 'png', scale: 2, onUnavailable: 'source' },
       mermaidConfig: {},
       iconPacks: [],
       autoRegister: true,
@@ -104,13 +104,34 @@ describe('resolveOptions', () => {
       mode: 'link',
       format: 'png',
       scale: 2,
+      onUnavailable: 'source',
     });
     expect(resolveOptions({ feed: { format: 'svg', scale: 3 } }, plain).feed).toEqual({
       mode: 'image',
       format: 'svg',
       scale: 3,
+      onUnavailable: 'source',
     });
   });
+
+  it('keeps feed.onUnavailable, which defaults to source', () => {
+    const feed = (onUnavailable: 'source' | 'error') =>
+      resolveOptions({ feed: { onUnavailable } }, plain).feed;
+    expect(resolveOptions({ feed: {} }, plain).feed).toMatchObject({ onUnavailable: 'source' });
+    expect(feed('source')).toMatchObject({ onUnavailable: 'source' });
+    expect(feed('error')).toMatchObject({ onUnavailable: 'error' });
+    // `feed: false` has no images to miss.
+    expect(resolveOptions({ feed: false }, plain).feed).toBe(false);
+  });
+
+  it.each([null, true, false, 'throw', 'warn', 1])(
+    'throws for feed.onUnavailable: %j',
+    (onUnavailable) => {
+      expect(() => resolveOptions({ feed: { onUnavailable } } as never, plain)).toThrow(
+        `astro-mermaid-kit: feed.onUnavailable must be 'source' or 'error' (got ${JSON.stringify(onUnavailable)})`,
+      );
+    },
+  );
 
   it('keeps autoRegister false', () => {
     expect(resolveOptions({ autoRegister: false }, plain).autoRegister).toBe(false);

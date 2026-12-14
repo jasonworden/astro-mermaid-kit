@@ -30,9 +30,20 @@ const VARIANTS = {
   base: { MERMAID_KIT_BASE: '/docs/' },
   noPlaywright: { MERMAID_KIT_NO_PLAYWRIGHT: '1' },
   svg: { MERMAID_KIT_FEED_FORMAT: 'svg' },
+  required: { MERMAID_KIT_FEED_UNAVAILABLE: 'error' },
+  notRequired: { MERMAID_KIT_NO_PLAYWRIGHT: '1', MERMAID_KIT_FEED_UNAVAILABLE: 'source' },
 } satisfies Record<string, Record<string, string>>;
 type Variant = keyof typeof VARIANTS;
-const WITHOUT_CHROMIUM: Variant[] = ['source', 'noPlaywright'];
+const WITHOUT_CHROMIUM: Variant[] = ['source', 'noPlaywright', 'notRequired'];
+
+/** A build that has to fail: images required, and no Playwright to draw them. */
+const REQUIRED_WITHOUT_PLAYWRIGHT = {
+  MERMAID_KIT_NO_PLAYWRIGHT: '1',
+  MERMAID_KIT_FEED_UNAVAILABLE: 'error',
+};
+const UNAVAILABLE =
+  "astro-mermaid-kit: feed images need Playwright's Chromium, and feed.onUnavailable is " +
+  "'error'. Install it: pnpm exec playwright install chromium";
 
 /**
  * This process's environment without the variables Vitest sets for Vite. A build started from
@@ -50,6 +61,9 @@ const root = mkdtempSync(join(tmpdir(), 'astro-mermaid-kit-feed-'));
 const outDir = (variant: Variant) => join(root, variant, 'dist');
 /** Each build's console output. */
 const logs = new Map<Variant, string>();
+/** How the build that has to fail ended. */
+let failed: { code: unknown; output: string } | undefined;
+const failedOut = join(root, 'failed', 'dist');
 
 beforeAll(async () => {
   const variants = (Object.keys(VARIANTS) as Variant[]).filter(
@@ -71,7 +85,22 @@ beforeAll(async () => {
     });
     logs.set(variant, stdout + stderr);
   }
-}, 300_000);
+  try {
+    await run('pnpm', ['exec', 'astro', 'build', '--force'], {
+      cwd: fixture.dir,
+      env: {
+        ...buildEnv,
+        ...REQUIRED_WITHOUT_PLAYWRIGHT,
+        MERMAID_KIT_OUT: failedOut,
+        MERMAID_KIT_CACHE: join(root, 'failed', 'cache'),
+      },
+      maxBuffer: 64 * 1024 * 1024,
+    });
+  } catch (error) {
+    const { code, stdout, stderr } = error as { code?: unknown; stdout?: string; stderr?: string };
+    failed = { code, output: `${stdout ?? ''}${stderr ?? ''}` };
+  }
+}, 480_000);
 
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
@@ -274,6 +303,12 @@ describe(`feed images on satteri-ec${NEEDS_CHROMIUM}`, () => {
     },
     120_000,
   );
+
+  it.skipIf(!chromium)("onUnavailable: 'error' with Chromium: the same images, same names", () => {
+    expect(imageFiles(outDir('required'))).toEqual(imageFiles(dist));
+    expect(images(feedItems(outDir('required')))).toEqual(images(feedItems(dist)));
+    expect(logs.get('required')).not.toContain(WARNING);
+  });
 });
 
 describe('feeds without images on satteri-ec', () => {
@@ -303,5 +338,30 @@ describe('feeds without images on satteri-ec', () => {
       expect(item.querySelector('img')).toBeNull();
     }
     expect(existsSync(join(dist, '_mermaid'))).toBe(false);
+  });
+
+  it("onUnavailable: 'source' without Playwright: the same as the default", () => {
+    const dist = outDir('notRequired');
+    const warnings = logs
+      .get('notRequired')!
+      .split('\n')
+      .filter((line) => line.includes(WARNING));
+    expect(warnings).toHaveLength(1);
+    const items = feedItems(dist);
+    expect(items).toHaveLength(POSTS);
+    for (const item of items) {
+      expect(item.querySelector('pre > code.language-mermaid')).not.toBeNull();
+      expect(item.querySelector('img')).toBeNull();
+    }
+    expect(existsSync(join(dist, '_mermaid'))).toBe(false);
+  });
+
+  it("onUnavailable: 'error' without Playwright: the build fails and says how to fix it", () => {
+    expect(failed, 'the build succeeded').toBeDefined();
+    expect(failed!.code).not.toBe(0);
+    expect(failed!.output).toContain(UNAVAILABLE);
+    // An error, not the fallback: no warning, and no feed with source in it.
+    expect(failed!.output).not.toContain(WARNING);
+    expect(existsSync(join(failedOut, 'rss.xml'))).toBe(false);
   });
 });

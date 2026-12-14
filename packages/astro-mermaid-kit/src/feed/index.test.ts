@@ -9,7 +9,7 @@ import { h } from 'hastscript';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveOptions } from '../options.js';
 import type { MermaidKitOptions } from '../options.js';
-import { STATE_ENV, initState } from '../state.js';
+import { STATE_ENV, initState, readState } from '../state.js';
 import { findChromium } from './chromium.js';
 import { diagramImagePath } from './image-path.js';
 import { resetWarnings } from '../warnings.js';
@@ -254,6 +254,78 @@ describe('feedHtml', () => {
     expect(String(warn.mock.calls[0]?.[0])).toMatch(/^\n\[astro-mermaid-kit\] /);
     expect(String(warn.mock.calls[0]?.[0])).toContain('playwright install chromium');
     expect(manifestLines()).toEqual([]);
+  });
+});
+
+describe("feed.onUnavailable: 'error'", () => {
+  const MESSAGE =
+    "astro-mermaid-kit: feed images need Playwright's Chromium, and feed.onUnavailable is " +
+    "'error'. Install it: pnpm exec playwright install chromium";
+
+  beforeEach(() => {
+    init({ feed: { onUnavailable: 'error' } });
+  });
+
+  it('carries the option in the state the helpers read', () => {
+    expect(readState().options.feed).toMatchObject({ onUnavailable: 'error' });
+  });
+
+  it('without Chromium: feedHtml throws, with no warning and no image recorded', async () => {
+    vi.mocked(findChromium).mockResolvedValue(null);
+    await expect(feedHtml(figureHtml(), { url: URL_ })).rejects.toThrow(MESSAGE);
+    expect(warn).not.toHaveBeenCalled();
+    expect(manifestLines()).toEqual([]);
+  });
+
+  it('without Chromium: throws on every call, not only the first', async () => {
+    vi.mocked(findChromium).mockResolvedValue(null);
+    await expect(feedHtml(figureHtml(), { url: URL_ })).rejects.toThrow(MESSAGE);
+    await expect(feedHtml(figureHtml(), { url: URL_ })).rejects.toThrow(MESSAGE);
+  });
+
+  it('without Chromium: feedFigure throws too', async () => {
+    vi.mocked(findChromium).mockResolvedValue(null);
+    const figure = fromHtml(figureHtml(SOURCE, { caption: false }), { fragment: true })
+      .children[0] as Element;
+    await expect(feedFigure(figure, { url: URL_ })).rejects.toThrow(MESSAGE);
+  });
+
+  it.each(['image', 'image-and-source'] as const)(
+    'without Chromium: throws for a call that asks for %s over a site mode of source',
+    async (mode) => {
+      init({ feed: { mode: 'source', onUnavailable: 'error' } });
+      vi.mocked(findChromium).mockResolvedValue(null);
+      await expect(feedHtml(figureHtml(), { url: URL_, mode })).rejects.toThrow(MESSAGE);
+    },
+  );
+
+  it.each(['source', 'link'] as const)(
+    'without Chromium: %s mode needs no image, so it does not throw or check',
+    async (mode) => {
+      vi.mocked(findChromium).mockResolvedValue(null);
+      await expect(feedHtml(figureHtml(), { url: URL_, mode })).resolves.toBeTypeOf('string');
+      expect(findChromium).not.toHaveBeenCalled();
+    },
+  );
+
+  it('without Chromium: a document with no figures does not throw', async () => {
+    vi.mocked(findChromium).mockResolvedValue(null);
+    await expect(feedHtml('<p>x</p>', { url: URL_ })).resolves.toBe('<p>x</p>');
+  });
+
+  it('with Chromium: images as usual', async () => {
+    expect(await feedHtml(figureHtml(), { url: URL_ })).toBe(imageP());
+    expect(manifestLines()).toHaveLength(1);
+  });
+});
+
+describe("feed.onUnavailable: 'source'", () => {
+  it('without Chromium: the same source output and single warning as the default', async () => {
+    init({ feed: { onUnavailable: 'source' } });
+    vi.mocked(findChromium).mockResolvedValue(null);
+    expect(await feedHtml(figureHtml(), { url: URL_ })).toBe(`${sourcePre}${PLAIN_CAPTION}`);
+    expect(await feedHtml(figureHtml(), { url: URL_ })).toBe(`${sourcePre}${PLAIN_CAPTION}`);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });
 

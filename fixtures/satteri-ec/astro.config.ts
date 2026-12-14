@@ -29,6 +29,9 @@ export default defineConfig({
         ...(env.MERMAID_KIT_FEED_FORMAT
           ? { format: env.MERMAID_KIT_FEED_FORMAT as 'png' | 'svg' }
           : {}),
+        ...(env.MERMAID_KIT_FEED_UNAVAILABLE
+          ? { onUnavailable: env.MERMAID_KIT_FEED_UNAVAILABLE as 'source' | 'error' }
+          : {}),
       },
     }),
     [expressiveCode({ shiki: { langs: [mermaidGrammar] } }), mdx()],

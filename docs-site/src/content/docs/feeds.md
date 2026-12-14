@@ -127,7 +127,18 @@ pnpm exec playwright install chromium
 fall back to `source` for the whole build and log one warning naming `playwright install chromium`.
 The warning only appears on sites that call the feed helper. The build itself never needs Chromium.
 
-With `feed: false`, the image modes give `source` output without a warning. A `mode: 'link'` or
+To fail the build instead of falling back, set `onUnavailable`:
+
+```js
+mermaidKit({ feed: { onUnavailable: 'error' } });
+```
+
+The first feed helper call that needs an image then throws, with the install command in the message.
+Choose `'error'` when the site depends on the images, for example a blog whose feed readers expect
+them. A deploy job that loses its Chromium install then fails, where the default would publish
+diagram source. The default is `'source'`.
+
+With `feed: false`, the image modes give `source` output without a warning or an error. A `mode: 'link'` or
 `mode: 'source'` passed to the helper is still honoured.
 
 Whether feed readers show `<details>` and SVG images is untested.

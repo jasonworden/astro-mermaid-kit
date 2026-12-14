@@ -11,6 +11,12 @@ import { themeVariables } from './palettes/theme-variables.js';
 
 export type FeedMode = 'image' | 'source' | 'image-and-source' | 'link';
 
+/**
+ * What an image mode does when Playwright's Chromium is not there to draw with: `'source'`
+ * gives the diagram source with one warning, `'error'` fails the build.
+ */
+export type FeedOnUnavailable = 'source' | 'error';
+
 /** Options for `mermaidKit()`. */
 export interface MermaidKitOptions {
   palette?: PaletteOption;
@@ -26,7 +32,18 @@ export interface MermaidKitOptions {
   /** Extra class names for the figure and the caption, e.g. `not-prose`. */
   figureClass?: string;
   validate?: false | 'mermaid-lint' | { onInvalid: 'code-block' | 'error' };
-  feed?: false | { mode?: FeedMode; format?: 'png' | 'svg'; scale?: number };
+  feed?:
+    | false
+    | {
+        mode?: FeedMode;
+        format?: 'png' | 'svg';
+        scale?: number;
+        /**
+         * What an image mode does without Playwright's Chromium: `'source'` (the default) puts
+         * the diagram source in the feed and warns once; `'error'` fails the build.
+         */
+        onUnavailable?: FeedOnUnavailable;
+      };
   /** Deep-merged over the kit's pinned Mermaid defaults. */
   mermaidConfig?: Record<string, unknown>;
   /**
@@ -61,7 +78,9 @@ export interface ResolvedOptions {
   sourceView: 'shiki' | 'expressive-code' | 'plain' | false;
   figureClasses: string[];
   validate: false | { onInvalid: 'code-block' | 'error' };
-  feed: false | { mode: FeedMode; format: 'png' | 'svg'; scale: number };
+  feed:
+    | false
+    | { mode: FeedMode; format: 'png' | 'svg'; scale: number; onUnavailable: FeedOnUnavailable };
   mermaidConfig: Record<string, unknown>;
   iconPacks: ResolvedIconPack[];
   autoRegister: boolean;
@@ -117,6 +136,16 @@ function resolveInject(option: unknown): ResolvedOptions['inject'] {
   return { styles: key('styles'), palette: key('palette'), runtime: key('runtime') };
 }
 
+function resolveOnUnavailable(option: unknown): FeedOnUnavailable {
+  if (option === undefined) return 'source';
+  if (option !== 'source' && option !== 'error') {
+    throw new Error(
+      `astro-mermaid-kit: feed.onUnavailable must be 'source' or 'error' (got ${JSON.stringify(option)})`,
+    );
+  }
+  return option;
+}
+
 export function resolveOptions(user: MermaidKitOptions, env: SiteEnv): ResolvedOptions {
   const darkSelector = user.darkSelector ?? DEFAULT_DARK_SELECTOR;
   checkDarkSelector(darkSelector);
@@ -148,7 +177,12 @@ export function resolveOptions(user: MermaidKitOptions, env: SiteEnv): ResolvedO
     feed:
       feed === false
         ? false
-        : { mode: feed.mode ?? 'image', format: feed.format ?? 'png', scale: feed.scale ?? 2 },
+        : {
+            mode: feed.mode ?? 'image',
+            format: feed.format ?? 'png',
+            scale: feed.scale ?? 2,
+            onUnavailable: resolveOnUnavailable(feed.onUnavailable),
+          },
     mermaidConfig: user.mermaidConfig ?? {},
     iconPacks: resolveIconPacks(user.iconPacks),
     autoRegister: user.autoRegister ?? true,

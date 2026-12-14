@@ -131,9 +131,14 @@ See [Validation](../validation/).
 
 ## `feed`
 
-Type: `false | { mode?, format?, scale? }`. Default: `{ mode: 'image', format: 'png', scale: 2 }`.
+Type: `false | { mode?, format?, scale?, onUnavailable? }`. Default:
+`{ mode: 'image', format: 'png', scale: 2, onUnavailable: 'source' }`.
 
 See [Feeds](../feeds/). `scale` is the device pixel ratio PNGs are drawn at.
+
+`onUnavailable` is what the image modes do when Playwright or its Chromium is missing. `'source'`
+puts the diagram source in the feed and logs one warning. `'error'` fails the build; choose it when
+the site depends on the images, for example a blog whose feed readers expect them.
 
 ## `mermaidConfig`
 
