@@ -79,10 +79,12 @@ describe('buildFigure', () => {
     ]);
   });
 
-  it('omits the button when lightbox is false', () => {
+  it('omits the button and the source view when lightbox is false', () => {
+    // The source view is shown only by the lightbox's </> button, so without the lightbox
+    // nothing could show it.
     const [figure] = build('kanban', { ...all, lightbox: false }) as [El];
     const hNames = figure.children?.map((c) => c.data?.hName);
-    expect(hNames).toEqual(['pre', 'div']);
+    expect(hNames).toEqual(['pre']);
   });
 
   it('omits the source view when sourceView is false', () => {

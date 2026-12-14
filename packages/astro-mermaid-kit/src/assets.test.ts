@@ -2,12 +2,13 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mermaidAssets } from './assets.js';
 import { clientConfig, resolveOptions } from './options.js';
 import type { MermaidKitOptions } from './options.js';
 import { paletteCss } from './palettes/css.js';
 import { STATE_ENV, initState } from './state.js';
+import { resetWarnings } from './warnings.js';
 
 let cacheRoot: string;
 let previous: string | undefined;
@@ -35,8 +36,13 @@ describe('mermaidAssets', () => {
     expect(mermaidAssets()).toEqual({});
   });
 
-  it('emits the palette variables when styles are not injected', () => {
-    const resolved = init({ inject: { styles: false }, palette: 'rose-teal' });
+  it('emits nothing for the stylesheet alone: the site imports it, the palette is injected', () => {
+    init({ inject: { styles: false } });
+    expect(mermaidAssets()).toEqual({});
+  });
+
+  it('emits the palette variables when the palette is not injected', () => {
+    const resolved = init({ inject: { palette: false }, palette: 'rose-teal' });
     expect(mermaidAssets()).toEqual({
       paletteCss: paletteCss(resolved.palette, resolved.darkSelector),
     });
@@ -65,5 +71,24 @@ describe('mermaidAssets', () => {
     expect(css).not.toContain('<');
     expect(clientConfigJson).not.toContain('<');
     expect(JSON.parse(clientConfigJson!).light.themeCSS).toBe('</script><b>');
+  });
+});
+
+describe('mermaidAssets without the build state', () => {
+  // A page rendered on demand runs in the server, where the integration did not run.
+  it('emits nothing and warns once, naming <MermaidAssets> and prerendering', () => {
+    delete process.env[STATE_ENV];
+    resetWarnings();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      expect(mermaidAssets()).toEqual({});
+      expect(mermaidAssets()).toEqual({});
+      expect(warn).toHaveBeenCalledTimes(1);
+      const message = String(warn.mock.calls[0]![0]);
+      expect(message).toMatch(/^\n\[astro-mermaid-kit\] <MermaidAssets>/);
+      expect(message).toContain('prerendered');
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

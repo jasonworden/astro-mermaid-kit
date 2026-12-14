@@ -1,8 +1,9 @@
 ---
 // Emits what the integration was told not to inject (`inject` in mermaidKit()), and nothing
-// else: the palette variables when styles are off, and the browser runtime when it is off.
-// Place it in the layouts of pages with diagrams. The stylesheet itself the site imports
-// (`astro-mermaid-kit/styles.css`), in whatever cascade layer it wants.
+// else: the palette variables when `palette` is off, and the browser runtime when `runtime` is
+// off. Place it in the layouts of pages with diagrams. The stylesheet (`styles`) the site imports
+// itself (`astro-mermaid-kit/styles.css`), in whatever cascade layer it wants. On a page
+// rendered on demand it emits nothing and warns once.
 import { mermaidAssets } from 'astro-mermaid-kit/internal';
 import MermaidRuntime from './MermaidRuntime.astro';
 

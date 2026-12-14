@@ -202,27 +202,38 @@ describe('injecting the runtime and the stylesheet', () => {
 });
 
 describe('the inject option', () => {
-  const stages = async (options: MermaidKitOptions) => {
+  /** The stages injected into, and what the page-ssr script imports. */
+  const injected = async (options: MermaidKitOptions) => {
     const { injectScript } = await setup(options);
-    return injectScript.mock.calls.map(([stage]) => String(stage)).sort();
+    const ssr = injectScript.mock.calls.find(([stage]) => stage === 'page-ssr');
+    return {
+      stages: injectScript.mock.calls.map(([stage]) => String(stage)).sort(),
+      styles: String(ssr?.[1] ?? '').includes("import 'astro-mermaid-kit/styles.css'"),
+      palette: String(ssr?.[1] ?? '').includes('palette.css'),
+    };
   };
 
   it.each([
-    [undefined, ['page', 'page-ssr']],
-    [true, ['page', 'page-ssr']],
-    [{}, ['page', 'page-ssr']],
-    [{ styles: false }, ['page']],
-    [{ runtime: false }, ['page-ssr']],
-    [false, []],
-    [{ styles: false, runtime: false }, []],
-  ] as const)('with inject: %j injects into %j', async (inject, expected) => {
-    expect(await stages(inject === undefined ? {} : { inject })).toEqual(expected);
+    [undefined, ['page', 'page-ssr'], true, true],
+    [true, ['page', 'page-ssr'], true, true],
+    [{}, ['page', 'page-ssr'], true, true],
+    [{ styles: false }, ['page', 'page-ssr'], false, true],
+    [{ palette: false }, ['page', 'page-ssr'], true, false],
+    [{ styles: false, palette: false }, ['page'], false, false],
+    [{ runtime: false }, ['page-ssr'], true, true],
+    [false, [], false, false],
+  ] as const)('with inject: %j injects into %j', async (inject, stages, styles, palette) => {
+    expect(await injected(inject === undefined ? {} : { inject })).toEqual({
+      stages,
+      styles,
+      palette,
+    });
   });
 
   it('still writes the state MermaidAssets reads when nothing is injected', async () => {
     await setup({ inject: false });
     const { readState } = await import('./state.js');
-    expect(readState().options.inject).toEqual({ styles: false, runtime: false });
+    expect(readState().options.inject).toEqual({ styles: false, palette: false, runtime: false });
   });
 });
 

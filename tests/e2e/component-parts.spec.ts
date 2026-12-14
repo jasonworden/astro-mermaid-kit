@@ -11,6 +11,9 @@ test('lightbox={false}: no Enlarge button appears and a click opens nothing', as
     const section = page.locator(`#${id}`);
     await expect(section.locator('pre.mermaid > svg')).toBeVisible();
     await expect(section.locator('.mermaid-enlarge')).toHaveCount(0);
+    // No source view either: only the lightbox's </> button could show it.
+    await expect(section.locator('.mermaid-source-toggle')).toHaveCount(0);
+    await expect(section.locator('.mermaid-source')).toHaveCount(0);
     await section.locator('pre.mermaid > svg').click();
     await expect(page.getByRole('dialog')).toBeHidden();
   }

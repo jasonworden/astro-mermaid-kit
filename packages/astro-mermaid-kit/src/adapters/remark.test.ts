@@ -217,6 +217,7 @@ describe('remarkMermaid', () => {
     const [figure] = elements(tree, 'div', 'mermaid-figure');
     expect(classes(figure!)).toEqual(['mermaid-figure', 'not-prose']);
     expect(elements(tree, 'button')).toHaveLength(0);
+    expect(elements(tree, 'div', 'mermaid-source')).toHaveLength(0);
     expect(elements(tree, 'p', 'mermaid-caption')).toHaveLength(0);
   });
 

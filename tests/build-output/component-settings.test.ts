@@ -15,6 +15,7 @@ const VARIANTS = {
   jsx: { MERMAID_KIT_COMPRESS_HTML: 'jsx' },
   plain: { MERMAID_KIT_SYNTAX_HIGHLIGHT: 'false' },
   partsOff: { MERMAID_KIT_PARTS: 'off' },
+  noLightbox: { MERMAID_KIT_PARTS: 'no-lightbox' },
 } satisfies Record<string, Record<string, string>>;
 type Variant = keyof typeof VARIANTS;
 
@@ -94,4 +95,26 @@ describe('<MermaidDiagram> props on a site with captions, lightbox and sourceVie
       expect(figure.nextElementSibling).toBeNull();
     },
   );
+});
+
+describe('lightbox: false on the site', () => {
+  // The source view is shown only by the lightbox's </> button, so it goes too.
+  it.each(['flowchart', 'mindmap'])(
+    'leaves the Markdown figure on %s with no source view',
+    (route) => {
+      const figure = parse(page(fixture, route, outDir('noLightbox'))).querySelector(
+        'div.mermaid-figure',
+      )!;
+      expect([...figure.children].map((child) => child.tagName)).toEqual(['PRE']);
+      expect(figure.nextElementSibling?.matches('p.mermaid-caption')).toBe(true);
+    },
+  );
+
+  it('leaves <MermaidDiagram> with no source view, whatever its props say', () => {
+    const component = parse(page(fixture, 'component', outDir('noLightbox')));
+    for (const id of ['flowchart', 'all-on']) {
+      const figure = component.getElementById(id)!.querySelector('div.mermaid-figure')!;
+      expect([...figure.children].map((child) => child.tagName)).toEqual(['PRE']);
+    }
+  });
 });

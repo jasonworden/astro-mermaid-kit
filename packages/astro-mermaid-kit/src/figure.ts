@@ -81,7 +81,8 @@ export function buildFigure(
     ]),
   ];
   if (options.lightbox) children.push(element('button', enlargeButtonAttributes(label), []));
-  if (options.sourceView !== false) {
+  // Only the lightbox's </> button shows the source view, so it goes with the lightbox.
+  if (options.lightbox && options.sourceView !== false) {
     children.push(
       element('div', { className: ['mermaid-source'], hidden: true }, slots.sourceView(source)),
     );

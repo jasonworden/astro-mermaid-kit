@@ -22,11 +22,12 @@ export interface MermaidKitOptions {
   mermaidConfig?: Record<string, unknown>;
   autoRegister?: boolean;
   /**
-   * What the integration adds to every page: the stylesheet with the palette variables
-   * (`styles`) and the browser runtime (`runtime`). Turn one off to add it only where you want
-   * it, with `<MermaidAssets />` and an import of `astro-mermaid-kit/styles.css`.
+   * What the integration adds to every page: the stylesheet (`styles`), the palette's custom
+   * properties (`palette`) and the browser runtime (`runtime`). Turn one off to add it only
+   * where you want it: import `astro-mermaid-kit/styles.css` yourself, and place
+   * `<MermaidAssets />` for the palette and the runtime.
    */
-  inject?: boolean | { styles?: boolean; runtime?: boolean };
+  inject?: boolean | { styles?: boolean; palette?: boolean; runtime?: boolean };
 }
 
 /** What the integration found out about the site. */
@@ -46,7 +47,7 @@ export interface ResolvedOptions {
   feed: false | { mode: FeedMode; format: 'png' | 'svg'; scale: number };
   mermaidConfig: Record<string, unknown>;
   autoRegister: boolean;
-  inject: { styles: boolean; runtime: boolean };
+  inject: { styles: boolean; palette: boolean; runtime: boolean };
 }
 
 const DEFAULT_DARK_SELECTOR = "html[data-theme='dark']";
@@ -78,12 +79,20 @@ function resolveSourceView(
   return env.highlighter === 'none' ? 'plain' : env.highlighter;
 }
 
-function resolveInject(option: MermaidKitOptions['inject']): ResolvedOptions['inject'] {
+function resolveInject(option: unknown): ResolvedOptions['inject'] {
   if (option === undefined || typeof option === 'boolean') {
     const on = option ?? true;
-    return { styles: on, runtime: on };
+    return { styles: on, palette: on, runtime: on };
   }
-  return { styles: option.styles ?? true, runtime: option.runtime ?? true };
+  if (typeof option !== 'object' || option === null || Array.isArray(option)) {
+    throw new Error('astro-mermaid-kit: inject must be a boolean or an object');
+  }
+  const { styles, palette, runtime } = option as {
+    styles?: boolean;
+    palette?: boolean;
+    runtime?: boolean;
+  };
+  return { styles: styles ?? true, palette: palette ?? true, runtime: runtime ?? true };
 }
 
 export function resolveOptions(user: MermaidKitOptions, env: SiteEnv): ResolvedOptions {
@@ -97,13 +106,16 @@ export function resolveOptions(user: MermaidKitOptions, env: SiteEnv): ResolvedO
 
   const { validate } = user;
   const feed = user.feed === undefined ? {} : user.feed;
+  const lightbox = user.lightbox ?? true;
 
   return {
     palette: resolvePalette(user.palette),
     darkSelector,
     captions: user.captions ?? true,
-    lightbox: user.lightbox ?? true,
-    sourceView: resolveSourceView(user.sourceView, env),
+    lightbox,
+    // The source view is shown only by the lightbox's </> button, so without the lightbox
+    // nothing could show it.
+    sourceView: lightbox ? resolveSourceView(user.sourceView, env) : false,
     figureClasses: [...new Set(figureClasses)],
     validate:
       validate === undefined || validate === false

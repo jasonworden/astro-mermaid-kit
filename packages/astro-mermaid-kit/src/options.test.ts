@@ -23,20 +23,21 @@ describe('resolveOptions', () => {
       feed: { mode: 'image', format: 'png', scale: 2 },
       mermaidConfig: {},
       autoRegister: true,
-      inject: { styles: true, runtime: true },
+      inject: { styles: true, palette: true, runtime: true },
     });
   });
 
   it.each([
-    [undefined, { styles: true, runtime: true }],
-    [true, { styles: true, runtime: true }],
-    [false, { styles: false, runtime: false }],
-    [{}, { styles: true, runtime: true }],
-    [{ styles: false }, { styles: false, runtime: true }],
-    [{ runtime: false }, { styles: true, runtime: false }],
+    [undefined, { styles: true, palette: true, runtime: true }],
+    [true, { styles: true, palette: true, runtime: true }],
+    [false, { styles: false, palette: false, runtime: false }],
+    [{}, { styles: true, palette: true, runtime: true }],
+    [{ styles: false }, { styles: false, palette: true, runtime: true }],
+    [{ palette: false }, { styles: true, palette: false, runtime: true }],
+    [{ runtime: false }, { styles: true, palette: true, runtime: false }],
     [
-      { styles: false, runtime: false },
-      { styles: false, runtime: false },
+      { styles: false, palette: false, runtime: false },
+      { styles: false, palette: false, runtime: false },
     ],
   ] as const)('resolves inject: %j to %j', (inject, expected) => {
     expect(resolveOptions(inject === undefined ? {} : { inject }, plain).inject).toEqual(expected);
@@ -209,6 +210,29 @@ describe('mermaidInitConfig', () => {
     const snapshot = structuredClone(resolved);
     mermaidInitConfig(resolved, 'dark');
     expect(resolved).toEqual(snapshot);
+  });
+});
+
+describe('inject that is neither a boolean nor an object', () => {
+  it.each([null, 'false', 0, ['styles']])('throws for %j', (inject) => {
+    expect(() => resolveOptions({ inject } as never, plain)).toThrow(
+      'astro-mermaid-kit: inject must be a boolean or an object',
+    );
+  });
+});
+
+describe('lightbox off', () => {
+  it.each(['auto', 'shiki', 'expressive-code'] as const)(
+    'turns the source view off too, whatever sourceView says (%s)',
+    (sourceView) => {
+      const resolved = resolveOptions({ lightbox: false, sourceView }, plain);
+      expect(resolved.lightbox).toBe(false);
+      expect(resolved.sourceView).toBe(false);
+    },
+  );
+
+  it('leaves sourceView alone with the lightbox on', () => {
+    expect(resolveOptions({ sourceView: 'shiki' }, plain).sourceView).toBe('shiki');
   });
 });
 

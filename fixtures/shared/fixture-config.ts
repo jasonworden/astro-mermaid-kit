@@ -30,12 +30,13 @@ export const shared: AstroUserConfig = {
  * `MERMAID_KIT_INJECT=false` turns injection off, so only pages whose layout includes
  * `<MermaidAssets />` and imports the stylesheet get the kit's assets.
  * `MERMAID_KIT_PARTS=off` turns captions, the lightbox and the source view off.
+ * `MERMAID_KIT_PARTS=no-lightbox` turns only the lightbox off.
  */
 export function kitOptions(): MermaidKitOptions {
+  const parts = process.env.MERMAID_KIT_PARTS;
   return {
     ...(process.env.MERMAID_KIT_INJECT === 'false' ? { inject: false } : {}),
-    ...(process.env.MERMAID_KIT_PARTS === 'off'
-      ? { captions: false, lightbox: false, sourceView: false }
-      : {}),
+    ...(parts === 'off' ? { captions: false, lightbox: false, sourceView: false } : {}),
+    ...(parts === 'no-lightbox' ? { lightbox: false } : {}),
   };
 }

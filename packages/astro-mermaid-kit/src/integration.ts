@@ -97,12 +97,11 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
         }
         // In the page's CSS before any script runs: the Enlarge button must be hidden
         // before Mermaid draws.
-        if (resolved.inject.styles) {
-          injectScript(
-            'page-ssr',
-            `import 'astro-mermaid-kit/styles.css';\nimport ${JSON.stringify(paletteCssPath())};`,
-          );
-        }
+        const css = [
+          ...(resolved.inject.styles ? [`import 'astro-mermaid-kit/styles.css';`] : []),
+          ...(resolved.inject.palette ? [`import ${JSON.stringify(paletteCssPath())};`] : []),
+        ];
+        if (css.length) injectScript('page-ssr', css.join('\n'));
       },
       'astro:build:start': () => {
         resetManifest();

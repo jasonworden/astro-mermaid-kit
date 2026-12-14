@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resolveOptions } from './options.js';
 import {
   STATE_ENV,
+  hasState,
   initState,
   paletteCssPath,
   readManifest,
@@ -57,9 +58,13 @@ describe('state directory', () => {
     const message =
       "astro-mermaid-kit: the kit's build-time state was not found. Either mermaidKit() is " +
       'missing from integrations in astro.config, or this page is rendered on demand: ' +
-      '<MermaidDiagram> and the feed helpers need prerendered pages.';
+      '<MermaidDiagram> and the feed helpers need prerendered pages, and <MermaidAssets> ' +
+      'emits nothing without them.';
     expect(() => readState()).toThrow(message);
     expect(() => paletteCssPath()).toThrow(message);
+    expect(hasState()).toBe(false);
+    init();
+    expect(hasState()).toBe(true);
   });
 });
 

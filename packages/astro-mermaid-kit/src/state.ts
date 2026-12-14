@@ -55,10 +55,16 @@ function stateDir(): string {
     throw new Error(
       "astro-mermaid-kit: the kit's build-time state was not found. Either mermaidKit() is " +
         'missing from integrations in astro.config, or this page is rendered on demand: ' +
-        '<MermaidDiagram> and the feed helpers need prerendered pages.',
+        '<MermaidDiagram> and the feed helpers need prerendered pages, and <MermaidAssets> ' +
+        'emits nothing without them.',
     );
   }
   return dir;
+}
+
+/** Whether this process has the kit's build-time state: false on a page rendered on demand. */
+export function hasState(): boolean {
+  return Boolean(process.env[STATE_ENV]);
 }
 
 export function readState(): SiteState & { options: ResolvedOptions } {

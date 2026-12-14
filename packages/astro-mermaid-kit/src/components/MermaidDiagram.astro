@@ -18,7 +18,10 @@ interface Props {
   caption?: boolean;
   /** `false` leaves out this diagram's source view. It cannot add one the site turned off. */
   sourceView?: boolean;
-  /** `false` leaves out this diagram's Enlarge button. It cannot add one the site turned off. */
+  /**
+   * `false` leaves out this diagram's Enlarge button, and with it the source view, which only the
+   * lightbox's button shows. It cannot add one the site turned off.
+   */
   lightbox?: boolean;
 }
 
@@ -33,8 +36,9 @@ const captionClass = ['mermaid-caption', ...options.figureClasses];
 const link = { target: '_blank', rel: 'noreferrer noopener' };
 // Each part shows when the site config and the prop both allow it.
 const showCaption = options.captions && caption !== false;
-const showSourceView = options.sourceView !== false && sourceView !== false;
 const showLightbox = options.lightbox && lightbox !== false;
+// Only the lightbox's </> button shows the source view, so it goes with the lightbox.
+const showSourceView = showLightbox && options.sourceView !== false && sourceView !== false;
 // The runtime's lightbox skips a diagram marked off, so it adds no button of its own.
 const diagramAttributes = options.lightbox && !showLightbox ? { 'data-lightbox': 'off' } : {};
 ---
