@@ -236,8 +236,11 @@ export function mermaidInitConfig(o: ResolvedOptions, mode: Mode): Record<string
     // fails, and the reader never sees its source.
     suppressErrorRendering: true,
     // Mermaid 12 made ELK and the `neo` look the defaults. Pin the Mermaid 11 layout and
-    // look: the palettes were tuned for them, and ELK is a separate chunk the page would
-    // otherwise download.
+    // look, for two reasons. ELK is a separate chunk of about 1.5 MB (460 kB gzipped, against
+    // 47 kB for dagre) that every page with a flowchart would otherwise download; and the
+    // palettes were tuned on dagre layouts. ELK stays opt-in: a site opts in with `mermaidConfig: { layout: 'elk' }`, and one
+    // diagram with its frontmatter config; tests/build-output/elk.test.ts and
+    // tests/e2e/elk.spec.ts cover both.
     layout: 'dagre',
     look: 'classic',
     // Mermaid 12 also wraps flowchart labels at 120px (was 200px) and widens every node to

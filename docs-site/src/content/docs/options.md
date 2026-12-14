@@ -384,7 +384,8 @@ stylesheet reads both, so a site can restyle them:
 The kit pins these Mermaid settings, because Mermaid 12 changed them and the palettes were tuned for
 the old ones:
 
-- `layout: 'dagre'` and `look: 'classic'`
+- `layout: 'dagre'` and `look: 'classic'`. Mermaid 12's default layout is ELK, a much larger
+  download: see [The ELK layout](#the-elk-layout).
 - `flowchart: { wrappingWidth: 200, minNodeWidth: 0, subGraphTitleMargin: { top: 4, bottom: 16 } }`
 - `theme: 'base'`
 - a system sans-serif font stack
@@ -392,6 +393,51 @@ the old ones:
 
 It also pins `startOnLoad: false` and `suppressErrorRendering: true`. `mermaidConfig` can override
 any of them. `mermaidConfig.themeVariables` is merged over the palette's.
+
+### The ELK layout
+
+ELK is supported as an opt-in, for a site or for one diagram. It can untangle a large or dense
+flowchart that dagre draws with crossing edges.
+
+**Why the kit pins `dagre`.** Mermaid 12 made ELK its own default layout. ELK is a separate chunk
+of about 1.5 MB, 460 kB gzipped, against 47 kB for dagre, so with Mermaid's default every page
+with a flowchart would download it. The pin is what keeps that chunk off pages that do not need
+it. The second reason is the palettes: their colours were tuned on dagre layouts.
+
+**Where this is going.** ELK stays opt-in and the default stays `dagre`. The download is paid per
+page, and only where a diagram is drawn with ELK, so a site can use it for the one diagram that
+needs it and pay nothing elsewhere. Nothing is installed to turn it on: Mermaid 12 ships ELK and
+loads it on demand.
+
+For every diagram on the site:
+
+```ts
+mermaidKit({ mermaidConfig: { layout: 'elk' } });
+```
+
+For one diagram, in its own frontmatter, on a site that keeps `dagre`:
+
+````md
+```mermaid
+---
+config:
+  layout: elk
+---
+flowchart LR
+  Request --> Router --> Origin
+```
+````
+
+- **What it costs.** ELK is a separate chunk of about 1.5 MB, 460 kB gzipped (Mermaid 12.4). A
+  page downloads it only when one of its diagrams is drawn with ELK. With the site-wide setting
+  that is every page with a flowchart or another diagram type Mermaid lays out with it; a page
+  with only a sequence diagram, say, does not. Pages without it keep loading the 47 kB dagre
+  chunk.
+- **What stays the same.** The palette, the fonts and the kit's other pinned settings apply to an
+  ELK diagram as to any other, in both colour modes, and [feed images](../feeds/) are drawn with
+  the layout the page uses.
+- **What changes.** Node positions and edge routes. The palettes' colours were tuned on dagre
+  layouts, so check a few of your diagrams in both modes.
 
 ## When a diagram fails
 
