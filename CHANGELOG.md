@@ -5,6 +5,8 @@ release may change options or markup.
 
 ## Unreleased
 
+## 0.2.0
+
 ### Integration
 
 - `iconPacks`: Iconify icon sets for architecture diagrams and flowchart icon shapes, each a
@@ -14,6 +16,28 @@ release may change options or markup.
   refused, as it cannot be sent to the browser. A pack that fails to load logs one
   `[astro-mermaid-kit]` error and leaves Mermaid's placeholder in place of its icons, and fails the
   build while drawing feed images. (#7)
+
+### Feeds
+
+- `feed.onUnavailable`: `'source'` (the default, as before) or `'error'`. With `'error'`, a build
+  fails when feed images are wanted and Playwright's Chromium is missing, where the default writes
+  the diagram's source with one warning. `astro dev` always falls back to source. The option does
+  not change image file names. (#21)
+
+### Fixes
+
+- `<MermaidDiagram>` renders its source view with Expressive Code on sites that use it, so it
+  matches a fence's: the site's themes, the frame and the copy button. Shiki sites are unchanged.
+  On Starlight it uses Starlight's copy of Expressive Code, and falls back to Shiki with one
+  warning when Expressive Code is turned off. `astro-expressive-code` is now an optional peer.
+  (#19)
+- The stylesheet keeps its layout in browsers without CSS `:has()`, such as Firefox before 121:
+  a captioned figure no longer keeps extra space under the diagram, and the zoom cursor is back.
+  (#22)
+- The published stylesheet carries `-webkit-mask` prefixes, so the lightbox's icons show in
+  Safari before 15.4 and in Chrome and Edge before 120. (#22)
+- A site that uses `<MermaidDiagram>` without `mermaidKit()` in `integrations` gets the kit's own
+  error naming the fix. (#23)
 
 ## 0.1.0
 
