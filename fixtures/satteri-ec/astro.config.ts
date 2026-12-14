@@ -2,14 +2,30 @@ import mdx from '@astrojs/mdx';
 import { defineConfig } from 'astro/config';
 import expressiveCode from 'astro-expressive-code';
 import mermaidKit from 'astro-mermaid-kit';
+import type { FeedMode } from 'astro-mermaid-kit';
 import { mermaidGrammar } from 'astro-mermaid-kit/grammar';
 import { placeKit, shared } from '../shared/fixture-config';
+
+// The feed tests build this fixture with these switches.
+const env = process.env;
+// Behave as if Playwright were not installed. It is, at the workspace root, so the kit's own
+// switch stands in for a failed import.
+if (env.MERMAID_KIT_NO_PLAYWRIGHT === '1') env.ASTRO_MERMAID_KIT_NO_PLAYWRIGHT = '1';
 
 // Sätteri with Expressive Code. The site registers the kit's grammar with Expressive Code.
 export default defineConfig({
   ...shared,
-  integrations: placeKit(mermaidKit(), [
-    expressiveCode({ shiki: { langs: [mermaidGrammar] } }),
-    mdx(),
-  ]),
+  site: 'https://example.test',
+  ...(env.MERMAID_KIT_BASE ? { base: env.MERMAID_KIT_BASE } : {}),
+  integrations: placeKit(
+    mermaidKit({
+      feed: {
+        ...(env.MERMAID_KIT_FEED_MODE ? { mode: env.MERMAID_KIT_FEED_MODE as FeedMode } : {}),
+        ...(env.MERMAID_KIT_FEED_FORMAT
+          ? { format: env.MERMAID_KIT_FEED_FORMAT as 'png' | 'svg' }
+          : {}),
+      },
+    }),
+    [expressiveCode({ shiki: { langs: [mermaidGrammar] } }), mdx()],
+  ),
 });

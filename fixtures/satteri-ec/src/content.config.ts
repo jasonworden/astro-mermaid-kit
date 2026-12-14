@@ -8,4 +8,9 @@ export const collections = {
     loader: glob({ base: '../shared/content', pattern: '*.md' }),
     schema: z.object({ title: z.string() }),
   }),
+  // Only this fixture has a blog: its posts feed `/rss.xml`, which the feed tests check.
+  blog: defineCollection({
+    loader: glob({ base: './src/blog', pattern: '*.md' }),
+    schema: z.object({ title: z.string(), description: z.string(), pubDate: z.coerce.date() }),
+  }),
 };

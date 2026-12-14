@@ -277,3 +277,13 @@ describe('astro:build:start', () => {
     expect(readManifest()).toEqual([]);
   });
 });
+
+describe('astro:build:done', () => {
+  it('does nothing when the feed named no image', async () => {
+    const { integration, logger } = await setup();
+    const dir = pathToFileURL(`${cacheRoot}/dist/`);
+    await integration.hooks['astro:build:done']!({ dir, logger } as never);
+    expect(logger.info).not.toHaveBeenCalled();
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+});

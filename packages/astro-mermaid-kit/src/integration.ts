@@ -3,6 +3,7 @@ import { remarkMermaid } from './adapters/remark.js';
 import { satteriMermaid } from './adapters/satteri.js';
 import type { AdapterOptions, InvalidFenceInfo } from './adapters/satteri.js';
 import type { ClientConfig } from './client/index.js';
+import { renderFeedImages } from './feed/render.js';
 import { mermaidGrammar } from './grammar.js';
 import { mermaidInitConfig, resolveOptions } from './options.js';
 import type { MermaidKitOptions, ResolvedOptions, SiteEnv } from './options.js';
@@ -116,6 +117,10 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
       },
       'astro:build:start': () => {
         resetManifest();
+      },
+      // The feed route ran during prerendering and recorded the images it links to.
+      'astro:build:done': async ({ dir, logger }) => {
+        await renderFeedImages({ dir, logger });
       },
     },
   };

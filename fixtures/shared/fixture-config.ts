@@ -8,8 +8,13 @@ export function placeKit(kit: AstroIntegration, others: AstroIntegration[]): Ast
   return process.env.MERMAID_KIT_ORDER === 'last' ? [...others, kit] : [kit, ...others];
 }
 
-/** Settings every fixture shares: lossless HTML, and `outDir` from `MERMAID_KIT_OUT` when set. */
+/**
+ * Settings every fixture shares: lossless HTML, `outDir` from `MERMAID_KIT_OUT` and `cacheDir`
+ * from `MERMAID_KIT_CACHE` when set. A test that builds a fixture while another test builds it
+ * too gives each build its own cache, where the kit keeps its state and feed manifest.
+ */
 export const shared: AstroUserConfig = {
   compressHTML: true,
   ...(process.env.MERMAID_KIT_OUT ? { outDir: process.env.MERMAID_KIT_OUT } : {}),
+  ...(process.env.MERMAID_KIT_CACHE ? { cacheDir: process.env.MERMAID_KIT_CACHE } : {}),
 };
