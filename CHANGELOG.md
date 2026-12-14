@@ -5,6 +5,8 @@ release may change options or markup.
 
 ## Unreleased
 
+## 0.3.0
+
 ### Captions
 
 - A fence can carry its own caption: ` ```mermaid caption="Login flow" `. It is inline
