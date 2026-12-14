@@ -1,0 +1,6 @@
+packages:
+  - packages/*
+  - fixtures/*
+  - docs-site
+allowBuilds:
+  esbuild: true

@@ -1,0 +1,4 @@
+pnpm-lock.yaml
+.superpowers/
+# Design and plan documents are hand-wrapped; leave them as written.
+docs/superpowers/

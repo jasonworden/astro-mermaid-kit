@@ -1,0 +1,13 @@
+{
+  "name": "fixture-satteri-shiki",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "astro build"
+  },
+  "dependencies": {
+    "astro": "7.5.1",
+    "astro-mermaid-kit": "workspace:*",
+    "mermaid": "^12.4.1"
+  }
+}
