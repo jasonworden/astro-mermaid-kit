@@ -114,6 +114,6 @@ export function invalidFenceError(info: InvalidFenceInfo): Error {
 /** The default `onInvalid`: a console warning. */
 export function warnInvalid(info: InvalidFenceInfo): void {
   console.warn(
-    `astro-mermaid-kit: invalid mermaid diagram in ${describeFence(info)}; left as a code block`,
+    `[astro-mermaid-kit] invalid mermaid diagram in ${describeFence(info)}; left as a code block`,
   );
 }

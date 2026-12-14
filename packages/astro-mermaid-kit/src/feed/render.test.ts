@@ -344,7 +344,7 @@ describe('renderFeedImages', () => {
       () => new Error('resolved'),
       (e: unknown) => e,
     )) as Error;
-    expect(error.message).toMatch(/Timeout 15000ms exceeded/);
+    expect(error.message).toMatch(/^astro-mermaid-kit: Timeout 15000ms exceeded/);
     expect(error.message).toMatch(/Errors on \/blog\/a\/ while drawing:\nmermaid is not defined/);
   });
 

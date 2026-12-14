@@ -237,16 +237,19 @@ async function renderPage(
   return done.size;
 }
 
+const PREFIX = 'astro-mermaid-kit: ';
+
 /**
- * An error thrown while drawing a page, with the page's own errors added: a script error that
- * stops Mermaid drawing otherwise shows up only as a timeout.
+ * An error thrown while drawing a page, with the kit's prefix and the page's own errors added:
+ * a script error that stops Mermaid drawing otherwise shows up only as a timeout.
  */
 function withPageErrors(error: unknown, pathname: string, errors: string[]): unknown {
-  if (!errors.length) return error;
-  const message = error instanceof Error ? error.message : String(error);
-  return new Error(`${message}\nErrors on ${pathname} while drawing:\n${errors.join('\n')}`, {
-    cause: error,
-  });
+  const raw = error instanceof Error ? error.message : String(error);
+  if (!errors.length && raw.startsWith(PREFIX)) return error;
+  // Playwright's own errors ("Timeout 15000ms exceeded") lack the kit's prefix.
+  let message = raw.startsWith(PREFIX) ? raw : PREFIX + raw;
+  if (errors.length) message += `\nErrors on ${pathname} while drawing:\n${errors.join('\n')}`;
+  return new Error(message, { cause: error });
 }
 
 /**
