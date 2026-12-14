@@ -1,0 +1,14 @@
+---
+// A diagram whose keyword is not in the kit's table, as a Markdown fence and as a component.
+// Built for the caption tests only: Mermaid cannot draw it, so no browser test visits it.
+import { MermaidDiagram } from 'astro-mermaid-kit/components';
+import { Content } from '../../../shared/pages/new-type.md';
+import Base from '../../../shared/layouts/Base.astro';
+---
+
+<Base title="A new diagram type">
+  <section id="markdown"><Content /></section>
+  <section id="component">
+    <MermaidDiagram code={'wardley-beta\n  title Tea shop'} />
+  </section>
+</Base>

@@ -31,8 +31,8 @@ export const shared: AstroUserConfig = {
  * `<MermaidAssets />` and imports the stylesheet get the kit's assets.
  * `MERMAID_KIT_PARTS=off` turns captions, the lightbox and the source view off.
  * `MERMAID_KIT_PARTS=no-lightbox` turns only the lightbox off.
- * `MERMAID_KIT_CAPTIONS=custom` rewords the flowchart and mindmap captions and drops the
- * " in Mermaid" link.
+ * `MERMAID_KIT_CAPTIONS=custom` rewords the flowchart and mindmap captions, adds a `wardley`
+ * type and drops the " in Mermaid" link.
  */
 export function kitOptions(): MermaidKitOptions {
   const parts = process.env.MERMAID_KIT_PARTS;
@@ -51,6 +51,12 @@ export function kitOptions(): MermaidKitOptions {
                 docUrl: 'https://example.test/flowcharts',
               },
               mindmap: { label: 'idea tree', after: ' of ideas' },
+              // Not a built-in type: shows on /new-type/.
+              'wardley-beta': {
+                label: 'Wardley map',
+                after: ' map',
+                docUrl: 'https://example.test/wardley',
+              },
             },
           },
         }
