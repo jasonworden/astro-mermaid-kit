@@ -77,6 +77,7 @@ export default defineConfig<FixtureOptions>({
     ...Object.entries(SMOKE_BROWSERS).flatMap(([browser, device]) =>
       SMOKE_FIXTURES.map((name) => {
         const index = FIXTURES.findIndex((fixture) => fixture.name === name);
+        if (index === -1) throw new Error(`playwright.config: no fixture named ${name}`);
         return {
           name: `${browser}-${name}`,
           testMatch: SMOKE_SPEC,

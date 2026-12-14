@@ -32,12 +32,21 @@ export const BROWSER_TARGETS = [
   'ios_saf >= 15.4',
 ];
 
-/** `css` with the vendor-prefixed declarations BROWSER_TARGETS need, and nothing else changed. */
+/**
+ * `css` with the vendor-prefixed declarations BROWSER_TARGETS need, and nothing else changed.
+ * Throws on any Autoprefixer warning, so a declaration it cannot handle fails the build.
+ */
 function withPrefixes(css) {
-  // Autoprefixer is synchronous, so reading `.css` runs it. It keeps comments and layout.
-  return postcss([autoprefixer({ overrideBrowserslist: BROWSER_TARGETS })]).process(css, {
+  // Autoprefixer is synchronous, so reading the result runs it. It keeps comments and layout.
+  const result = postcss([autoprefixer({ overrideBrowserslist: BROWSER_TARGETS })]).process(css, {
     from: undefined,
-  }).css;
+  });
+  const built = result.css;
+  const warnings = result.warnings();
+  if (warnings.length > 0) {
+    throw new Error(`build-styles: Autoprefixer warned:\n${warnings.join('\n')}`);
+  }
+  return built;
 }
 
 /** The folder holding the package.json of the package `file` belongs to. */
@@ -51,7 +60,10 @@ function packageRoot(file) {
   return dir;
 }
 
-/** The built stylesheet's text, and the mermaid-lightbox version it inlines. */
+/**
+ * The built stylesheet's text, the mermaid-lightbox version it inlines, and `unprefixed`, the
+ * text before Autoprefixer ran.
+ */
 export function buildStyles() {
   const source = readFileSync(join(ROOT, 'src', 'styles.css'), 'utf8');
   if (source.split(LIGHTBOX_IMPORT).length !== 2) {
@@ -68,15 +80,14 @@ export function buildStyles() {
   if (/@import\b/.test(lightbox)) {
     throw new Error('build-styles: mermaid-lightbox/style.css has an @import to inline too');
   }
-  const css = withPrefixes(
+  const unprefixed =
     `/* astro-mermaid-kit's stylesheet, built from src/styles.css. It inlines mermaid-lightbox ${version}'s\n` +
-      `   style.css first, where the source imports it, so it loads nothing else. */\n` +
-      source.replace(
-        LIGHTBOX_IMPORT_WITH_NOTE,
-        `/* mermaid-lightbox ${version}, style.css */\n${lightbox}\n/* end of mermaid-lightbox ${version} */`,
-      ),
-  );
-  return { css, version };
+    `   style.css first, where the source imports it, so it loads nothing else. */\n` +
+    source.replace(
+      LIGHTBOX_IMPORT_WITH_NOTE,
+      `/* mermaid-lightbox ${version}, style.css */\n${lightbox}\n/* end of mermaid-lightbox ${version} */`,
+    );
+  return { css: withPrefixes(unprefixed), version, unprefixed };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

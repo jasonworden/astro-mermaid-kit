@@ -52,8 +52,7 @@ describe("the built stylesheet's vendor prefixes", () => {
     expect(masks).toHaveLength(3);
   });
 
-  it('adds only prefixed declarations to the source rules', () => {
-    const source = readFileSync(join(ROOT, 'src', 'styles.css'), 'utf8');
+  it('adds only prefixed declarations, to the whole stylesheet', () => {
     const declarations = (css: string) => {
       const found: string[] = [];
       postcss.parse(css).walkDecls((decl) => {
@@ -61,9 +60,13 @@ describe("the built stylesheet's vendor prefixes", () => {
       });
       return found;
     };
-    const built = declarations(root.toString());
-    const kit = declarations(source.replace(/@import [^;]+;/, ''));
-    expect(built.slice(-kit.length)).toEqual(kit);
+    const { css, unprefixed } = buildStyles();
+    expect(unprefixed).not.toContain('-webkit-');
+    expect(declarations(css)).toEqual(declarations(unprefixed));
+  });
+
+  it('leaves the :has() fallback at-rule as written', () => {
+    expect(buildStyles().css).toContain('@supports not selector(:has(*)) {');
   });
 
   it('targets the browsers the README states', () => {
@@ -84,10 +87,15 @@ describe("the built stylesheet's vendor prefixes", () => {
 // the :has(), so those browsers keep the look sites had before :has().
 describe(':has() in src/styles.css', () => {
   const root = postcss.parse(readFileSync(join(ROOT, 'src', 'styles.css'), 'utf8'));
-  const body = (rule: Rule) => rule.nodes.map((node) => node.toString()).join('; ');
+  /** A rule's declarations as property, value and importance, whatever its formatting. */
+  const body = (rule: Rule) => {
+    const declarations: [string, string, boolean][] = [];
+    rule.walkDecls((decl) => void declarations.push([decl.prop, decl.value, !!decl.important]));
+    return declarations;
+  };
   const flat = (selector: string) => selector.replace(/\s+/g, ' ').trim();
 
-  const fallbacks = new Map<string, string>();
+  const fallbacks = new Map<string, ReturnType<typeof body>>();
   root.walkAtRules('supports', (atRule) => {
     if (atRule.params !== 'not selector(:has(*))') return;
     atRule.walkRules((rule) => void fallbacks.set(flat(rule.selector), body(rule)));
@@ -103,7 +111,7 @@ describe(':has() in src/styles.css', () => {
       // No :has() selector here nests brackets, so the first `)` closes it.
       const selector = flat(rule.selector.replace(/:has\([^)]*\)/g, ''));
       expect(selector, `${rule.selector} is not a plain :has() rule`).not.toMatch(/:has|,/);
-      expect(fallbacks.get(selector), `no fallback for ${rule.selector}`).toBe(body(rule));
+      expect(fallbacks.get(selector), `no fallback for ${rule.selector}`).toEqual(body(rule));
     }
   });
 
