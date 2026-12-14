@@ -60,6 +60,24 @@ describe('parseInline', () => {
   );
 });
 
+describe('a link target with a control character', () => {
+  // Browsers strip leading control characters, and tabs and line breaks anywhere, before they
+  // read a URL's scheme.
+  it.each([
+    '\u0001javascript:alert(1)',
+    '\u0000javascript:alert(1)',
+    '\u001fjavascript:alert(1)',
+    'java\u0000script:alert(1)',
+    '\u007fjavascript:alert(1)',
+    '\u0085javascript:alert(1)',
+    '/path\u0001',
+  ])('leaves %j as text', (url) => {
+    const text = `[click](${url})`;
+    expect(parseInline(text)).toEqual([{ type: 'text', value: text }]);
+    expect(html(text)).not.toContain('<a');
+  });
+});
+
 describe('inlineHtml', () => {
   it('escapes text, code and link targets', () => {
     expect(html('<b>x</b> & "q" `<i>` [a](/x?a=1&b="2")')).toBe(

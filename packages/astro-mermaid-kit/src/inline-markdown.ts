@@ -10,8 +10,13 @@ export type InlineNode =
   | { type: 'strong' | 'emphasis'; children: InlineNode[] }
   | { type: 'link'; url: string; children: InlineNode[] };
 
-/** A link the caption may carry: relative, a fragment, or http(s), mailto or tel. */
+/**
+ * A link the caption may carry: relative, a fragment, or http(s), mailto or tel. A target with a
+ * control character or a space is never one: browsers drop those before reading the scheme, so
+ * `\u0001javascript:` would pass a check of the text as written.
+ */
 function isSafeUrl(url: string): boolean {
+  if (/[\u0000-\u0020\u007f-\u009f\u2028\u2029]/.test(url)) return false;
   const scheme = /^([A-Za-z][A-Za-z0-9+.-]*):/.exec(url)?.[1]?.toLowerCase();
   return scheme === undefined || ['http', 'https', 'mailto', 'tel'].includes(scheme);
 }
