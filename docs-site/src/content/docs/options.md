@@ -337,6 +337,48 @@ three to keep diagram assets off pages without diagrams, and add the palette and
 with `<MermaidAssets />`. Any other value, or a sub-key that is not a boolean, throws. See
 [Where the assets go](../components/#where-the-assets-go).
 
+## Per-diagram settings
+
+Everything above is for the whole site. A fence sets three things for its own diagram, as
+`key="value"` pairs after the language on its opening line:
+
+````md
+```mermaid caption="Checkout" width="400" align="left"
+flowchart TD
+  Cart --> Pay
+```
+````
+
+| Key       | Value                                                                               | Default    |
+| --------- | ----------------------------------------------------------------------------------- | ---------- |
+| `caption` | Inline Markdown. See [Captions written per diagram](#captions-written-per-diagram). | none       |
+| `width`   | The most the figure takes: pixels (`400`) or a CSS length (`30rem`, `60%`).         | full width |
+| `align`   | `left`, `center` or `right`.                                                        | `center`   |
+
+- Quotes are optional around a single word: `width=400 align=left`. The keys can come in any
+  order. Other text on the line, such as a highlighter's `title="…"` or `{1,3}`, is left alone.
+- `width` is a maximum. The diagram scales down to fit it and is never scaled up, and on a
+  narrow screen the figure is as wide as the page allows. The units are `px`, `rem`, `em`, `ch`,
+  `%` and `vw`.
+- The caption takes the same width and side as its diagram.
+- A `width` or `align` the kit cannot read fails the build with an error that names the value.
+- [`<MermaidDiagram>`](../components/) takes the same three as props.
+- Both adapters read the line the same way, so it works on Sätteri and unified, in Markdown and
+  MDX, and with Shiki or Expressive Code: the kit replaces the fence before a highlighter sees it.
+
+The figure and the caption get `data-align` and, with a width, `style="--mermaid-width: …"`. The
+stylesheet reads both, so a site can restyle them:
+
+```css
+/* On a small screen, let every diagram use the full width. */
+@media (max-width: 40rem) {
+  .mermaid-figure[data-align],
+  .mermaid-caption[data-align] {
+    --mermaid-width: 100% !important;
+  }
+}
+```
+
 ## Pinned Mermaid settings
 
 The kit pins these Mermaid settings, because Mermaid 12 changed them and the palettes were tuned for

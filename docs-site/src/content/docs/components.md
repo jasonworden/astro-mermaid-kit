@@ -36,6 +36,14 @@ components, fill the `caption` slot, which wins over the string:
 </MermaidDiagram>
 ```
 
+`width` and `align` size and place one diagram, as they do on a fence: `width` is the most the
+figure takes, a number of pixels or a CSS length, and `align` is `'left'`, `'center'` or `'right'`.
+See [Per-diagram settings](../options/#per-diagram-settings).
+
+```astro
+<MermaidDiagram code={code} width={400} align="left" />
+```
+
 Three optional props turn a part off for one diagram: `caption={false}`, `sourceView={false}` and
 `lightbox={false}`. They cannot turn on a part the site config turned off. The source view is
 shown only by the lightbox's `</>` button, so `lightbox={false}` leaves out the source view too.

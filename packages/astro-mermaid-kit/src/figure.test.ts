@@ -188,6 +188,34 @@ describe('buildFigure', () => {
     });
   });
 
+  describe('a width and a side', () => {
+    const laidOut = (meta: { width?: string; align?: string; caption?: string }) =>
+      buildFigure('kanban\n  todo', all, slots, meta) as unknown as [El, El];
+
+    it('go on the figure and on its caption', () => {
+      const [figure, caption] = laidOut({ width: '400', align: 'left' });
+      const layout = { style: '--mermaid-width:400px', 'data-align': 'left' };
+      expect(figure.data?.hProperties).toEqual({ className: ['mermaid-figure'], ...layout });
+      expect(caption.data?.hProperties).toEqual({ className: ['mermaid-caption'], ...layout });
+    });
+
+    it('go on a written caption too', () => {
+      const [, caption] = laidOut({ align: 'right', caption: 'Board' });
+      expect(caption.data?.hProperties?.['data-align']).toBe('right');
+    });
+
+    it('add nothing when the fence sets neither', () => {
+      const [figure, caption] = laidOut({});
+      expect(figure.data?.hProperties).toEqual({ className: ['mermaid-figure'] });
+      expect(caption.data?.hProperties).toEqual({ className: ['mermaid-caption'] });
+    });
+
+    it('throw on a value that is not a width or a side', () => {
+      expect(() => laidOut({ width: 'wide' })).toThrow(/width="wide"/);
+      expect(() => laidOut({ align: 'middle' })).toThrow(/align="middle"/);
+    });
+  });
+
   it('words the caption and the Enlarge label from a site table', () => {
     const wording = resolveCaptions({
       types: { kanban: { label: 'task board', before: 'task ', after: '' } },

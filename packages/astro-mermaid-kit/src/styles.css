@@ -114,6 +114,32 @@ p.mermaid-caption {
 .mermaid-caption a:hover {
   color: var(--mermaid-text);
 }
+/* A diagram given a width or a side (`width="400" align="left"` on its fence): the figure and
+   its caption take at most that width, and sit on that side. The diagram follows inside. */
+:is(.mermaid-figure, p.mermaid-caption)[data-align] {
+  max-width: var(--mermaid-width, none);
+  margin-inline: auto;
+}
+:is(.mermaid-figure, p.mermaid-caption)[data-align='left'] {
+  margin-inline: 0 auto;
+}
+:is(.mermaid-figure, p.mermaid-caption)[data-align='right'] {
+  margin-inline: auto 0;
+}
+.mermaid-figure[data-align='left'] pre.mermaid,
+p.mermaid-caption[data-align='left'] {
+  text-align: left;
+}
+.mermaid-figure[data-align='right'] pre.mermaid,
+p.mermaid-caption[data-align='right'] {
+  text-align: right;
+}
+.mermaid-figure[data-align='left'] pre.mermaid svg {
+  margin-inline: 0 auto;
+}
+.mermaid-figure[data-align='right'] pre.mermaid svg {
+  margin-inline: auto 0;
+}
 /* The caption is italic, so emphasis in a written caption is set upright. */
 .mermaid-caption-text em {
   font-style: normal;

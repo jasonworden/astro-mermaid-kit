@@ -19,6 +19,14 @@ release may change options or markup.
   (`mermaid-caption-text`, `mermaid-caption-separator`, `mermaid-caption-type`) for a site's CSS.
   (#2)
 
+### Per-diagram width and alignment
+
+- A fence sets its diagram's width and side: ` ```mermaid width="400" align="left" `.
+  `width` is the most the figure takes, in pixels or a CSS length (`30rem`, `60%`); `align` is
+  `left`, `center` or `right`. The caption follows its diagram. `<MermaidDiagram>` takes both as
+  props. The keys share the fence line with `caption`, on both processors. A value the kit cannot
+  read fails the build. (#6)
+
 ### Integration
 
 - `langs`: the fence languages that become figures, `['mermaid']` by default. `['mermaid', 'mmd']`

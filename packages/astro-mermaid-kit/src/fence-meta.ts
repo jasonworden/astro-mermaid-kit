@@ -6,9 +6,13 @@
 export interface FenceMeta {
   /** The author's caption, as inline Markdown. */
   caption?: string;
+  /** The most the figure takes, as written: `400`, `30rem`, `60%`. Checked by `layoutAttributes`. */
+  width?: string;
+  /** `left`, `center` or `right`, as written. Checked by `layoutAttributes`. */
+  align?: string;
 }
 
-const KEYS: ReadonlySet<string> = new Set<keyof FenceMeta>(['caption']);
+const KEYS: ReadonlySet<string> = new Set<keyof FenceMeta>(['caption', 'width', 'align']);
 
 // key="double", key='single' or key=bare, at the start or after whitespace. Inside quotes a
 // backslash keeps the next character, so `\"` is a quote.
