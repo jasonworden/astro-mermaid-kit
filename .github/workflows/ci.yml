@@ -46,6 +46,11 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm build
 
+      # The docs site is built with the kit, so this also builds a Starlight site from the package.
+      - name: Docs build
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm docs:build
+
       - name: Unit tests
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm test

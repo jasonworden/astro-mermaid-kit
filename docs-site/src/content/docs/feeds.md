@@ -1,0 +1,88 @@
+---
+title: Feeds
+description: Put diagrams in an RSS feed as images drawn at build time.
+sidebar:
+  order: 4
+---
+
+Feed readers do not run scripts, so a drawn-in-the-browser diagram would show nothing. The feed
+helper swaps each figure for an image of the diagram, drawn at build time.
+
+## Use the helper
+
+A feed route passes each post's rendered HTML to `feedHtml()`. Each figure and its caption become an
+image of the diagram, linked to the post:
+
+```ts
+// src/pages/rss.xml.ts
+import rss from '@astrojs/rss';
+import type { APIContext } from 'astro';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { getCollection, render } from 'astro:content';
+import { feedHtml } from 'astro-mermaid-kit/feed';
+
+export const GET = async (context: APIContext) => {
+  const container = await AstroContainer.create();
+  const posts = await getCollection('blog');
+  return rss({
+    title: 'My blog',
+    description: 'Posts with diagrams',
+    site: context.site,
+    items: await Promise.all(
+      posts.map(async (post) => {
+        const link = new URL(`blog/${post.id}/`, context.site).href;
+        const { Content } = await render(post);
+        const html = await container.renderToString(Content);
+        return { title: post.data.title, link, content: await feedHtml(html, { url: link }) };
+      }),
+    ),
+  });
+};
+```
+
+- `feedHtml(html, { url, mode?, format? })` swaps each figure and its caption and returns the HTML.
+  It changes nothing else.
+- `feedFigure(element, { url, mode?, format? })` swaps one `div.mermaid-figure` hast element and
+  returns the nodes to put in its place. Its caption is a sibling, so removing it is up to you. Use
+  it if you already walk the tree.
+- Both are async. `url` is the absolute URL of the post. `mode` and `format` default to the
+  integration's `feed` option.
+
+## Modes
+
+| `mode`             | A figure becomes                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| `image` (default)  | `<p><a href="POST"><img src="IMAGE" alt="ALT"></a></p>`                                          |
+| `source`           | `<pre><code class="language-mermaid">SOURCE</code></pre>`, then the caption as a plain paragraph |
+| `image-and-source` | The image, then the source in a collapsed `<details>`                                            |
+| `link`             | `<p><a href="POST">ALT</a></p>`                                                                  |
+
+The alt text is the diagram's `accTitle` and `accDescr` when it has them, otherwise the caption text
+("A flowchart").
+
+## How the images are drawn
+
+Images are drawn after the build, in `astro:build:done`. The kit serves the build output locally,
+opens each page the feed links to in Playwright's Chromium in light mode, and saves each diagram to
+`<base>_mermaid/<hash>.<format>`. The hash covers the source, the light palette, the Mermaid config,
+the format and the scale, so the same diagram on two pages is one file. PNGs are cropped to the
+diagram plus 16px of padding. A diagram that overflows its box, or any render failure, fails the
+build, because the feed already links to the image. Only prerendered pages get images.
+
+## Playwright
+
+Drawing images needs Playwright and its Chromium:
+
+```bash
+pnpm add -D playwright
+pnpm exec playwright install chromium
+```
+
+`@playwright/test` works in place of `playwright`. Without Playwright or its Chromium, image modes
+fall back to `source` for the whole build and log one warning naming `playwright install chromium`.
+The warning only appears on sites that call the feed helper. The build itself never needs Chromium.
+
+With `feed: false`, the image modes give `source` output without a warning. A `mode: 'link'` or
+`mode: 'source'` passed to the helper is still honoured.
+
+Whether feed readers show `<details>` and SVG images is untested.

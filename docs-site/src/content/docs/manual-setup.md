@@ -1,0 +1,56 @@
+---
+title: Manual setup
+description: Add the Markdown plugin yourself with autoRegister set to false.
+sidebar:
+  order: 7
+---
+
+`autoRegister: false` skips only the Markdown plugin. The integration still injects the stylesheet,
+the palette variables and the browser runtime, and on a Shiki site it still registers the grammar.
+
+## Add the plugin
+
+Add the plugin yourself, with the options you want it to use. It does not read the integration's:
+
+```ts
+import { unified } from '@astrojs/markdown-remark';
+import { defineConfig } from 'astro/config';
+import mermaidKit from 'astro-mermaid-kit';
+import { remarkMermaid } from 'astro-mermaid-kit/remark';
+
+export default defineConfig({
+  markdown: {
+    processor: unified({ remarkPlugins: [[remarkMermaid, { captions: false }]] }),
+  },
+  integrations: [mermaidKit({ autoRegister: false })],
+});
+```
+
+On Sätteri, add `satteriMermaid(options)` from `astro-mermaid-kit/satteri` to the processor's
+`mdastPlugins`. Both take `captions`, `lightbox`, `sourceView` (`'shiki'`, `'expressive-code'`,
+`'plain'` or `false`) and `figureClasses` (an array).
+
+## Validation
+
+With `autoRegister: false`, the `validate` option on `mermaidKit()` does nothing: validation runs in
+the Markdown plugin. Pass it to the plugin instead, as `validate: { onInvalid: 'code-block' }` (or
+`'error'`) together with `isValid`, an async function that says whether a diagram parses. The kit
+does not export its own checker, so build one from `@mermaid-lint/core`:
+
+```ts
+import { validateWithMermaidJS } from '@mermaid-lint/core';
+
+const options = {
+  validate: { onInvalid: 'code-block' as const },
+  isValid: async (source: string) => (await validateWithMermaidJS(source)).ok,
+};
+// [remarkMermaid, options] or satteriMermaid(options)
+```
+
+Invalid fences are reported with `console.warn`, or pass `onInvalid: ({ file, line }) => ...` to
+report them yourself.
+
+## The stylesheet
+
+The stylesheet is also exported as `astro-mermaid-kit/styles.css`, for sites that want to import it
+themselves.
