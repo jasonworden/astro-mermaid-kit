@@ -26,7 +26,10 @@ The first release, 0.1.0.
   warns once.
 - Opt-in validation with `@mermaid-lint/core`: an invalid fence stays a code block with a warning
   that names the file and the fence's line in it, frontmatter included, or fails the build.
-- `satteriMermaid()` and `remarkMermaid` for manual setup, and `astro-mermaid-kit/styles.css`.
+- `satteriMermaid()` and `remarkMermaid` for manual setup.
+- `astro-mermaid-kit/styles.css`, a self-contained stylesheet: mermaid-lightbox's stylesheet is
+  inlined at the top, so a site's own CSS pipeline (Tailwind, say) has no `@import` to resolve and
+  always gets the version the kit was built with, named in a comment at the top.
 
 ### Components
 

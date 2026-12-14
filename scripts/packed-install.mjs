@@ -137,6 +137,32 @@ try {
     }
   }
 
+  // The stylesheet a site imports through its own CSS pipeline is self-contained: it has
+  // mermaid-lightbox's rules inlined and no @import to resolve from the site's folders.
+  const stylesheet = readFileSync(
+    execFileSync(
+      'node',
+      [
+        '--input-type=module',
+        '-e',
+        "console.log(new URL(import.meta.resolve('astro-mermaid-kit/styles.css')).pathname);",
+      ],
+      { cwd: temp, encoding: 'utf8', env: cleanEnv() },
+    ).trim(),
+    'utf8',
+  );
+  const stylesheetProblems = [
+    ...(/@import\b/.test(stylesheet) ? ['has an @import'] : []),
+    ...(stylesheet.includes('.mermaid-lightbox-image') ? [] : ['lacks the mermaid-lightbox rules']),
+    ...(stylesheet.includes('pre.mermaid {') ? [] : ["lacks the kit's rules"]),
+  ];
+  if (stylesheetProblems.length) {
+    console.error(`packed-install: astro-mermaid-kit/styles.css ${stylesheetProblems.join(', ')}`);
+    failed = true;
+  } else {
+    console.log('packed-install: astro-mermaid-kit/styles.css is self-contained');
+  }
+
   // The browser-safe entry resolves from a real install and runs without the integration.
   const config = execFileSync(
     'node',

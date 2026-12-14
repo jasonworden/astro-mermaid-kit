@@ -118,6 +118,10 @@ once. It needs a prerendered page to emit anything: on a page rendered on demand
 nothing and logs one warning. Markdown figures are built on every page whatever `inject` says: a
 figure on a page without the runtime shows its source as text.
 
+The stylesheet `astro-mermaid-kit/styles.css` is self-contained: mermaid-lightbox's rules are
+inlined in it, with the version named in a comment at the top, so your CSS pipeline has no
+`@import` to resolve and your site needs no `mermaid-lightbox` dependency of its own.
+
 A site with a strict Content Security Policy must allow the inline `<style>` and the JSON
 `<script>` that `<MermaidAssets />` writes, for example with a hash or a nonce, or keep injection
 on: injected assets are files.
