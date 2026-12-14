@@ -89,7 +89,7 @@ stale when either changes. To keep older URLs working, redirect them. This prere
 a `_redirects` file (Cloudflare and Netlify read it) from a site's own older naming, here
 `/blog/<post>/diagrams/<sha256 of the source>.png`:
 
-```ts
+````ts
 // src/pages/_redirects.ts
 import { createHash } from 'node:crypto';
 import { getCollection } from 'astro:content';
@@ -105,7 +105,7 @@ export async function GET() {
   }
   return new Response(`${lines.join('\n')}\n`);
 }
-```
+````
 
 `astro dev` does not draw feed images: the hook runs on build only, so in dev the feed's image links
 answer 404. Run `astro build` and `astro preview` to see them.

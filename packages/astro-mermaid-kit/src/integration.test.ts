@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { remarkMermaid } from './adapters/remark.js';
 import { mermaidGrammar } from './grammar.js';
 import { mermaidKit } from './integration.js';
+import { resolveMermaidConfig } from './index.js';
 import type { MermaidKitOptions } from './options.js';
 import { STATE_ENV } from './state.js';
 
@@ -175,6 +176,18 @@ describe('injecting the runtime and the stylesheet', () => {
     expect(config.light!.theme).toBe('base');
     expect(config.dark!.themeVariables).toBeDefined();
     expect(config.light!.themeVariables).not.toEqual(config.dark!.themeVariables);
+  });
+
+  it('gives the runtime what resolveMermaidConfig returns, in both modes', async () => {
+    const options: MermaidKitOptions = {
+      palette: { preset: 'rose-teal', dark: { page: '#0f172b' } },
+      mermaidConfig: { flowchart: { curve: 'step' } },
+    };
+    const { injectScript } = await setup(options);
+    const script = String(injectScript.mock.calls.find(([stage]) => stage === 'page')![1]);
+    const config = JSON.parse(/start\((.*)\);?\s*$/s.exec(script)![1]!);
+    expect(config.light).toEqual(resolveMermaidConfig(options, 'light'));
+    expect(config.dark).toEqual(resolveMermaidConfig(options, 'dark'));
   });
 
   it('injects the stylesheet and the palette variables into page-ssr', async () => {

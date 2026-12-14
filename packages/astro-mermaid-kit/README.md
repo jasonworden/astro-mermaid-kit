@@ -118,7 +118,8 @@ mermaidKit({ palette });
 ```
 
 `astro-mermaid-kit/palettes` also exports the presets (`neutral`, `roseTeal`), `resolvePalette()`,
-`contrast(a, b)` and `checkPalette()`. `checkPalette()` checks one mode and lists the contrast
+`themeVariables()` (see [below](#drawing-a-diagram-outside-a-figure)), `contrast(a, b)` and
+`checkPalette()`. `checkPalette()` checks one mode and lists the contrast
 checks it fails:
 
 ```ts
@@ -131,6 +132,46 @@ The palette is also written as CSS custom properties: each role as `--mermaid-<r
 (`--mermaid-cluster-title`), and each series colour as `--mermaid-series-0` to `--mermaid-series-7`.
 The light values are set on `:root` and the dark ones under `darkSelector`, so your own CSS can use
 the diagram colours.
+
+### Drawing a diagram outside a figure
+
+A page that draws a diagram with Mermaid itself, such as a live playground, can use the kit's
+colours and settings, so its diagram matches the site's figures. Pass `resolveMermaidConfig()` the
+same options you give `mermaidKit()`, and the colour mode. It returns the whole config the kit
+passes to `mermaid.initialize()`: the pinned settings, the palette's theme variables, and your
+`mermaidConfig` merged over them.
+
+```ts
+// src/mermaid-options.ts, imported by astro.config.ts and by the playground
+import type { MermaidKitOptions } from 'astro-mermaid-kit';
+
+export const mermaidOptions: MermaidKitOptions = { palette: 'rose-teal' };
+```
+
+```ts
+// in the playground's <script>
+import mermaid from 'mermaid';
+import { resolveMermaidConfig } from 'astro-mermaid-kit';
+import { mermaidOptions } from '../mermaid-options';
+
+const dark = document.documentElement.matches("html[data-theme='dark']");
+mermaid.initialize(resolveMermaidConfig(mermaidOptions, dark ? 'dark' : 'light'));
+const { svg } = await mermaid.render('preview', source);
+```
+
+`resolveMermaidConfig()` and the modules it loads import nothing from Node, so it runs in the
+browser. The main entry also holds the integration, so a browser bundle that imports from it makes
+Vite log that some Node modules were externalized for the browser; the playground never calls
+them.
+
+For the theme variables alone, `astro-mermaid-kit/palettes` exports `themeVariables(palette, mode)`,
+which turns one mode of a resolved palette into Mermaid's `themeVariables` for the `base` theme:
+
+```ts
+import { resolvePalette, themeVariables } from 'astro-mermaid-kit/palettes';
+
+const variables = themeVariables(resolvePalette('rose-teal').dark, 'dark');
+```
 
 ## Expressive Code
 
@@ -264,7 +305,7 @@ stale when either changes. To keep older URLs working, redirect them. This prere
 a `_redirects` file (Cloudflare and Netlify read it) from a site's own older naming, here
 `/blog/<post>/diagrams/<sha256 of the source>.png`:
 
-```ts
+````ts
 // src/pages/_redirects.ts
 import { createHash } from 'node:crypto';
 import { getCollection } from 'astro:content';
@@ -280,7 +321,7 @@ export async function GET() {
   }
   return new Response(`${lines.join('\n')}\n`);
 }
-```
+````
 
 `astro dev` does not draw feed images: the hook runs on build only, so in dev the feed's image links
 answer 404. Run `astro build` and `astro preview` to see them.

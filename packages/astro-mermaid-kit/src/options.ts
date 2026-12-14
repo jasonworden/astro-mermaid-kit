@@ -1,3 +1,4 @@
+// Imports nothing from Node: `resolveMermaidConfig` is public and may run in the browser.
 import { resolvePalette } from './palettes/index.js';
 import type { Mode, PaletteOption, PalettePair } from './palettes/index.js';
 import { themeVariables } from './palettes/theme-variables.js';
@@ -159,4 +160,21 @@ export function mermaidInitConfig(o: ResolvedOptions, mode: Mode): Record<string
     themeVariables: themeVariables(o.palette[mode], mode),
   };
   return deepMerge(pinned, o.mermaidConfig);
+}
+
+/** Any site: `resolveMermaidConfig` reads no option that depends on the site. */
+const ANY_SITE: SiteEnv = { highlighter: 'shiki', starlight: false };
+
+/**
+ * The full Mermaid config the kit draws with in one colour mode, given the options passed to
+ * `mermaidKit()`: the pinned defaults, the palette's theme variables and `mermaidConfig` merged
+ * over them. It is what the browser runtime passes to `mermaid.initialize()`, for drawing a
+ * diagram outside a figure in the site's colours, such as in a playground. It runs in the browser.
+ * Throws on a bad palette or dark selector, as the integration does.
+ */
+export function resolveMermaidConfig(
+  options: MermaidKitOptions,
+  mode: Mode,
+): Record<string, unknown> {
+  return mermaidInitConfig(resolveOptions(options, ANY_SITE), mode);
 }

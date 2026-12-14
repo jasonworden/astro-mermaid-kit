@@ -33,3 +33,7 @@ Changes after the trial migrations of three sites:
 - The warnings the kit gives while a page renders (no Playwright Chromium for feed images,
   `compressHTML: 'jsx'` with `<MermaidDiagram>`) start on a line of their own instead of on the
   end of Astro's line for the route.
+- `resolveMermaidConfig(options, mode)` from the main entry returns the whole Mermaid config the kit
+  draws with in one mode, and `astro-mermaid-kit/palettes` exports `themeVariables(palette, mode)`,
+  so a page that draws diagrams itself, such as a playground, can match the site's figures. Both
+  run in the browser.

@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { mermaidInitConfig, resolveOptions } from './options.js';
+import { mermaidInitConfig, resolveMermaidConfig, resolveOptions } from './options.js';
 import type { SiteEnv } from './options.js';
 import { resolvePalette } from './palettes/index.js';
 import { themeVariables } from './palettes/theme-variables.js';
@@ -189,5 +192,56 @@ describe('mermaidInitConfig', () => {
     const snapshot = structuredClone(resolved);
     mermaidInitConfig(resolved, 'dark');
     expect(resolved).toEqual(snapshot);
+  });
+});
+
+describe('resolveMermaidConfig', () => {
+  const options = {
+    palette: { preset: 'rose-teal', dark: { page: '#0f172b' } },
+    mermaidConfig: { flowchart: { curve: 'step' }, themeVariables: { fontSize: '15px' } },
+  } as const;
+
+  it.each(['light', 'dark'] as const)(
+    'is mermaidInitConfig of the resolved options in %s mode',
+    (mode) => {
+      expect(resolveMermaidConfig(options, mode)).toEqual(
+        mermaidInitConfig(resolveOptions(options, plain), mode),
+      );
+    },
+  );
+
+  it('uses the defaults with no options', () => {
+    expect(resolveMermaidConfig({}, 'light')).toEqual(
+      mermaidInitConfig(resolveOptions({}, plain), 'light'),
+    );
+  });
+
+  it('throws on a bad palette, as the integration does', () => {
+    expect(() => resolveMermaidConfig({ palette: { light: { node: 'red' } } }, 'light')).toThrow(
+      'astro-mermaid-kit: palette light.node',
+    );
+  });
+});
+
+describe('the modules resolveMermaidConfig and themeVariables load', () => {
+  // A playground calls them in the browser, so nothing they import may be a Node module.
+  it('import nothing from Node', () => {
+    const seen = new Set<string>();
+    const visit = (file: string) => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      const code = readFileSync(file, 'utf8');
+      const imports = code.matchAll(
+        /^\s*(?:(?:import|export)\s[^;]*?\sfrom\s+|import\s+)['"]([^'"]+)['"]/gm,
+      );
+      for (const [, specifier] of imports) {
+        expect(specifier, `${file} imports ${specifier}`).toMatch(/^\./);
+        visit(join(dirname(file), specifier!.replace(/\.js$/, '.ts')));
+      }
+    };
+    const src = dirname(fileURLToPath(import.meta.url));
+    visit(join(src, 'options.ts'));
+    visit(join(src, 'palettes', 'index.ts'));
+    expect(seen.size).toBeGreaterThan(3);
   });
 });

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import * as palettes from './index.js';
 import { PRESETS, checkPalette, neutral, resolvePalette, roseTeal } from './index.js';
+import { themeVariables } from './theme-variables.js';
 
 describe.each(Object.entries(PRESETS))('%s', (_name, pair) => {
   it.each(['light', 'dark'] as const)('%s uses six-digit hex colours throughout', (mode) => {
@@ -75,4 +77,12 @@ it('rose-teal known exceptions', () => {
     'doneBorder on page',
   ]);
   expect(checkPalette(roseTeal.dark)).toEqual([]);
+});
+
+it('exports themeVariables, the theme variables the kit gives Mermaid', () => {
+  expect(palettes.themeVariables).toBe(themeVariables);
+  expect(palettes.themeVariables(roseTeal.dark, 'dark')).toMatchObject({
+    darkMode: true,
+    primaryColor: roseTeal.dark.node,
+  });
 });

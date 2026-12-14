@@ -3,6 +3,8 @@ import { roseTeal } from './rose-teal.js';
 import type { MermaidPalette, PaletteOption, PalettePair, PresetName } from './types.js';
 
 export { neutral, roseTeal };
+export { themeVariables } from './theme-variables.js';
+export type { ThemeVariables } from './theme-variables.js';
 export type { MermaidPalette, Mode, PaletteOption, PalettePair, PresetName } from './types.js';
 
 export const PRESETS: Record<PresetName, PalettePair> = {
