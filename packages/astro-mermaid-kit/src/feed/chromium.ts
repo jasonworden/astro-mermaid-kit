@@ -69,7 +69,7 @@ async function locate(): Promise<ChromiumLauncher | null> {
     let chromium: PlaywrightModule['chromium'];
     try {
       // A variable specifier keeps TypeScript and bundlers from resolving the package.
-      chromium = ((await import(name)) as PlaywrightModule).chromium;
+      chromium = ((await import(/* @vite-ignore */ name)) as PlaywrightModule).chromium;
     } catch {
       continue;
     }

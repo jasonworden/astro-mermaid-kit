@@ -30,3 +30,6 @@ Changes after the trial migrations of three sites:
   feed image is served at, under the site's base, for site code such as redirects from older image
   URLs. It replaces the `diagramImagePath` export, which needed the kit's internal resolved
   options.
+- The warnings the kit gives while a page renders (no Playwright Chromium for feed images,
+  `compressHTML: 'jsx'` with `<MermaidDiagram>`) start on a line of their own instead of on the
+  end of Astro's line for the route.

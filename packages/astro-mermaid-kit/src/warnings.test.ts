@@ -13,13 +13,15 @@ afterEach(() => {
 });
 
 describe('warnOnce', () => {
-  it('warns once per key, with the kit prefix', () => {
+  it('warns once per key, on a line of its own, with the kit prefix', () => {
     warnOnce('a', 'first');
     warnOnce('a', 'first again');
     warnOnce('b', 'second');
+    // The warnings come while Astro is rendering a page, after it has written the route's
+    // name without ending the line.
     expect(warn.mock.calls).toEqual([
-      ['[astro-mermaid-kit] first'],
-      ['[astro-mermaid-kit] second'],
+      ['\n[astro-mermaid-kit] first'],
+      ['\n[astro-mermaid-kit] second'],
     ]);
   });
 
@@ -37,7 +39,7 @@ describe('warnAboutCompressHtml', () => {
     warnAboutCompressHtml('jsx');
     expect(warn).toHaveBeenCalledTimes(1);
     const message = String(warn.mock.calls[0]![0]);
-    expect(message).toMatch(/^\[astro-mermaid-kit\] compressHTML: 'jsx'/);
+    expect(message).toMatch(/^\n\[astro-mermaid-kit\] compressHTML: 'jsx'/);
     expect(message).toContain('compressHTML: true');
   });
 

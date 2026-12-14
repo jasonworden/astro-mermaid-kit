@@ -236,7 +236,7 @@ describe('feedHtml', () => {
     expect(first).toBe(`${sourcePre}${PLAIN_CAPTION}`);
     expect(second).toBe(`${sourcePre}${PLAIN_CAPTION}`);
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(String(warn.mock.calls[0]?.[0])).toMatch(/^\[astro-mermaid-kit\] /);
+    expect(String(warn.mock.calls[0]?.[0])).toMatch(/^\n\[astro-mermaid-kit\] /);
     expect(String(warn.mock.calls[0]?.[0])).toContain('playwright install chromium');
     expect(manifestLines()).toEqual([]);
   });

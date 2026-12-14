@@ -184,6 +184,8 @@ describe('feeds without images on satteri-ec', () => {
       .filter((line) => line.includes(WARNING));
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('pnpm exec playwright install chromium');
+    // On a line of its own, not on the end of Astro's line for the route being rendered.
+    expect(warnings[0]).toMatch(/^\[astro-mermaid-kit\] /);
     for (const item of feedItems(dist)) {
       expect(item.querySelector('pre > code.language-mermaid')).not.toBeNull();
       expect(item.querySelector('img')).toBeNull();
