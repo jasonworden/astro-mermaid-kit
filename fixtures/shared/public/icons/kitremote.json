@@ -1,0 +1,8 @@
+{
+  "prefix": "kitremote",
+  "width": 24,
+  "height": 24,
+  "icons": {
+    "circle": { "body": "<circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"#00c800\"/>" }
+  }
+}

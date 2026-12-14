@@ -111,7 +111,8 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
           injectScript(
             'page',
             `import { start } from 'astro-mermaid-kit/client';\n` +
-              `start(${JSON.stringify(clientConfig(resolved))});`,
+              // `<` escaped: icon packs carry SVG markup, and Astro may inline this script.
+              `start(${JSON.stringify(clientConfig(resolved)).replaceAll('<', '\\u003c')});`,
           );
         }
         // In the page's CSS before any script runs: the Enlarge button must be hidden

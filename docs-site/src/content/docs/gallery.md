@@ -5,7 +5,8 @@ sidebar:
   order: 9
 ---
 
-One diagram of each type, each written as a plain `mermaid` fence: 26 diagrams. Two keywords are
+One diagram of each type, each written as a plain `mermaid` fence: 26 diagrams, and an
+architecture diagram drawn with icons. Two keywords are
 not shown: ZenUML, which needs Mermaid's separate ZenUML plugin that the kit does not load, and
 `graph`, an alias of `flowchart`. Each figure has its caption, the Enlarge button and the source
 view.
@@ -18,6 +19,23 @@ architecture-beta
   service db(database)[Database] in api
   service server(server)[Server] in api
   db:L -- R:server
+```
+
+## Architecture with icons
+
+This site registers four icons as two inline [icon packs](../options/#iconpacks): three
+full-colour logos from Iconify's `logos` set, and Astro's from `simple-icons`. The full-colour logos
+keep their colours in both modes. `logos:astro-icon` is a dark rocket that vanishes in dark mode,
+so Astro's comes from `simple-icons`, whose icons are drawn in the colour of the text.
+
+```mermaid
+architecture-beta
+  group edge(logos:cloudflare-icon)[Cloudflare]
+  service site(simple-icons:astro)[Astro site] in edge
+  service ci(logos:github-actions)[CI]
+  service db(logos:postgresql)[Database]
+  ci:R --> L:site
+  site:R --> L:db
 ```
 
 ## Block

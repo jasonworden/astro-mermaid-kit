@@ -191,6 +191,30 @@ describe('injecting the runtime and the stylesheet', () => {
     expect(config.dark).toEqual(resolveMermaidConfig(options, 'dark'));
   });
 
+  it('inlines icon packs in the injected config, with < escaped', async () => {
+    const icons = { icons: { box: { body: '<rect/></script>' } } };
+    const { injectScript } = await setup({
+      iconPacks: [
+        { name: 'kit', icons },
+        { name: 'web', url: '/w.json' },
+      ],
+    });
+    const script = String(injectScript.mock.calls.find(([stage]) => stage === 'page')![1]);
+    expect(script).not.toContain('</script>');
+    const config = JSON.parse(/start\((.*)\);?\s*$/s.exec(script)![1]!);
+    expect(config.iconPacks).toEqual([
+      { name: 'kit', icons },
+      { name: 'web', url: '/w.json' },
+    ]);
+  });
+
+  it('fails at config time on an icon pack with a loader', async () => {
+    const loader = () => Promise.resolve({ icons: {} });
+    await expect(setup({ iconPacks: [{ name: 'logos', loader } as never] })).rejects.toThrow(
+      /loader function, which cannot be sent to the browser/,
+    );
+  });
+
   it('injects the stylesheet and the palette variables into page-ssr', async () => {
     const { injectScript } = await setup();
     const call = injectScript.mock.calls.find(([stage]) => stage === 'page-ssr');

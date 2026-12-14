@@ -8,6 +8,7 @@ import type { Server } from 'node:http';
 import { dirname, extname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegrationLogger } from 'astro';
+import { ICON_PACK_ERROR } from '../icon-packs.js';
 import { readManifest, readState } from '../state.js';
 import type { FeedImageEntry } from '../state.js';
 import { findChromium } from './chromium.js';
@@ -293,6 +294,12 @@ export async function renderFeedImages(args: {
       const page = await context.newPage();
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
+      // A pack that fails to load leaves "?" placeholders, which the image must not show.
+      page.on('console', (message) => {
+        if (message.type() === 'error' && message.text().startsWith(ICON_PACK_ERROR)) {
+          errors.push(message.text());
+        }
+      });
       for (const [pathname, wanted] of pages) {
         errors.length = 0;
         try {

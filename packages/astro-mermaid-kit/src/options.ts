@@ -1,6 +1,8 @@
 // Imports nothing from Node: `resolveMermaidConfig` is public and may run in the browser.
 import type { MermaidConfig } from 'mermaid';
 import { resolveCaptions } from './captions.js';
+import { resolveIconPacks } from './icon-packs.js';
+import type { IconPackOption, ResolvedIconPack } from './icon-packs.js';
 import type { CaptionOptions, CaptionWording } from './captions.js';
 import type { ClientConfig } from './client/index.js';
 import { resolvePalette } from './palettes/index.js';
@@ -27,6 +29,12 @@ export interface MermaidKitOptions {
   feed?: false | { mode?: FeedMode; format?: 'png' | 'svg'; scale?: number };
   /** Deep-merged over the kit's pinned Mermaid defaults. */
   mermaidConfig?: Record<string, unknown>;
+  /**
+   * Iconify icon sets for architecture diagrams and flowchart icon shapes, registered with
+   * Mermaid before the first diagram on a page draws. Each is a name with either `url`, for the
+   * browser to fetch, or `icons`, the icon set's JSON itself.
+   */
+  iconPacks?: IconPackOption[];
   autoRegister?: boolean;
   /**
    * What the integration adds to every page: the stylesheet (`styles`), the palette's custom
@@ -55,6 +63,7 @@ export interface ResolvedOptions {
   validate: false | { onInvalid: 'code-block' | 'error' };
   feed: false | { mode: FeedMode; format: 'png' | 'svg'; scale: number };
   mermaidConfig: Record<string, unknown>;
+  iconPacks: ResolvedIconPack[];
   autoRegister: boolean;
   inject: { styles: boolean; palette: boolean; runtime: boolean };
 }
@@ -141,6 +150,7 @@ export function resolveOptions(user: MermaidKitOptions, env: SiteEnv): ResolvedO
         ? false
         : { mode: feed.mode ?? 'image', format: feed.format ?? 'png', scale: feed.scale ?? 2 },
     mermaidConfig: user.mermaidConfig ?? {},
+    iconPacks: resolveIconPacks(user.iconPacks),
     autoRegister: user.autoRegister ?? true,
     inject: resolveInject(user.inject),
   };
@@ -211,6 +221,8 @@ export function clientConfig(o: ResolvedOptions): ClientConfig {
     lightbox: o.lightbox,
     light: mermaidInitConfig(o, 'light'),
     dark: mermaidInitConfig(o, 'dark'),
+    // Left out when there are none, so a site without packs sends the same config as before.
+    ...(o.iconPacks.length ? { iconPacks: o.iconPacks } : {}),
   };
 }
 
