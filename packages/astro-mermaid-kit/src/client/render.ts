@@ -48,10 +48,11 @@ export function createRenderer(
       // Restore each diagram's raw source before re-rendering so the toggle can switch
       // themes repeatedly without a page reload. Use textContent (not innerHTML) so arrow
       // syntax like `-->` is never HTML-parsed.
-      for (const el of nodes) {
+      const sources = nodes.map((el) => el.getAttribute('data-diagram') || el.textContent || '');
+      nodes.forEach((el, i) => {
         el.removeAttribute('data-processed');
-        el.textContent = el.getAttribute('data-diagram') || el.textContent || '';
-      }
+        el.textContent = sources[i]!;
+      });
       try {
         // Loaded on demand so pages without diagrams never download the library.
         const { default: mermaid } = await import('mermaid');
@@ -74,6 +75,11 @@ export function createRenderer(
         // A failed load or render leaves the source in place; the next render retries.
         console.error('[astro-mermaid-kit] Mermaid failed to load or render.', error);
       }
+      // Mermaid empties a diagram before drawing it and leaves it empty when the drawing
+      // fails, so put back the source of every diagram that has no drawing.
+      nodes.forEach((el, i) => {
+        if (!el.querySelector('svg')) el.textContent = sources[i]!;
+      });
       try {
         await afterRender?.();
       } catch (error) {

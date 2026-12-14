@@ -164,6 +164,22 @@ describe('createRenderer', () => {
     expect(bad!.textContent).toBe('bad');
   });
 
+  it('puts back the source of a diagram that failed, which Mermaid leaves empty', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    document.body.innerHTML =
+      '<pre class="mermaid" data-diagram="A -->">A --&gt;</pre><pre class="mermaid" data-diagram="graph TD">graph TD</pre>';
+    // With suppressErrorRendering, Mermaid empties a diagram that fails and draws nothing.
+    mermaidApi.run.mockImplementationOnce(async () => {
+      const [bad, good] = document.querySelectorAll('pre.mermaid');
+      bad!.replaceChildren();
+      good!.innerHTML = '<svg></svg>';
+    });
+    await createRenderer(config).render('light');
+    const [bad, good] = document.querySelectorAll('pre.mermaid');
+    expect(bad!.textContent).toBe('A -->');
+    expect(good!.querySelector('svg')).not.toBeNull();
+  });
+
   it('calls afterRender once per render, also after a failed one', async () => {
     const afterRender = vi.fn();
     mermaidApi.run.mockRejectedValueOnce(new Error('Syntax error'));

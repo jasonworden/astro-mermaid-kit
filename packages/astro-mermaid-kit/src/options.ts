@@ -137,6 +137,9 @@ function deepMerge(
 export function mermaidInitConfig(o: ResolvedOptions, mode: Mode): Record<string, unknown> {
   const pinned: Record<string, unknown> = {
     startOnLoad: false,
+    // Without this, Mermaid draws a "Syntax error" picture in place of a diagram that
+    // fails, and the reader never sees its source.
+    suppressErrorRendering: true,
     // Mermaid 12 made ELK and the `neo` look the defaults. Pin the Mermaid 11 layout and
     // look: the palettes were tuned for them, and ELK is a separate chunk the page would
     // otherwise download.

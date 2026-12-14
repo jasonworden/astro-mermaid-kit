@@ -136,6 +136,12 @@ describe('mermaidInitConfig', () => {
     });
   });
 
+  it("turns off Mermaid's error picture, so a diagram that fails can show its source", () => {
+    const resolved = resolveOptions({}, plain);
+    expect(mermaidInitConfig(resolved, 'light')).toMatchObject({ suppressErrorRendering: true });
+    expect(mermaidInitConfig(resolved, 'dark')).toMatchObject({ suppressErrorRendering: true });
+  });
+
   it('builds themeVariables from the palette for the mode', () => {
     const resolved = resolveOptions({}, plain);
     expect(mermaidInitConfig(resolved, 'light').themeVariables).toEqual(
