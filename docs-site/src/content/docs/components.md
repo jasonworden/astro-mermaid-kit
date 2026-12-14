@@ -40,8 +40,16 @@ A diagram with `lightbox={false}` does not open in the dialog when clicked eithe
 
 The source view follows `sourceView`:
 
-- Highlighted (the default): Astro's `<Code>` with the kit's grammar and the fixed `github-dark`
-  theme, on Expressive Code sites too, because a component cannot hand its code to Expressive Code.
+- `expressive-code` (what `'auto'` picks on a site with Expressive Code, Starlight included):
+  Expressive Code's `<Code>` component. The panel has the site's themes, frame and copy button, and
+  uses the grammar you registered with Expressive Code, as a fence's source view does. The kit
+  takes the component from the copy of `astro-expressive-code` the site runs: the one Starlight
+  depends on when Starlight added Expressive Code, the site's own otherwise. There is nothing
+  more to install. Where Expressive Code is not enabled after all, as on Starlight with
+  `expressiveCode: false`, the component uses Shiki as below and the build logs a warning; set
+  `sourceView: 'shiki'` so fences use Shiki with the kit's grammar too.
+- `shiki` (what `'auto'` picks on other sites): Astro's `<Code>` with the kit's grammar and the
+  fixed `github-dark` theme. `astro-expressive-code` is not needed and is not loaded.
 - `plain` (what `'auto'` picks with `syntaxHighlight: false`): an unhighlighted `pre > code`, as in
   the Markdown figure.
 - `false`: no source view. `sourceView={false}` on one diagram does the same for it.

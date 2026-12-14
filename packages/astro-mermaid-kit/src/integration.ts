@@ -1,12 +1,14 @@
+import { fileURLToPath } from 'node:url';
 import type { AstroConfig, AstroIntegration, AstroIntegrationLogger } from 'astro';
 import { remarkMermaid } from './adapters/remark.js';
 import { satteriMermaid } from './adapters/satteri.js';
 import { describeFence } from './adapters/shared.js';
 import type { ResolvedAdapterInput } from './adapters/shared.js';
+import { expressiveCodeModule } from './expressive-code.js';
 import { renderFeedImages } from './feed/render.js';
 import { mermaidGrammar } from './grammar.js';
 import { clientConfig, resolveOptions } from './options.js';
-import type { MermaidKitOptions, SiteEnv } from './options.js';
+import type { MermaidKitOptions, ResolvedOptions, SiteEnv } from './options.js';
 import { initState, paletteCssPath, resetManifest } from './state.js';
 import { createValidator } from './validate.js';
 
@@ -52,7 +54,13 @@ function registerPlugin(
   }
 }
 
+const hasIntegration = (config: Pick<AstroConfig, 'integrations'>, name: string): boolean =>
+  config.integrations.some((integration) => integration.name === name);
+
 export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
+  // Set in astro:config:setup and astro:config:done, read by the Vite plugin when it loads.
+  let sourceView: ResolvedOptions['sourceView'] = false;
+  let expressiveCodeRuns = false;
   return {
     name: 'astro-mermaid-kit',
     hooks: {
@@ -60,6 +68,7 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
         const site = detectSite(config);
         const resolved = resolveOptions(options, site);
         initState(config.cacheDir, resolved, { base: config.base, command });
+        sourceView = resolved.sourceView;
 
         if (resolved.autoRegister) {
           const adapterOptions: ResolvedAdapterInput = {
@@ -90,8 +99,19 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
         // - mermaid-lightbox through the kit, whose dependency it is: under pnpm the site
         //   cannot resolve it directly.
         // A build ignores optimizeDeps.
+        // <MermaidDiagram> gets Expressive Code's <Code> from this plugin, which names the
+        // package only on a site that runs Expressive Code (see astro:config:done).
         updateConfig({
           vite: {
+            plugins: [
+              expressiveCodeModule({
+                enabled: () => expressiveCodeRuns,
+                root: fileURLToPath(config.root),
+                // Starlight adds its own Expressive Code unless the site lists one.
+                fromStarlight: site.starlight && !hasIntegration(config, 'astro-expressive-code'),
+                warn: (message) => logger.warn(message),
+              }),
+            ],
             optimizeDeps: {
               include: [
                 'astro-mermaid-kit/client',
@@ -122,6 +142,19 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
           ...(resolved.inject.palette ? [`import ${JSON.stringify(paletteCssPath())};`] : []),
         ];
         if (css.length) injectScript('page-ssr', css.join('\n'));
+      },
+      // Every integration's setup has run, Starlight's included, so the list says whether
+      // Expressive Code really runs. Starlight with `expressiveCode: false` does not add it.
+      'astro:config:done': ({ config, logger }) => {
+        expressiveCodeRuns =
+          sourceView === 'expressive-code' && hasIntegration(config, 'astro-expressive-code');
+        if (sourceView === 'expressive-code' && !expressiveCodeRuns) {
+          logger.warn(
+            "the source view is 'expressive-code', but Expressive Code is not enabled on this " +
+              'site, so <MermaidDiagram> highlights its source with Shiki. Set ' +
+              "sourceView: 'shiki' in mermaidKit() to use Shiki for fences too.",
+          );
+        }
       },
       'astro:build:start': () => {
         resetManifest();

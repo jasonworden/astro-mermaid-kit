@@ -7,6 +7,8 @@ import type { MdastPluginDefinition, MdastPluginEntry, PluginFactoryContext } fr
 import { VFile } from 'vfile';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { remarkMermaid } from './adapters/remark.js';
+import { EXPRESSIVE_CODE_STUB } from './expressive-code.js';
+import type { ExpressiveCodeModulePlugin } from './expressive-code.js';
 import { mermaidGrammar } from './grammar.js';
 import { mermaidKit } from './integration.js';
 import { isResolvedWording } from './captions.js';
@@ -43,6 +45,7 @@ async function setup(options: MermaidKitOptions = {}, site: FakeSite = {}) {
   const processor = site.processor ?? { name: 'satteri', options: { mdastPlugins: [] } };
   const config = {
     base: '/',
+    root: pathToFileURL(`${cacheRoot}/`),
     cacheDir: pathToFileURL(`${cacheRoot}/`),
     compressHTML: true,
     integrations: (site.integrations ?? []).map((name) => ({ name, hooks: {} })),
@@ -228,6 +231,115 @@ describe('injecting the runtime and the stylesheet', () => {
   });
 });
 
+describe("where <MermaidDiagram> gets Expressive Code's <Code> from", () => {
+  /**
+   * What the kit's Vite plugin serves in place of the stub, without resolving anything, once
+   * `astro:config:done` has run with the integrations in `final` (default: the site's own).
+   */
+  async function moduleFor(site: FakeSite, options: MermaidKitOptions = {}, final?: string[]) {
+    const { config, updateConfig, integration, logger } = await setup(options, site);
+    const plugins = updateConfig.mock.calls.flatMap(
+      ([update]) =>
+        (update as { vite?: { plugins?: ExpressiveCodeModulePlugin[] } }).vite?.plugins ?? [],
+    );
+    expect(plugins).toHaveLength(1);
+    const plugin = plugins[0]!;
+    const resolve = vi.fn(async (source: string, _importer: string) => ({
+      id: `/resolved/${source}`,
+    }));
+    const load = () => plugin.load.call({ resolve }, EXPRESSIVE_CODE_STUB);
+    const beforeDone = await load();
+    const integrations = final ? final.map((name) => ({ name, hooks: {} })) : config.integrations;
+    integration.hooks['astro:config:done']!({
+      config: { ...config, integrations },
+      logger,
+    } as never);
+    return { code: await load(), beforeDone, resolve, logger, plugin };
+  }
+  const COMPONENT = 'export { Code } from "/resolved/astro-expressive-code/components";';
+
+  it("is the site's own package on a site with astro-expressive-code", async () => {
+    const { code, beforeDone, resolve, logger } = await moduleFor({
+      integrations: ['astro-expressive-code'],
+    });
+    expect(code).toBe(COMPONENT);
+    // Not before every integration's setup has run.
+    expect(beforeDone).toBeUndefined();
+    // Resolved from the site's root, not from the kit.
+    expect(resolve.mock.calls[0]).toEqual([
+      'astro-expressive-code/components',
+      join(cacheRoot, 'astro.config.mjs'),
+    ]);
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it("warns through the logger about a stub that is not the integration's own", async () => {
+    const { plugin, resolve, logger } = await moduleFor({
+      integrations: ['astro-expressive-code'],
+    });
+    const other = '/elsewhere/astro-mermaid-kit/src/components/expressive-code-stub.ts';
+    expect(await plugin.load.call({ resolve }, other)).toBeUndefined();
+    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining(other));
+  });
+
+  it("is Starlight's copy when Starlight added Expressive Code", async () => {
+    const { code, resolve } = await moduleFor({ integrations: ['@astrojs/starlight'] }, {}, [
+      '@astrojs/starlight',
+      'astro-expressive-code',
+    ]);
+    expect(code).toBe(COMPONENT);
+    expect(resolve.mock.calls.map(([source]) => source)).toEqual([
+      '@astrojs/starlight/components',
+      'astro-expressive-code/components',
+    ]);
+    expect(resolve.mock.calls[1]![1]).toBe('/resolved/@astrojs/starlight/components');
+  });
+
+  it("is the site's own package when it lists astro-expressive-code beside Starlight", async () => {
+    const { code, resolve } = await moduleFor({
+      integrations: ['astro-expressive-code', '@astrojs/starlight'],
+    });
+    expect(code).toBe(COMPONENT);
+    expect(resolve.mock.calls[0]![0]).toBe('astro-expressive-code/components');
+  });
+
+  it('is the stub, with a warning, when Starlight has Expressive Code turned off', async () => {
+    // Starlight with `expressiveCode: false` adds no astro-expressive-code integration.
+    const { code, resolve, logger } = await moduleFor({ integrations: ['@astrojs/starlight'] });
+    expect(code).toBeUndefined();
+    expect(resolve).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining("sourceView: 'shiki'"));
+  });
+
+  it.each([
+    ['a Shiki site', {}, {}],
+    ['a site with syntaxHighlight: false', { syntaxHighlight: false }, {}],
+    [
+      'an Expressive Code site with sourceView: false',
+      { integrations: ['astro-expressive-code'] },
+      { sourceView: false },
+    ],
+    [
+      'an Expressive Code site with lightbox: false',
+      { integrations: ['astro-expressive-code'] },
+      { lightbox: false },
+    ],
+    [
+      "an Expressive Code site with sourceView: 'shiki'",
+      { integrations: ['astro-expressive-code'] },
+      { sourceView: 'shiki' },
+    ],
+  ] as [string, FakeSite, MermaidKitOptions][])(
+    'is the stub, with no warning, on %s',
+    async (_name, site, options) => {
+      const { code, resolve, logger } = await moduleFor(site, options);
+      expect(code).toBeUndefined();
+      expect(resolve).not.toHaveBeenCalled();
+      expect(logger.warn).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe("Vite's dependency optimiser in astro dev", () => {
   // Astro keeps the kit, a package with .astro files, out of the optimiser. The runtime that
   // <MermaidAssets> loads starts inside the kit, so without these entries Mermaid's CommonJS
@@ -364,6 +476,7 @@ describe('validation', () => {
       hook({
         config: {
           base: '/',
+          root: pathToFileURL(`${cacheRoot}/`),
           cacheDir: pathToFileURL(`${cacheRoot}/`),
           compressHTML: true,
           integrations: [],
@@ -390,6 +503,7 @@ describe('validation', () => {
     await freshKit({ validate: 'mermaid-lint' }).hooks['astro:config:setup']!({
       config: {
         base: '/',
+        root: pathToFileURL(`${cacheRoot}/`),
         cacheDir: pathToFileURL(`${cacheRoot}/`),
         compressHTML: true,
         integrations: [],

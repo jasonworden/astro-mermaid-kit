@@ -1,19 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { COMPONENT_ROUTES, FIXTURES, figureHtml, page, parse } from './fixtures.js';
 
+/**
+ * A figure and its caption, without the stylesheet link and script Expressive Code puts in
+ * the first code block of each page. Which block is first differs between pages and between
+ * sections of a page. On a Shiki site there is nothing to remove.
+ */
+function withoutPageAssets(container: Element): string {
+  const copy = container.cloneNode(true) as Element;
+  for (const asset of copy.querySelectorAll('.expressive-code > :is(link, script)')) {
+    asset.remove();
+  }
+  return figureHtml(copy);
+}
+
 describe.each(FIXTURES)('<MermaidDiagram> on $name', (fixture) => {
   const component = parse(page(fixture, 'component'));
+
+  // The site's highlighter renders the source view, as it does for a Markdown fence: Astro's
+  // `<Code>` (Shiki) with the kit's grammar, or Expressive Code's `<Code>` with the site's config.
+  const highlighted =
+    fixture.highlighter === 'shiki'
+      ? '.mermaid-source > pre.astro-code[data-language="mermaid"]'
+      : '.mermaid-source > .expressive-code > figure.frame > pre[data-language="mermaid"]';
 
   it.each(COMPONENT_ROUTES)('renders the %s figure', (route) => {
     const section = component.getElementById(route);
     expect(section).not.toBeNull();
     const figure = section!.querySelector('div.mermaid-figure')!;
-    // `<Code>`, with the kit's grammar, on every site: a component cannot hand a fence to
-    // Expressive Code.
-    const source = figure.querySelector(
-      '.mermaid-source > pre.astro-code[data-language="mermaid"]',
-    );
-    expect(source?.querySelector('span[style]')).not.toBeNull();
+    const source = figure.querySelector(highlighted);
+    expect(source).not.toBeNull();
+    expect(source!.querySelector('span[style]')).not.toBeNull();
     expect(figure.classList.contains('not-content')).toBe(fixture.starlight);
   });
 
@@ -21,6 +38,54 @@ describe.each(FIXTURES)('<MermaidDiagram> on $name', (fixture) => {
     it.each(COMPONENT_ROUTES)('matches the Markdown figure for %s', (route) => {
       const markdown = parse(page(fixture, route)).body;
       expect(figureHtml(component.getElementById(route)!)).toBe(figureHtml(markdown));
+    });
+
+    it('has no Expressive Code markup', () => {
+      expect(component.querySelector('.expressive-code')).toBeNull();
+    });
+  } else {
+    it.each(COMPONENT_ROUTES)('matches the Markdown figure for %s', (route) => {
+      const markdown = parse(page(fixture, route)).body;
+      expect(withoutPageAssets(component.getElementById(route)!)).toBe(withoutPageAssets(markdown));
+    });
+
+    it('renders the source view as Expressive Code does a fence: frame, copy button, both themes', () => {
+      const source = component.querySelector('#flowchart .mermaid-source')!;
+      expect(source.querySelector('.expressive-code figure.frame .copy button')).not.toBeNull();
+      // One colour per theme on each token, where Shiki's `<Code>` has a single fixed colour.
+      const style = source.querySelector('span[style]')!.getAttribute('style')!;
+      expect(style).toMatch(/--0:#[0-9a-f]{3,8};--1:#[0-9a-f]{3,8}/i);
+      expect(source.querySelector('pre.astro-code')).toBeNull();
+    });
+
+    it("loads Expressive Code's stylesheet on the component page", () => {
+      const links = [...component.querySelectorAll('link[rel="stylesheet"]')].map((link) =>
+        link.getAttribute('href'),
+      );
+      expect(links.some((href) => /\/ec\.[^/]+\.css$/.test(href ?? ''))).toBe(true);
+    });
+
+    if (fixture.starlight) {
+      it('matches the Markdown figure in a Starlight page', () => {
+        const starlightPage = parse(page(fixture, 'starlight-component'));
+        const markdown = parse(page(fixture, 'flowchart'));
+        expect(withoutPageAssets(starlightPage.getElementById('flowchart')!)).toBe(
+          withoutPageAssets(markdown.querySelector('.sl-markdown-content')!),
+        );
+      });
+    }
+
+    it('keeps the indentation of a mindmap written in the page', () => {
+      const lines = [...component.querySelectorAll('#literal-mindmap .mermaid-source .ec-line')];
+      expect(lines.map((line) => line.textContent)).toEqual([
+        'mindmap',
+        '  root((Kit))',
+        '    Figures',
+        '      Captions',
+        '        Links',
+        '    Feeds',
+        '      Images',
+      ]);
     });
   }
 
@@ -55,8 +120,8 @@ describe.each(FIXTURES)('<MermaidDiagram> on $name', (fixture) => {
     });
 
     it('all three on: the same figure as without the props', () => {
-      expect(figureHtml(component.getElementById('all-on')!)).toBe(
-        figureHtml(component.getElementById('flowchart')!),
+      expect(withoutPageAssets(component.getElementById('all-on')!)).toBe(
+        withoutPageAssets(component.getElementById('flowchart')!),
       );
     });
   });
