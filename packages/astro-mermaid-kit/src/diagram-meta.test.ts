@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accessibleText, captionText, diagramMeta } from './diagram-meta';
+import { accessibleText, captionText, diagramMeta } from './diagram-meta.js';
 
 describe('diagramMeta', () => {
   it('resolves a mindmap', () => {
