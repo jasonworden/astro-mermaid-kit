@@ -269,9 +269,11 @@ describe('feedImagePath', () => {
     expect(out).toContain(`src="https://x.test${feedImagePath(SOURCE, { format: 'png' })}"`);
   });
 
-  it('defaults to png with feed: false', () => {
+  it('throws with feed: false, as no feed image is ever drawn', () => {
     init({ feed: false });
-    expect(feedImagePath(SOURCE)).toMatch(/\.png$/);
+    expect(() => feedImagePath(SOURCE)).toThrow(
+      'astro-mermaid-kit: feedImagePath needs feed images on (feed is false)',
+    );
   });
 
   it('changes with the palette, as the image does', () => {

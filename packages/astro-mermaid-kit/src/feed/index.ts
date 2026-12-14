@@ -143,11 +143,16 @@ export async function feedHtml(html: string, options: FeedOptions): Promise<stri
  * The path a diagram's feed image is served at, under the site's base and without the origin:
  * `/_mermaid/<hash>.png`, or `/docs/_mermaid/<hash>.png` with `base: '/docs/'`. It is the path
  * the feed helpers link to, for site code that runs during the build, such as a list of
- * redirects from older image URLs. `format` defaults to the integration's `feed.format`.
+ * redirects from older image URLs. `format` defaults to the integration's `feed.format`. The
+ * path is computed, not looked up: the file exists only if a feed helper linked that diagram in
+ * that format during the build. Throws with `feed: false`, where no image is drawn.
  */
 export function feedImagePath(source: string, options: { format?: 'png' | 'svg' } = {}): string {
   const { options: resolved, base } = readState();
-  const format = options.format ?? (resolved.feed ? resolved.feed.format : 'png');
+  if (!resolved.feed) {
+    throw new Error('astro-mermaid-kit: feedImagePath needs feed images on (feed is false)');
+  }
+  const format = options.format ?? resolved.feed.format;
   return normaliseBase(base) + diagramImagePath(source, resolved, format);
 }
 
