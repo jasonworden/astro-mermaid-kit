@@ -61,14 +61,28 @@ test('the caption sits 0.5rem under the diagram, and under its source when open'
   await page.goto('/flowchart/');
   await expectDiagramsRendered(page);
   const figure = page.locator('.mermaid-figure').first();
-  const caption = page.locator('p.mermaid-caption').first();
-  const gap = async (content: string) => {
-    const above = (await figure.locator(content).first().boundingBox())!;
-    const below = (await caption.boundingBox())!;
-    return Math.round(below.y - (above.y + above.height));
-  };
+  // Both boxes in one evaluate, so a scroll between two measurements cannot skew the gap.
+  const gap = (content: string) =>
+    figure.evaluate((element, selector) => {
+      const above = element.querySelector(selector)!.getBoundingClientRect();
+      const below = element.nextElementSibling!.getBoundingClientRect();
+      return Math.round(below.top - above.bottom);
+    }, content);
   expect(await gap('pre.mermaid')).toBe(8);
   await figure.locator('.mermaid-source-toggle').click();
   await expect(figure.locator('.mermaid-source')).toBeVisible();
   expect(await gap('.mermaid-source')).toBe(8);
+});
+
+test('the caption keyword has the kit box, and a site rule for inline code wins', async ({
+  page,
+}) => {
+  await page.goto('/flowchart/');
+  const code = page.locator('p.mermaid-caption code').first();
+  await expect(code).toHaveCSS('border-top-style', 'dotted');
+  await expect(code).toHaveCSS('border-top-width', '1px');
+  // A rule of the lowest real specificity, as a site's plain `code {}` rule would be.
+  await page.addStyleTag({ content: 'code { border: 0; padding: 0; }' });
+  await expect(code).toHaveCSS('border-top-style', 'none');
+  await expect(code).toHaveCSS('padding-left', '0px');
 });
