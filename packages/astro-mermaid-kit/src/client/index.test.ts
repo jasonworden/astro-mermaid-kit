@@ -3,7 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClientConfig } from './index.js';
 
 const mermaidApi = vi.hoisted(() => ({ initialize: vi.fn(), run: vi.fn() }));
-vi.mock('mermaid', () => ({ default: mermaidApi }));
+const imports = vi.hoisted(() => ({ mermaid: 0, lightbox: 0 }));
+// The factory may run once per file, so count at the point the code reads the module's
+// exports, which a dynamic import does and nothing else does.
+vi.mock('mermaid', () => ({
+  get default() {
+    imports.mermaid++;
+    return mermaidApi;
+  },
+}));
 
 const handle = vi.hoisted(() => ({
   dialog: undefined as unknown as HTMLDialogElement,
@@ -13,7 +21,12 @@ const handle = vi.hoisted(() => ({
   destroy: vi.fn(),
 }));
 const enhanceMermaid = vi.hoisted(() => vi.fn());
-vi.mock('mermaid-lightbox', () => ({ enhanceMermaid }));
+vi.mock('mermaid-lightbox', () => ({
+  get enhanceMermaid() {
+    imports.lightbox++;
+    return enhanceMermaid;
+  },
+}));
 
 const config: ClientConfig = {
   darkSelector: 'html.dark',
@@ -29,6 +42,8 @@ let listeners: Array<[string, EventListener]>;
 
 beforeEach(() => {
   vi.resetModules();
+  imports.mermaid = 0;
+  imports.lightbox = 0;
   mermaidApi.run.mockResolvedValue(undefined);
   handle.dialog = document.createElement('dialog');
   enhanceMermaid.mockReturnValue(handle);
@@ -83,8 +98,17 @@ describe('start', () => {
   it('imports neither mermaid nor mermaid-lightbox on a page without a diagram', async () => {
     await startWith('<p>No diagrams</p>');
     await settle();
+    expect(imports.mermaid).toBe(0);
+    expect(imports.lightbox).toBe(0);
     expect(mermaidApi.initialize).not.toHaveBeenCalled();
     expect(enhanceMermaid).not.toHaveBeenCalled();
+  });
+
+  it('does import both modules on a page with a diagram', async () => {
+    await startWith(PRE);
+    await vi.waitFor(() => expect(enhanceMermaid).toHaveBeenCalledTimes(1));
+    expect(imports.mermaid).toBe(1);
+    expect(imports.lightbox).toBe(1);
   });
 
   it('decides the mode from the dark selector: adding the class re-renders once with the dark config', async () => {
@@ -176,6 +200,7 @@ describe('start', () => {
     await vi.waitFor(() => expect(mermaidApi.run).toHaveBeenCalledTimes(1));
     document.documentElement.classList.add('dark');
     await vi.waitFor(() => expect(mermaidApi.run).toHaveBeenCalledTimes(2));
+    expect(imports.lightbox).toBe(0);
     expect(enhanceMermaid).not.toHaveBeenCalled();
   });
 

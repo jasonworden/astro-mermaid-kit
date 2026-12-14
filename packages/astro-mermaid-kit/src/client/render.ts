@@ -60,14 +60,25 @@ export function createRenderer(
             typeof mermaid.initialize
           >[0],
         );
-        await mermaid.run({ querySelector: 'pre.mermaid' });
-      } catch {
+        // `suppressErrors` keeps one bad diagram from stopping the ones after it. A
+        // diagram that fails keeps its source text, and the next render retries it.
+        await mermaid.run({ querySelector: 'pre.mermaid', suppressErrors: true });
+        // `suppressErrors` also hides which diagrams failed; a drawn one has an <svg>.
+        const failed = nodes.filter((el) => !el.querySelector('svg')).length;
+        if (failed) {
+          console.error(
+            `[astro-mermaid-kit] ${failed} of ${nodes.length} diagrams failed to render and show their source instead.`,
+          );
+        }
+      } catch (error) {
         // A failed load or render leaves the source in place; the next render retries.
+        console.error('[astro-mermaid-kit] Mermaid failed to load or render.', error);
       }
       try {
         await afterRender?.();
-      } catch {
+      } catch (error) {
         // The diagrams are drawn; a failed enhancement must not stop later renders.
+        console.error('[astro-mermaid-kit] The lightbox failed to set up.', error);
       }
     }
     rendering = null;

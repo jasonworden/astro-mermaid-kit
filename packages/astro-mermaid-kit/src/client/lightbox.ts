@@ -24,12 +24,11 @@ export function createLightbox(enabled: boolean): Lightbox {
 
   async function enhanceOnce() {
     if (enhancedBody === document.body) return;
-    const body = document.body;
     const { enhanceMermaid } = await import('mermaid-lightbox');
     if (enhancedBody === document.body) return;
     handle?.destroy();
     handle = enhanceMermaid({ selector: 'pre.mermaid' });
-    enhancedBody = body;
+    enhancedBody = document.body;
   }
 
   return {

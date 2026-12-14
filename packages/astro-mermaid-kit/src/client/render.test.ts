@@ -20,11 +20,15 @@ const config: ClientConfig = {
 const PRE = '<pre class="mermaid" data-diagram="graph TD">graph TD</pre>';
 
 beforeEach(() => {
-  mermaidApi.run.mockResolvedValue(undefined);
+  // A successful run draws an <svg> into each diagram.
+  mermaidApi.run.mockImplementation(async () => {
+    for (const pre of document.querySelectorAll('pre.mermaid')) pre.innerHTML = '<svg></svg>';
+  });
   document.body.innerHTML = PRE;
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   document.documentElement.className = '';
   document.body.replaceChildren();
   vi.clearAllMocks();
@@ -52,12 +56,17 @@ describe('createRenderer', () => {
     const renderer = createRenderer(config);
     await renderer.render('dark');
     expect(mermaidApi.initialize).toHaveBeenCalledWith(config.dark);
-    expect(mermaidApi.run).toHaveBeenCalledWith({ querySelector: 'pre.mermaid' });
+    expect(mermaidApi.run).toHaveBeenCalledWith({
+      querySelector: 'pre.mermaid',
+      suppressErrors: true,
+    });
   });
 
   it('restores each diagram source as text before rendering, so arrows are never parsed as HTML', async () => {
     document.body.innerHTML =
       '<pre class="mermaid" data-processed="true" data-diagram="A --> B"><svg></svg></pre>';
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mermaidApi.run.mockResolvedValueOnce(undefined); // draws nothing
     await createRenderer(config).render('light');
     const pre = document.querySelector('pre.mermaid')!;
     expect(pre.textContent).toBe('A --> B');
@@ -117,6 +126,42 @@ describe('createRenderer', () => {
     expect(document.querySelector('pre.mermaid')!.textContent).toBe('graph TD');
     await renderer.render('dark');
     expect(mermaidApi.run).toHaveBeenCalledTimes(2);
+  });
+
+  it('logs once when mermaid fails to load or render', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failure = new Error('Syntax error');
+    mermaidApi.run.mockRejectedValueOnce(failure);
+    await createRenderer(config).render('light');
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('[astro-mermaid-kit]'), failure);
+  });
+
+  it('logs when afterRender fails, and goes on rendering', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const renderer = createRenderer(config, () => Promise.reject(new Error('lightbox')));
+    await renderer.render('light');
+    expect(error).toHaveBeenCalledTimes(1);
+    await renderer.render('dark');
+    expect(mermaidApi.run).toHaveBeenCalledTimes(2);
+  });
+
+  it('runs with suppressErrors, and logs how many diagrams kept their source', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    document.body.innerHTML =
+      '<pre class="mermaid" data-diagram="bad">bad</pre><pre class="mermaid" data-diagram="graph TD">graph TD</pre>';
+    // With suppressErrors Mermaid draws the later diagram and leaves the failed one's text.
+    mermaidApi.run.mockImplementationOnce(async () => {
+      document.querySelectorAll('pre.mermaid')[1]!.innerHTML = '<svg></svg>';
+    });
+    await createRenderer(config).render('light');
+    expect(mermaidApi.run).toHaveBeenCalledWith(
+      expect.objectContaining({ querySelector: 'pre.mermaid', suppressErrors: true }),
+    );
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls[0]![0]).toContain('1 of 2');
+    const [bad] = document.querySelectorAll('pre.mermaid');
+    expect(bad!.textContent).toBe('bad');
   });
 
   it('calls afterRender once per render, also after a failed one', async () => {
