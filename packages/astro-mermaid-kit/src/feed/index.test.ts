@@ -151,6 +151,21 @@ describe('feedHtml', () => {
     );
   });
 
+  it('image and link: a site caption table names the diagram', async () => {
+    init({
+      captions: { types: { kanban: { label: 'task board' }, wardley: { label: 'Wardley map' } } },
+    });
+    for (const [source, alt] of [
+      ['kanban\n  todo', 'A task board'],
+      ['wardley-beta\n  x', 'A Wardley map'],
+    ]) {
+      expect(await feedHtml(figureHtml(source), { url: URL_ })).toBe(imageP(alt, source));
+      expect(await feedHtml(figureHtml(source), { url: URL_, mode: 'link' })).toBe(
+        `<p><a href="${URL_}">${alt}</a></p>`,
+      );
+    }
+  });
+
   it('image: a figure without a caption works', async () => {
     const out = await feedHtml(`<p>Hi</p>${figureHtml(SOURCE, { caption: false })}`, { url: URL_ });
     expect(out).toBe(`<p>Hi</p>${imageP()}`);

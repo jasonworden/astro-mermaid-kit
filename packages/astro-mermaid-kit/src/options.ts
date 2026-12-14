@@ -1,5 +1,7 @@
 // Imports nothing from Node: `resolveMermaidConfig` is public and may run in the browser.
 import type { MermaidConfig } from 'mermaid';
+import { resolveCaptions } from './captions.js';
+import type { CaptionOptions, CaptionWording } from './captions.js';
 import type { ClientConfig } from './client/index.js';
 import { resolvePalette } from './palettes/index.js';
 import type { Mode, PaletteOption, PalettePair } from './palettes/index.js';
@@ -12,7 +14,11 @@ export interface MermaidKitOptions {
   palette?: PaletteOption;
   /** CSS selector the root element matches in dark mode. */
   darkSelector?: string;
-  captions?: boolean;
+  /**
+   * The caption under each diagram: `false` for none, or an object to word it per diagram
+   * type (see `CaptionOptions`).
+   */
+  captions?: boolean | CaptionOptions;
   lightbox?: boolean;
   sourceView?: 'auto' | 'shiki' | 'expressive-code' | false;
   /** Extra class names for the figure and the caption, e.g. `not-prose`. */
@@ -41,6 +47,8 @@ export interface ResolvedOptions {
   palette: PalettePair;
   darkSelector: string;
   captions: boolean;
+  /** The wording table every caption, Enlarge label and feed alt text uses. */
+  captionWording: CaptionWording;
   lightbox: boolean;
   sourceView: 'shiki' | 'expressive-code' | 'plain' | false;
   figureClasses: string[];
@@ -116,7 +124,7 @@ export function resolveOptions(user: MermaidKitOptions, env: SiteEnv): ResolvedO
   return {
     palette: resolvePalette(user.palette),
     darkSelector,
-    captions: user.captions ?? true,
+    ...resolveCaptions(user.captions),
     lightbox,
     // The source view is shown only by the lightbox's </> button, so without the lightbox
     // nothing could show it.

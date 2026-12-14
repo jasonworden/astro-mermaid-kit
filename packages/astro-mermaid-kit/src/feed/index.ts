@@ -77,7 +77,8 @@ function sourceBlock(source: string): Element {
 function swap(figure: Element, ctx: Context): ElementContent[] {
   const source = select('pre.mermaid', figure)?.properties.dataDiagram;
   if (typeof source !== 'string') return [];
-  const alt = accessibleText(source) ?? spokenText(diagramMeta(source));
+  const { types } = ctx.options.captionWording;
+  const alt = accessibleText(source) ?? spokenText(diagramMeta(source, types), types);
   if (ctx.mode === 'source') return [sourceBlock(source)];
   if (ctx.mode === 'link') return [h('p', [h('a', { href: ctx.url }, alt)])];
 

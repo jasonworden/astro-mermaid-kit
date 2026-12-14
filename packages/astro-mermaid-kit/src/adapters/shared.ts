@@ -3,6 +3,8 @@
 // free of the other's.
 import { readFileSync } from 'node:fs';
 import type { FigureNode, FigureOptions, FigureSlots } from '../figure.js';
+import { resolveCaptions } from '../captions.js';
+import type { CaptionOptions } from '../captions.js';
 import type { ResolvedOptions } from '../options.js';
 
 /**
@@ -25,8 +27,16 @@ export type AdapterOptions = FigureOptions & {
   onInvalid?: (info: InvalidFenceInfo) => void;
 };
 
+/**
+ * What `satteriMermaid()` and `remarkMermaid` take: the adapter options, with `captions` in
+ * the integration's form (`true`, `false`, or wording per diagram type).
+ */
+export type AdapterInput = Omit<Partial<AdapterOptions>, 'captions' | 'captionWording'> & {
+  captions?: boolean | CaptionOptions;
+};
+
 export const DEFAULTS: AdapterOptions = {
-  captions: true,
+  ...resolveCaptions(true),
   lightbox: true,
   sourceView: 'shiki',
   figureClasses: [],
@@ -34,11 +44,9 @@ export const DEFAULTS: AdapterOptions = {
 };
 
 /** The options with the defaults filled in, and the validator checked. */
-export function adapterOptions(
-  options: Partial<AdapterOptions>,
-  pluginName: string,
-): AdapterOptions {
-  const o: AdapterOptions = { ...DEFAULTS, ...options };
+export function adapterOptions(options: AdapterInput, pluginName: string): AdapterOptions {
+  const { captions, ...rest } = options;
+  const o: AdapterOptions = { ...DEFAULTS, ...rest, ...resolveCaptions(captions) };
   if (o.validate !== false && o.isValid === undefined) {
     throw new Error(`astro-mermaid-kit: ${pluginName} needs isValid when validate is on`);
   }
@@ -49,6 +57,7 @@ export function adapterOptions(
 export function figureOptions(o: AdapterOptions): FigureOptions {
   return {
     captions: o.captions,
+    captionWording: o.captionWording,
     lightbox: o.lightbox,
     sourceView: o.sourceView,
     figureClasses: o.figureClasses,

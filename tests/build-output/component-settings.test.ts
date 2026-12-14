@@ -16,6 +16,7 @@ const VARIANTS = {
   plain: { MERMAID_KIT_SYNTAX_HIGHLIGHT: 'false' },
   partsOff: { MERMAID_KIT_PARTS: 'off' },
   noLightbox: { MERMAID_KIT_PARTS: 'no-lightbox' },
+  captions: { MERMAID_KIT_CAPTIONS: 'custom' },
 } satisfies Record<string, Record<string, string>>;
 type Variant = keyof typeof VARIANTS;
 
@@ -128,6 +129,53 @@ describe('lightbox: false on the site', () => {
     for (const id of ['flowchart', 'all-on']) {
       const figure = component.getElementById(id)!.querySelector('div.mermaid-figure')!;
       expect([...figure.children].map((child) => child.tagName)).toEqual(['PRE']);
+    }
+  });
+});
+
+describe('captions with custom wording and mermaidLink: false', () => {
+  // fixture-config.ts: flowchart is "process map" with "process " before the keyword and its own
+  // docs link; mindmap is "idea tree" with " of ideas" after it.
+  const EXPECTED = {
+    flowchart: {
+      text: 'A process flowchart',
+      href: 'https://example.test/flowcharts',
+      label: 'process map',
+    },
+    'mindmap-indent': {
+      text: 'A mindmap of ideas',
+      href: 'https://mermaid.js.org/syntax/mindmap.html',
+      label: 'idea tree',
+    },
+  };
+
+  const check = (figure: Element, { text, href, label }: (typeof EXPECTED)['flowchart']) => {
+    const caption = figure.nextElementSibling!;
+    expect(caption.matches('p.mermaid-caption')).toBe(true);
+    expect(caption.textContent).toBe(text);
+    const links = caption.querySelectorAll('a');
+    expect(links).toHaveLength(1);
+    expect(links[0]!.getAttribute('href')).toBe(href);
+    expect(figure.querySelector('.mermaid-enlarge')!.getAttribute('aria-label')).toBe(
+      `Enlarge ${label}`,
+    );
+  };
+
+  it.each(Object.entries(EXPECTED))('the Markdown figure on /%s/', (route, expected) => {
+    const doc = parse(page(fixture, route, outDir('captions')));
+    check(doc.querySelector('div.mermaid-figure')!, expected);
+  });
+
+  it.each(Object.entries(EXPECTED))('the <MermaidDiagram> figure for %s', (id, expected) => {
+    const component = parse(page(fixture, 'component', outDir('captions')));
+    check(component.getElementById(id)!.querySelector('div.mermaid-figure')!, expected);
+  });
+
+  it('matches between the Markdown figure and the component', () => {
+    const component = parse(page(fixture, 'component', outDir('captions')));
+    for (const route of Object.keys(EXPECTED)) {
+      const markdown = parse(page(fixture, route, outDir('captions'))).body;
+      expect(figureHtml(component.getElementById(route)!)).toBe(figureHtml(markdown));
     }
   });
 });

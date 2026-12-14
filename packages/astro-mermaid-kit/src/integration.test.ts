@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { remarkMermaid } from './adapters/remark.js';
 import { mermaidGrammar } from './grammar.js';
 import { mermaidKit } from './integration.js';
+import { resolveCaptions } from './captions.js';
 import { resolveMermaidConfig } from './index.js';
 import type { MermaidKitOptions } from './options.js';
 import { STATE_ENV } from './state.js';
@@ -227,6 +228,33 @@ describe("Vite's dependency optimiser in astro dev", () => {
       expect(await includes(options)).toHaveLength(3);
     },
   );
+});
+
+describe('caption wording', () => {
+  it('hands the adapter the resolved wording, which it keeps as is', async () => {
+    const processor = { name: 'unified', options: { remarkPlugins: [] as unknown[] } };
+    const captions = { mermaidLink: false, types: { kanban: { label: 'task board' } } };
+    await setup({ captions }, { processor });
+    const [, pluginOptions] = processor.options.remarkPlugins[0] as [
+      unknown,
+      { captions: unknown },
+    ];
+    const { readState } = await import('./state.js');
+    const { captionWording } = readState().options;
+    expect(pluginOptions.captions).toEqual(captionWording);
+    expect(resolveCaptions(pluginOptions.captions).captionWording).toEqual(captionWording);
+    expect(captionWording.types.kanban!.label).toBe('task board');
+  });
+
+  it('hands the adapter false with captions off', async () => {
+    const processor = { name: 'unified', options: { remarkPlugins: [] as unknown[] } };
+    await setup({ captions: false }, { processor });
+    const [, pluginOptions] = processor.options.remarkPlugins[0] as [
+      unknown,
+      { captions: unknown },
+    ];
+    expect(pluginOptions.captions).toBe(false);
+  });
 });
 
 describe('the inject option', () => {

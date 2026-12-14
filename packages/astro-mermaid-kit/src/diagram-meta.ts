@@ -65,7 +65,42 @@ const DIAGRAM_TYPES: Record<string, DiagramType> = {
   treemap: { label: 'treemap', slug: 'treemap' },
 };
 
-const SYNTAX_REFERENCE_URL = 'https://mermaid.js.org/intro/syntax-reference.html';
+export const SYNTAX_REFERENCE_URL = 'https://mermaid.js.org/intro/syntax-reference.html';
+
+/**
+ * One diagram type's wording, as the figure, the component and the feed use it. The built-in
+ * table below, merged with a site's `captions.types`, is a `Record<string, CaptionType>` keyed by
+ * the keyword's base name. Plain data, so it can travel in the build-state file.
+ */
+export interface CaptionType {
+  /** Spoken name: the Enlarge button's label and the feed's alt text. */
+  label: string;
+  docUrl: string;
+  before?: string;
+  after?: string;
+  /** The caption's "A"/"An"; chosen from the words before the keyword when unset. */
+  article?: 'A' | 'An';
+  /** The spoken label's "A"/"An"; chosen from the label when unset. */
+  spokenArticle?: 'A' | 'An';
+}
+
+export type CaptionTypes = Record<string, CaptionType>;
+
+/** The kit's own table, keyed as `typeKey` keys a keyword. */
+export const BUILT_IN_TYPES: CaptionTypes = Object.fromEntries(
+  Object.entries(DIAGRAM_TYPES).map(([name, { slug, ...type }]) => [
+    name,
+    { ...type, docUrl: `https://mermaid.js.org/syntax/${slug}.html` },
+  ]),
+);
+
+/**
+ * The table key for a keyword: its base name, lower case, without a `-beta` or `-v2` suffix
+ * (`stateDiagram-v2` is `statediagram`).
+ */
+export function typeKey(keyword: string): string {
+  return keyword.split('-')[0]?.toLowerCase() ?? '';
+}
 
 export interface DiagramMeta {
   /** Spoken name, for the Enlarge button. */
@@ -106,8 +141,11 @@ function linesAfterFrontmatter(source: string): string[] | undefined {
   return close === -1 ? undefined : lines.slice(close + 1);
 }
 
-/** Resolve caption parts and the doc URL from mermaid source's first real line. */
-export function diagramMeta(source: string): DiagramMeta {
+/**
+ * Resolve caption parts and the doc URL from mermaid source's first real line, from `types`:
+ * the kit's own table by default, or the site's merged table (`captionWording.types`).
+ */
+export function diagramMeta(source: string, types: CaptionTypes = BUILT_IN_TYPES): DiagramMeta {
   const lines = linesAfterFrontmatter(source);
   if (!lines) return UNKNOWN;
   for (const raw of lines) {
@@ -117,14 +155,14 @@ export function diagramMeta(source: string): DiagramMeta {
     // The keyword as written (`stateDiagram-v2`, `xychart-beta`), and its base
     // name for the lookup (`statediagram`, `xychart`).
     const keyword = line.split(/[\s({:;]/)[0] ?? '';
-    const name = keyword.split('-')[0]?.toLowerCase() ?? '';
+    const name = typeKey(keyword);
     // Own keys only: `constructor` or `__proto__` must not find Object.prototype's members.
-    if (!Object.hasOwn(DIAGRAM_TYPES, name)) return UNKNOWN;
-    const type = DIAGRAM_TYPES[name]!;
+    if (!Object.hasOwn(types, name)) return UNKNOWN;
+    const type = types[name]!;
     const before = type.before ?? '';
     return {
       label: type.label,
-      docUrl: `https://mermaid.js.org/syntax/${type.slug}.html`,
+      docUrl: type.docUrl,
       article: type.article ?? articleFor(before || keyword),
       before,
       keyword,
@@ -152,20 +190,16 @@ export function enlargeButtonAttributes(label: string): Record<string, string> {
   };
 }
 
-/** Labels whose first letter gives the wrong article ("a user journey", "an XY chart"). */
-const SPOKEN_ARTICLES = new Map(
-  Object.values(DIAGRAM_TYPES).flatMap((type) =>
-    type.spokenArticle ? [[type.label, type.spokenArticle] as const] : [],
-  ),
-);
-
 /**
  * The diagram named in words, with its article: "A sequence diagram", "An XY chart", "A
- * diagram". For feed alt text and link text, where the keyword cannot be shown as code.
+ * diagram". For feed alt text and link text, where the keyword cannot be shown as code. Pass the
+ * same `types` as to `diagramMeta`.
  */
-export function spokenText(meta: DiagramMeta): string {
-  const article = SPOKEN_ARTICLES.get(meta.label) ?? articleFor(meta.label);
-  return `${article} ${meta.label}`;
+export function spokenText(meta: DiagramMeta, types: CaptionTypes = BUILT_IN_TYPES): string {
+  const type = Object.values(types).find(
+    (candidate) => candidate.label === meta.label && candidate.spokenArticle,
+  );
+  return `${type?.spokenArticle ?? articleFor(meta.label)} ${meta.label}`;
 }
 
 /**

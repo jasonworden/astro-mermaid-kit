@@ -61,19 +61,19 @@ mermaidKit({
 });
 ```
 
-| Option          | Type                                                                | Default                                      | Notes                                                                                                                                                                                                                                                                                                         |
-| --------------- | ------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `palette`       | `'neutral' \| 'rose-teal'`, or `{ preset?, light?, dark? }`         | `'neutral'`                                  | See [Palettes](#palettes). Checked when the config loads: every colour six-digit hex, `series` eight distinct colours.                                                                                                                                                                                        |
-| `darkSelector`  | CSS selector                                                        | `html[data-theme='dark']`                    | Matched against `<html>` itself, so outside quotes and attribute brackets it cannot hold a space, `>`, `+`, `~` or a comma: `html.dark` and `html[data-theme='dark']` work, `body.dark` and `html .dark` do not. Diagrams are drawn again when `<html>` starts or stops matching. Starlight uses the default. |
-| `captions`      | `boolean`                                                           | `true`                                       | "A flowchart in Mermaid" under each diagram, with links to the Mermaid docs. The links open in a new tab with `rel="noreferrer noopener"`. The keyword is inline `code` in a dotted box, a rule with no specificity so any inline-code rule of your site's wins.                                              |
-| `lightbox`      | `boolean`                                                           | `true`                                       | The Enlarge button and dialog, from [`mermaid-lightbox`](https://www.npmjs.com/package/mermaid-lightbox). `false` also turns off the source view, which only the lightbox's `</>` button shows.                                                                                                               |
-| `sourceView`    | `'auto' \| 'shiki' \| 'expressive-code' \| false`                   | `'auto'`                                     | The highlighted source behind the `</>` button. `'auto'` picks Expressive Code when `astro-expressive-code` or Starlight is listed in `integrations`, otherwise Shiki, or plain text with `syntaxHighlight: false`. Always off with `lightbox: false`.                                                        |
-| `figureClass`   | `string`                                                            | none                                         | Extra classes for the figure and the caption, such as `not-prose` on a Tailwind Typography site. Under Starlight the kit adds `not-content` itself.                                                                                                                                                           |
-| `validate`      | `false \| 'mermaid-lint' \| { onInvalid: 'code-block' \| 'error' }` | `false`                                      | See [Validation](#validation).                                                                                                                                                                                                                                                                                |
-| `feed`          | `false \| { mode?, format?, scale? }`                               | `{ mode: 'image', format: 'png', scale: 2 }` | See [Feeds](#feeds). `scale` is the device pixel ratio PNGs are drawn at.                                                                                                                                                                                                                                     |
-| `mermaidConfig` | Mermaid config object                                               | `{}`                                         | Deep-merged over the kit's pinned defaults (below). Objects merge; arrays and other values replace.                                                                                                                                                                                                           |
-| `autoRegister`  | `boolean`                                                           | `true`                                       | `false` leaves the Markdown plugin for you to add. See [Manual setup](#manual-setup).                                                                                                                                                                                                                         |
-| `inject`        | `boolean \| { styles?, palette?, runtime? }`                        | `true`                                       | What the integration adds to every page: `styles` (the stylesheet), `palette` (the palette's custom properties) and `runtime` (the browser script). See [Where the assets go](#where-the-assets-go).                                                                                                          |
+| Option          | Type                                                                | Default                                      | Notes                                                                                                                                                                                                                                                                                                                              |
+| --------------- | ------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `palette`       | `'neutral' \| 'rose-teal'`, or `{ preset?, light?, dark? }`         | `'neutral'`                                  | See [Palettes](#palettes). Checked when the config loads: every colour six-digit hex, `series` eight distinct colours.                                                                                                                                                                                                             |
+| `darkSelector`  | CSS selector                                                        | `html[data-theme='dark']`                    | Matched against `<html>` itself, so outside quotes and attribute brackets it cannot hold a space, `>`, `+`, `~` or a comma: `html.dark` and `html[data-theme='dark']` work, `body.dark` and `html .dark` do not. Diagrams are drawn again when `<html>` starts or stops matching. Starlight uses the default.                      |
+| `captions`      | `boolean \| { mermaidLink?, types? }`                               | `true`                                       | "A flowchart in Mermaid" under each diagram, with links to the Mermaid docs. The links open in a new tab with `rel="noreferrer noopener"`. The keyword is inline `code` in a dotted box, a rule with no specificity so any inline-code rule of your site's wins. An object rewords types: see [Caption wording](#caption-wording). |
+| `lightbox`      | `boolean`                                                           | `true`                                       | The Enlarge button and dialog, from [`mermaid-lightbox`](https://www.npmjs.com/package/mermaid-lightbox). `false` also turns off the source view, which only the lightbox's `</>` button shows.                                                                                                                                    |
+| `sourceView`    | `'auto' \| 'shiki' \| 'expressive-code' \| false`                   | `'auto'`                                     | The highlighted source behind the `</>` button. `'auto'` picks Expressive Code when `astro-expressive-code` or Starlight is listed in `integrations`, otherwise Shiki, or plain text with `syntaxHighlight: false`. Always off with `lightbox: false`.                                                                             |
+| `figureClass`   | `string`                                                            | none                                         | Extra classes for the figure and the caption, such as `not-prose` on a Tailwind Typography site. Under Starlight the kit adds `not-content` itself.                                                                                                                                                                                |
+| `validate`      | `false \| 'mermaid-lint' \| { onInvalid: 'code-block' \| 'error' }` | `false`                                      | See [Validation](#validation).                                                                                                                                                                                                                                                                                                     |
+| `feed`          | `false \| { mode?, format?, scale? }`                               | `{ mode: 'image', format: 'png', scale: 2 }` | See [Feeds](#feeds). `scale` is the device pixel ratio PNGs are drawn at.                                                                                                                                                                                                                                                          |
+| `mermaidConfig` | Mermaid config object                                               | `{}`                                         | Deep-merged over the kit's pinned defaults (below). Objects merge; arrays and other values replace.                                                                                                                                                                                                                                |
+| `autoRegister`  | `boolean`                                                           | `true`                                       | `false` leaves the Markdown plugin for you to add. See [Manual setup](#manual-setup).                                                                                                                                                                                                                                              |
+| `inject`        | `boolean \| { styles?, palette?, runtime? }`                        | `true`                                       | What the integration adds to every page: `styles` (the stylesheet), `palette` (the palette's custom properties) and `runtime` (the browser script). See [Where the assets go](#where-the-assets-go).                                                                                                                               |
 
 The kit pins these Mermaid settings, because Mermaid 12 changed them and the palettes were tuned
 for the old ones: `layout: 'dagre'`, `look: 'classic'`,
@@ -84,6 +84,40 @@ of them; `mermaidConfig.themeVariables` is merged over the palette's.
 
 A diagram that fails to draw in the browser keeps its source visible, and the console logs an error
 starting with `[astro-mermaid-kit]`. The other diagrams on the page still draw.
+
+## Caption wording
+
+Captions are generated from a table of diagram types: for each keyword, a spoken label (the Enlarge
+button's name and the feed's alt text), words around the keyword, an article and a docs link. Pass
+an object as `captions` to reword a type, add one, or drop the trailing " in Mermaid":
+
+```ts
+mermaidKit({
+  captions: {
+    // "A flowchart" instead of "A flowchart in Mermaid".
+    mermaidLink: false,
+    types: {
+      // Reword a built-in type: only the fields given change.
+      kanban: { label: 'task board', before: 'task ', after: '' },
+      // Add a type Mermaid may add later, before the kit knows it.
+      wardley: {
+        label: 'Wardley map',
+        after: ' map',
+        docUrl: 'https://mermaid.js.org/syntax/wardley.html',
+      },
+    },
+  },
+});
+```
+
+- Keys match a diagram's first keyword as the built-in table does: case-insensitive, with a
+  `-beta` or `-v2` suffix ignored (`wardley` covers `wardley-beta`).
+- A new type needs a `label`. `before` and `after` are the words around the keyword, `article` is
+  `'A'` or `'An'` (chosen from the first word when left out), and `docUrl`, an absolute http(s)
+  URL, defaults to Mermaid's syntax reference.
+- The Enlarge label and the feed's alt text pick "A" or "An" from the label's first letter.
+- Mistakes fail when the config loads, with an `astro-mermaid-kit: captions…` error.
+- The wording is per diagram type, for the whole site; a caption is never written per diagram.
 
 ## Palettes
 
@@ -467,7 +501,8 @@ export default defineConfig({
 ```
 
 On Sätteri, add `satteriMermaid(options)` from `astro-mermaid-kit/satteri` to the processor's
-`mdastPlugins`. Both take `captions`, `lightbox`, `sourceView` (`'shiki'`, `'expressive-code'`,
+`mdastPlugins`. Both take `captions` (a boolean or the wording object, as
+`mermaidKit()` takes it), `lightbox`, `sourceView` (`'shiki'`, `'expressive-code'`,
 `'plain'` or `false`) and `figureClasses` (an array). As with the integration, `lightbox: false`
 leaves out the source view too.
 

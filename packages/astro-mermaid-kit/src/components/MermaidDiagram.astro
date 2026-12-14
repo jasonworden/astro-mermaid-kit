@@ -26,7 +26,8 @@ interface Props {
 
 const { code, caption = true, sourceView = true, lightbox = true } = Astro.props;
 const { options } = readState();
-const { label, docUrl, article, before, keyword, after } = diagramMeta(code);
+const { mermaidLink, types } = options.captionWording;
+const { label, docUrl, article, before, keyword, after } = diagramMeta(code, types);
 // The same classes `buildFigure` puts on the figure and the caption.
 const figureClass = ['mermaid-figure', ...options.figureClasses];
 const captionClass = ['mermaid-caption', ...options.figureClasses];
@@ -42,4 +43,4 @@ const diagramAttributes = options.lightbox && !showLightbox ? { 'data-lightbox':
 
 {/* Written without line breaks between tags, so the HTML has no whitespace the Markdown figure lacks. With sourceView 'plain' (syntaxHighlight: false) the source is unhighlighted, as in the Markdown figure. */}
 <div class:list={figureClass}><pre class="mermaid" data-diagram={code} {...diagramAttributes}>{code}</pre>{showLightbox && <button {...enlargeButtonAttributes(label)} />}{showSourceView && <div class="mermaid-source" hidden>{options.sourceView === 'plain' ? <pre><code>{code}</code></pre> : <Code code={code} lang={mermaidGrammar} theme={githubDark} />}</div>}</div>
-{showCaption && <p class:list={captionClass}>{article} <a href={docUrl} {...link}>{keyword ? [before, <code>{keyword}</code>, after] : label}</a> in <a href="https://mermaid.js.org/intro/" {...link}>Mermaid</a></p>}
+{showCaption && <p class:list={captionClass}>{article} <a href={docUrl} {...link}>{keyword ? [before, <code>{keyword}</code>, after] : label}</a>{mermaidLink && [' in ', <a href="https://mermaid.js.org/intro/" {...link}>Mermaid</a>]}</p>}

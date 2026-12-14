@@ -1,4 +1,5 @@
 import { diagramMeta, enlargeButtonAttributes } from './diagram-meta.js';
+import type { CaptionWording } from './captions.js';
 import type { ResolvedOptions } from './options.js';
 
 /** A Markdown-tree node. `data.hName` / `data.hProperties` turn it into HTML. */
@@ -17,7 +18,7 @@ export interface FigureSlots {
 
 export type FigureOptions = Pick<
   ResolvedOptions,
-  'captions' | 'lightbox' | 'sourceView' | 'figureClasses'
+  'captions' | 'captionWording' | 'lightbox' | 'sourceView' | 'figureClasses'
 >;
 
 /** A node that renders as `<tag ...properties>` around its children. */
@@ -40,8 +41,12 @@ const externalLink = (url: string, children: FigureNode[]): FigureNode => ({
   children,
 });
 
-function buildCaption(source: string, figureClasses: string[]): FigureNode {
-  const { label, docUrl, article, before, keyword, after } = diagramMeta(source);
+function buildCaption(
+  source: string,
+  figureClasses: string[],
+  wording: CaptionWording,
+): FigureNode {
+  const { label, docUrl, article, before, keyword, after } = diagramMeta(source, wording.types);
   // "A user `journey`", "A `kanban` board": the exact keyword is code, the words around it
   // keep the caption descriptive. Unknown types read "A diagram".
   const typeText: FigureNode[] = keyword
@@ -57,8 +62,9 @@ function buildCaption(source: string, figureClasses: string[]): FigureNode {
     children: [
       text(`${article} `),
       externalLink(docUrl, typeText),
-      text(' in '),
-      externalLink('https://mermaid.js.org/intro/', [text('Mermaid')]),
+      ...(wording.mermaidLink
+        ? [text(' in '), externalLink('https://mermaid.js.org/intro/', [text('Mermaid')])]
+        : []),
     ],
   };
 }
@@ -74,7 +80,7 @@ export function buildFigure(
   options: FigureOptions,
   slots: FigureSlots,
 ): FigureNode[] {
-  const { label } = diagramMeta(source);
+  const { label } = diagramMeta(source, options.captionWording.types);
   const children: FigureNode[] = [
     element('pre', { className: ['mermaid'], 'data-diagram': source }, [
       slots.diagramSource(source),
@@ -92,5 +98,7 @@ export function buildFigure(
     { className: ['mermaid-figure', ...options.figureClasses] },
     children,
   );
-  return options.captions ? [figure, buildCaption(source, options.figureClasses)] : [figure];
+  return options.captions
+    ? [figure, buildCaption(source, options.figureClasses, options.captionWording)]
+    : [figure];
 }

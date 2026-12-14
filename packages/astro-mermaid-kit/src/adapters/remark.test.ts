@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SOURCE_COPY_META } from './satteri.js';
-import type { AdapterOptions } from './satteri.js';
+import type { AdapterInput } from './satteri.js';
 import { remarkMermaid } from './remark.js';
 
 interface Node {
@@ -50,7 +50,7 @@ const childElements = (node: Node): Node[] =>
 const textOf = (node: Node): string =>
   node.type === 'text' ? (node.value ?? '') : (node.children ?? []).map(textOf).join('');
 
-const parser = (options?: Partial<AdapterOptions>, times = 1) => {
+const parser = (options?: AdapterInput, times = 1) => {
   let processor = unified().use(remarkParse);
   // A fresh wrapper each time: unified merges repeated `use` of the same function into one
   // entry, so only distinct functions give distinct transformers.
@@ -61,18 +61,18 @@ const parser = (options?: Partial<AdapterOptions>, times = 1) => {
 };
 
 /** The mdast after the plugin ran. */
-async function mdast(markdown: string, options?: Partial<AdapterOptions>): Promise<Node> {
+async function mdast(markdown: string, options?: AdapterInput): Promise<Node> {
   const processor = parser(options);
   return (await processor.run(processor.parse(markdown))) as unknown as Node;
 }
 
 /** The hast after the plugin and remark-rehype ran. */
-async function hast(markdown: string, options?: Partial<AdapterOptions>, times = 1): Promise<Node> {
+async function hast(markdown: string, options?: AdapterInput, times = 1): Promise<Node> {
   const processor = parser(options, times).use(remarkRehype);
   return (await processor.run(processor.parse(markdown))) as unknown as Node;
 }
 
-async function html(markdown: string, options?: Partial<AdapterOptions>, path?: string) {
+async function html(markdown: string, options?: AdapterInput, path?: string) {
   const processor = parser(options).use(remarkRehype).use(rehypeStringify);
   const file = new VFile(path === undefined ? { value: markdown } : { value: markdown, path });
   return String(await processor.process(file));
@@ -227,6 +227,18 @@ describe('remarkMermaid', () => {
     const tree = await hast(markdown);
     expect(elements(tree, 'div', 'mermaid-figure')).toHaveLength(3);
     expect(elements(tree, 'pre', 'mermaid').map(textOf)).toEqual(sources);
+  });
+
+  it('words the caption and the Enlarge label from captions.types, and drops the Mermaid link', async () => {
+    const tree = await hast(fence('mermaid', 'kanban\n  todo'), {
+      captions: {
+        mermaidLink: false,
+        types: { kanban: { label: 'task board', before: 'task ', after: '' } },
+      },
+    });
+    const [caption] = elements(tree, 'p', 'mermaid-caption');
+    expect(textOf(caption!)).toBe('A task kanban');
+    expect(JSON.stringify(elements(tree, 'button')[0]!.properties)).toContain('Enlarge task board');
   });
 
   describe('validation', () => {

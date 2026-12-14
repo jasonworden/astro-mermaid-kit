@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { mermaidInitConfig, resolveMermaidConfig, resolveOptions } from './options.js';
 import type { SiteEnv } from './options.js';
+import { BUILT_IN_TYPES } from './diagram-meta.js';
 import { resolvePalette } from './palettes/index.js';
 import { themeVariables } from './palettes/theme-variables.js';
 
@@ -16,6 +17,7 @@ describe('resolveOptions', () => {
       palette: resolvePalette('neutral'),
       darkSelector: "html[data-theme='dark']",
       captions: true,
+      captionWording: { mermaidLink: true, types: BUILT_IN_TYPES },
       lightbox: true,
       sourceView: 'plain',
       figureClasses: [],
@@ -235,6 +237,24 @@ describe('inject sub-keys that are not booleans', () => {
   it('accepts a key left undefined', () => {
     expect(resolveOptions({ inject: { styles: undefined } } as never, plain).inject.styles).toBe(
       true,
+    );
+  });
+});
+
+describe('captions', () => {
+  it('resolves the object form into captions on and the merged wording', () => {
+    const resolved = resolveOptions(
+      { captions: { mermaidLink: false, types: { kanban: { label: 'task board' } } } },
+      plain,
+    );
+    expect(resolved.captions).toBe(true);
+    expect(resolved.captionWording.mermaidLink).toBe(false);
+    expect(resolved.captionWording.types.kanban!.label).toBe('task board');
+  });
+
+  it('throws on a bad wording at config time', () => {
+    expect(() => resolveOptions({ captions: { types: { x: {} } } } as never, plain)).toThrow(
+      'astro-mermaid-kit: captions.types.x.label',
     );
   });
 });

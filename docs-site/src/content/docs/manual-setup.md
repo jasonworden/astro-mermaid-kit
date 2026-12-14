@@ -28,7 +28,8 @@ export default defineConfig({
 ```
 
 On Sätteri, add `satteriMermaid(options)` from `astro-mermaid-kit/satteri` to the processor's
-`mdastPlugins`. Both take `captions`, `lightbox`, `sourceView` (`'shiki'`, `'expressive-code'`,
+`mdastPlugins`. Both take `captions` (a boolean or the wording object, as
+`mermaidKit()` takes it), `lightbox`, `sourceView` (`'shiki'`, `'expressive-code'`,
 `'plain'` or `false`) and `figureClasses` (an array). As with the integration, `lightbox: false`
 leaves out the source view too.
 

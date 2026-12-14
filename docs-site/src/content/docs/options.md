@@ -41,12 +41,48 @@ uses the default.
 
 ## `captions`
 
-Type: `boolean`. Default: `true`.
+Type: `boolean | { mermaidLink?: boolean; types?: Record<string, { label?, before?, after?, article?, docUrl? }> }`.
+Default: `true`.
 
 Adds "A flowchart in Mermaid" under each diagram, with links to the Mermaid docs. The links open in a
 new tab with `rel="noreferrer noopener"`. The keyword is inline `code` in a dotted box. That rule
 has no specificity, so any rule of your site's for inline code, or for `.mermaid-caption code`,
-wins over it.
+wins over it. An object turns captions on and words them: see
+[Caption wording](#caption-wording) below.
+
+### Caption wording
+
+Captions are generated from a table of diagram types: for each keyword, a spoken label (the Enlarge
+button's name and the feed's alt text), words around the keyword, an article and a docs link. Pass
+an object as `captions` to reword a type, add one, or drop the trailing " in Mermaid":
+
+```ts
+mermaidKit({
+  captions: {
+    // "A flowchart" instead of "A flowchart in Mermaid".
+    mermaidLink: false,
+    types: {
+      // Reword a built-in type: only the fields given change.
+      kanban: { label: 'task board', before: 'task ', after: '' },
+      // Add a type Mermaid may add later, before the kit knows it.
+      wardley: {
+        label: 'Wardley map',
+        after: ' map',
+        docUrl: 'https://mermaid.js.org/syntax/wardley.html',
+      },
+    },
+  },
+});
+```
+
+- Keys match a diagram's first keyword as the built-in table does: case-insensitive, with a
+  `-beta` or `-v2` suffix ignored (`wardley` covers `wardley-beta`).
+- A new type needs a `label`. `before` and `after` are the words around the keyword, `article` is
+  `'A'` or `'An'` (chosen from the first word when left out), and `docUrl`, an absolute http(s)
+  URL, defaults to Mermaid's syntax reference.
+- The Enlarge label and the feed's alt text pick "A" or "An" from the label's first letter.
+- Mistakes fail when the config loads, with an `astro-mermaid-kit: captions…` error.
+- The wording is per diagram type, for the whole site; a caption is never written per diagram.
 
 ## `lightbox`
 

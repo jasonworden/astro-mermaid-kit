@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SOURCE_COPY_META, satteriMermaid } from './satteri.js';
-import type { AdapterOptions } from './satteri.js';
+import type { AdapterInput } from './satteri.js';
 
 interface Node {
   type: string;
@@ -47,7 +47,7 @@ const childElements = (node: Node): Node[] =>
 const textOf = (node: Node): string =>
   node.type === 'text' ? (node.value ?? '') : (node.children ?? []).map(textOf).join('');
 
-async function hast(markdown: string, options?: Partial<AdapterOptions>): Promise<Node> {
+async function hast(markdown: string, options?: AdapterInput): Promise<Node> {
   return (await markdownToHast(markdown, {
     mdastPlugins: [satteriMermaid(options)],
   })) as unknown as Node;
@@ -192,6 +192,18 @@ describe('satteriMermaid', () => {
     expect(elements(tree, 'button')).toHaveLength(0);
     expect(elements(tree, 'div', 'mermaid-source')).toHaveLength(0);
     expect(elements(tree, 'p', 'mermaid-caption')).toHaveLength(0);
+  });
+
+  it('words the caption and the Enlarge label from captions.types, and drops the Mermaid link', async () => {
+    const tree = await hast(fence('mermaid', 'kanban\n  todo'), {
+      captions: {
+        mermaidLink: false,
+        types: { kanban: { label: 'task board', before: 'task ', after: '' } },
+      },
+    });
+    const [caption] = elements(tree, 'p', 'mermaid-caption');
+    expect(textOf(caption!)).toBe('A task kanban');
+    expect(JSON.stringify(elements(tree, 'button')[0]!.properties)).toContain('Enlarge task board');
   });
 
   describe('validation', () => {

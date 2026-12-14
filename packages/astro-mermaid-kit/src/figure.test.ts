@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { resolveCaptions } from './captions.js';
 import { buildFigure } from './figure.js';
 import type { FigureNode, FigureOptions, FigureSlots } from './figure.js';
 
@@ -15,7 +16,7 @@ const slots: FigureSlots = {
   sourceView: () => [{ type: 'VIEW' }],
 };
 const all: FigureOptions = {
-  captions: true,
+  ...resolveCaptions(true),
   lightbox: true,
   sourceView: 'shiki',
   figureClasses: [],
@@ -94,6 +95,29 @@ describe('buildFigure', () => {
 
   it('omits the caption when captions is false', () => {
     expect(build('kanban', { ...all, captions: false })).toHaveLength(1);
+  });
+
+  it('words the caption and the Enlarge label from a site table', () => {
+    const wording = resolveCaptions({
+      types: { kanban: { label: 'task board', before: 'task ', after: '' } },
+    });
+    const [figure, caption] = build('kanban\n  todo', { ...all, ...wording }) as [El, El];
+    const button = figure.children!.find((c) => c.data?.hName === 'button')!;
+    expect(button.data?.hProperties?.['aria-label']).toBe('Enlarge task board');
+    expect(links(caption)[0]?.children).toEqual([
+      { type: 'text', value: 'task ' },
+      { type: 'inlineCode', value: 'kanban' },
+    ]);
+  });
+
+  it('leaves out " in Mermaid" with mermaidLink: false', () => {
+    const [, caption] = build('flowchart LR', {
+      ...all,
+      ...resolveCaptions({ mermaidLink: false }),
+    }) as [El, El];
+    expect(caption.children?.map((c) => c.type)).toEqual(['text', 'link']);
+    expect(links(caption)).toHaveLength(1);
+    expect(links(caption)[0]!.url).toBe('https://mermaid.js.org/syntax/flowchart.html');
   });
 
   it('adds figureClasses to the figure and the caption', () => {
