@@ -1,6 +1,6 @@
-// Installs the packed package into a copy of the satteri-shiki fixture outside the workspace
-// and builds it. This proves what a site installing from npm gets: the `files` and `exports`
-// fields, and that `<MermaidDiagram>`, which ships as source and imports
+// Checks the packed tarball's file list, then installs it into a copy of the satteri-shiki
+// fixture outside the workspace and builds it. This proves what a site installing from npm
+// gets: the `files` and `exports` fields, the licence and README, and that `<MermaidDiagram>`, which ships as source and imports
 // `astro-mermaid-kit/internal` and `astro-mermaid-kit/grammar`, resolves from a real
 // node_modules. Run `pnpm build` first. Set KEEP_PACKED_INSTALL=1 to keep the temp dir.
 import { execFileSync } from 'node:child_process';
@@ -27,6 +27,27 @@ const CHECKS = [
   // The <MermaidDiagram> page. Its source view is highlighted by Shiki (`astro-code`).
   { page: 'component/index.html', needs: ['class="mermaid-figure"', 'astro-code'] },
 ];
+
+/** Files the tarball must hold, under its `package/` folder. */
+const REQUIRED_FILES = ['LICENSE', 'README.md', 'package.json'];
+
+/** The tarball's files, relative to its `package/` folder. */
+function tarballFiles(tarball) {
+  return execFileSync('tar', ['-tzf', tarball], { encoding: 'utf8' })
+    .split('\n')
+    .filter(Boolean)
+    .map((path) => path.replace(/^package\//, ''));
+}
+
+/** Problems with the tarball's file list: a required file missing, or a test file shipped. */
+function checkTarball(files) {
+  const problems = REQUIRED_FILES.filter((file) => !files.includes(file)).map(
+    (file) => `lacks ${file}`,
+  );
+  const tests = files.filter((file) => /\.test\.[^/]+$/.test(basename(file)));
+  if (tests.length) problems.push(`ships test files: ${tests.join(', ')}`);
+  return problems;
+}
 
 /** Credentials the freshly resolved dependencies installed here must never see. */
 const SECRETS = new Set(['GITHUB_TOKEN', 'GH_TOKEN', 'NODE_AUTH_TOKEN', 'NPM_TOKEN']);
@@ -77,6 +98,9 @@ try {
   run('pnpm', ['pack', '--pack-destination', temp], packageDir);
   const tarball = readdirSync(temp).find((file) => file.endsWith('.tgz'));
   if (!tarball) throw new Error('pnpm pack wrote no tarball');
+  const problems = checkTarball(tarballFiles(join(temp, tarball)));
+  if (problems.length) throw new Error(`the tarball ${problems.join('; ')}`);
+  console.log(`packed-install: the tarball holds ${REQUIRED_FILES.join(', ')} and no test files`);
 
   // The fixture imports from ../shared, so both go in the temp dir side by side, and one
   // install at the top serves both.
