@@ -1,0 +1,43 @@
+---
+import { Code } from 'astro:components';
+import { mermaidGrammar } from 'astro-mermaid-kit/grammar';
+import { diagramMeta, enlargeButtonAttributes, readState } from 'astro-mermaid-kit/internal';
+
+interface Props {
+  /** Raw Mermaid source, e.g. `flowchart TD\n  A --> B`. */
+  code: string;
+}
+
+const { code } = Astro.props;
+const { options } = readState();
+const { label, docUrl, article, before, keyword, after } = diagramMeta(code);
+// The same classes `buildFigure` puts on the figure and the caption.
+const figureClass = ['mermaid-figure', ...options.figureClasses];
+const captionClass = ['mermaid-caption', ...options.figureClasses];
+---
+
+<div class:list={figureClass}>
+  <pre class="mermaid" data-diagram={code}>{code}</pre>
+  {options.lightbox && <button {...enlargeButtonAttributes(label)} />}
+  {
+    options.sourceView !== false && (
+      <div class="mermaid-source" hidden>
+        <Code code={code} lang={mermaidGrammar} />
+      </div>
+    )
+  }
+</div>
+{
+  options.captions && (
+    <p class:list={captionClass}>
+      {article}{' '}
+      <a href={docUrl} target="_blank" rel="noreferrer noopener">
+        {keyword ? [before, <code>{keyword}</code>, after] : label}
+      </a>
+      {' in '}
+      <a href="https://mermaid.js.org/intro/" target="_blank" rel="noreferrer noopener">
+        Mermaid
+      </a>
+    </p>
+  )
+}

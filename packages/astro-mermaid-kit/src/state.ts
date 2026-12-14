@@ -1,0 +1,84 @@
+// The state directory is how the integration, which runs once in Astro's config process,
+// hands its resolved options to code that runs elsewhere: the `<MermaidDiagram>` component
+// (externalised in SSR, so it cannot import a virtual module), the feed helper and the build
+// hook. Its absolute path travels in an environment variable.
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { ResolvedOptions } from './options.js';
+import { paletteCss } from './palettes/css.js';
+
+export const STATE_ENV = 'ASTRO_MERMAID_KIT_STATE_DIR';
+
+const CONFIG_FILE = 'config.json';
+const PALETTE_FILE = 'palette.css';
+const MANIFEST_FILE = 'feed-manifest.jsonl';
+
+export interface FeedImageEntry {
+  page: string;
+  source: string;
+  path: string;
+}
+
+/**
+ * Creates `<cacheDir>/astro-mermaid-kit/`, writes `config.json` and `palette.css` into it
+ * and points `process.env[STATE_ENV]` at it. Returns the directory.
+ */
+export function initState(
+  cacheDir: URL,
+  resolved: ResolvedOptions,
+  site: { base: string },
+): string {
+  const dir = join(fileURLToPath(cacheDir), 'astro-mermaid-kit');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    join(dir, CONFIG_FILE),
+    JSON.stringify({ options: resolved, base: site.base }, null, 2),
+  );
+  writeFileSync(join(dir, PALETTE_FILE), paletteCss(resolved.palette, resolved.darkSelector));
+  process.env[STATE_ENV] = dir;
+  return dir;
+}
+
+function stateDir(): string {
+  const dir = process.env[STATE_ENV];
+  if (!dir) throw new Error('astro-mermaid-kit: add mermaidKit() to integrations');
+  return dir;
+}
+
+export function readState(): { options: ResolvedOptions; base: string } {
+  return JSON.parse(readFileSync(join(stateDir(), CONFIG_FILE), 'utf8')) as {
+    options: ResolvedOptions;
+    base: string;
+  };
+}
+
+export function paletteCssPath(): string {
+  return join(stateDir(), PALETTE_FILE);
+}
+
+/** Empties the feed manifest. Called at the start of each build. */
+export function resetManifest(): void {
+  writeFileSync(join(stateDir(), MANIFEST_FILE), '');
+}
+
+export function recordFeedImage(entry: FeedImageEntry): void {
+  appendFileSync(join(stateDir(), MANIFEST_FILE), `${JSON.stringify(entry)}\n`);
+}
+
+/** Every recorded image, one per page and path: the same figure rendered twice counts once. */
+export function readManifest(): FeedImageEntry[] {
+  const file = join(stateDir(), MANIFEST_FILE);
+  if (!existsSync(file)) return [];
+  const seen = new Set<string>();
+  const entries: FeedImageEntry[] = [];
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    if (!line) continue;
+    const entry = JSON.parse(line) as FeedImageEntry;
+    const key = JSON.stringify([entry.page, entry.path]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    entries.push(entry);
+  }
+  return entries;
+}

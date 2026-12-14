@@ -1,0 +1,120 @@
+@import 'mermaid-lightbox/style.css';
+
+/* The --mermaid-* colours come from the palette the integration writes out
+   (`palette.css`), for both colour modes. */
+:root {
+  --mermaid-lightbox-bg: var(--mermaid-page);
+  --mermaid-lightbox-text: var(--mermaid-text);
+  /* Whatever sits behind a diagram: the page, or the enlarged panel below. */
+  --diagram-surface: var(--mermaid-page);
+}
+.mermaid-lightbox-inner {
+  --diagram-surface: var(--mermaid-lightbox-bg);
+}
+
+/* Mermaid renders into <pre class="mermaid">. Draw the diagram directly on the
+   page background and centre it. */
+pre.mermaid {
+  margin-inline: auto;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  text-align: center;
+  overflow-x: auto;
+  cursor: zoom-in;
+}
+/* mermaid-lightbox pads the figure above and below the diagram and puts its
+   source and Enlarge buttons in the space above. The caption under each diagram
+   already balances that space, so drop the padding below. */
+.mermaid-figure {
+  padding-bottom: 0;
+}
+/* The diagram's source, a code block the source button shows under it.
+   mermaid-lightbox puts it 1.5rem under the diagram; the figure has no
+   padding below, so add a little space under the block. */
+.mermaid-figure > .mermaid-source {
+  margin-bottom: 0.5rem;
+}
+.mermaid-figure > .mermaid-source pre {
+  max-height: 24rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.375rem;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  text-align: left;
+  tab-size: 2;
+  overflow: auto;
+}
+/* A CSS reset may make every svg display:block, so text-align on the <pre>
+   can't centre it; auto inline margins do. */
+pre.mermaid svg {
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+/* Subgraph/cluster titles read as section headers, in the palette's
+   clusterTitle colour. !important because
+   mermaid injects ID-scoped label colours. The lightbox copy sits outside the
+   page content, so it needs the same rules. */
+:is(pre.mermaid, .mermaid-lightbox-inner) .cluster-label .nodeLabel {
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.78em;
+  color: var(--mermaid-cluster-title) !important;
+}
+/* Sequence message labels sit on lifelines. A halo in the surface colour
+   breaks the line behind the text so it stays readable. !important because
+   mermaid injects ID-scoped `stroke: none` on message text. */
+:is(pre.mermaid, .mermaid-lightbox-inner) .messageText {
+  paint-order: stroke fill;
+  stroke: var(--diagram-surface) !important;
+  stroke-width: 6px !important;
+  stroke-linejoin: round;
+}
+/* Pad edge-label backgrounds without moving the text. */
+:is(pre.mermaid, .mermaid-lightbox-inner) .edgeLabel foreignObject {
+  overflow: visible !important;
+}
+:is(pre.mermaid, .mermaid-lightbox-inner) .edgeLabel p:not(:empty) {
+  padding: 2px 4px !important;
+  margin: -2px -4px !important;
+}
+/* Auto-generated caption under each diagram, in the palette's edge colour.
+   `p.mermaid-caption` is one element more specific than a typography plugin's
+   `.prose p`, so the caption looks the same with or without `not-prose`. */
+.mermaid-figure:has(+ .mermaid-caption) pre.mermaid {
+  margin-bottom: 0.5rem;
+}
+p.mermaid-caption {
+  margin-top: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--mermaid-line);
+}
+.mermaid-caption a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-underline-offset: 0.18em;
+}
+.mermaid-caption a:hover {
+  color: var(--mermaid-text);
+  text-decoration-thickness: 2px;
+}
+/* Caption keywords are inline code: a boxy dotted outline rather than a filled
+   chip. Code inside a link stays inline, so the link's underline and hover
+   colour run through it. They stay italic, like the rest of the caption. */
+.mermaid-caption code {
+  border: 1px dotted currentColor;
+  border-radius: 2px;
+  padding: 0 0.15em;
+  font-size: 0.92em;
+}
+/* Typography plugins add backticks around inline code. */
+.mermaid-caption code::before,
+.mermaid-caption code::after {
+  content: none;
+}
