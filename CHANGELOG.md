@@ -5,6 +5,11 @@ release may change options or markup.
 
 ## Unreleased
 
+### Docs
+
+- The README has an llms.txt section: how to keep each diagram from coming out twice with
+  starlight-llms-txt and other HTML-to-text tools. (#31)
+
 ## 0.3.0
 
 ### Captions
