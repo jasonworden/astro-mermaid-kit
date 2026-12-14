@@ -35,6 +35,7 @@ interface FakeSite {
   processor?: { name: string; options: Record<string, unknown[] | undefined> };
   integrations?: string[];
   syntaxHighlight?: unknown;
+  command?: 'build' | 'dev';
 }
 
 /** Calls the `astro:config:setup` hook with a fake site and records what it did. */
@@ -57,6 +58,7 @@ async function setup(options: MermaidKitOptions = {}, site: FakeSite = {}) {
   const integration = mermaidKit(options);
   await integration.hooks['astro:config:setup']!({
     config,
+    command: site.command ?? 'build',
     updateConfig,
     injectScript,
     logger,
@@ -339,6 +341,15 @@ describe('the inject option', () => {
     const { readState } = await import('./state.js');
     expect(readState().options.inject).toEqual({ styles: false, palette: false, runtime: false });
   });
+
+  it.each(['build', 'dev'] as const)(
+    'records the %s command for the feed helpers',
+    async (command) => {
+      await setup({}, { command });
+      const { readState } = await import('./state.js');
+      expect(readState().command).toBe(command);
+    },
+  );
 });
 
 describe('validation', () => {

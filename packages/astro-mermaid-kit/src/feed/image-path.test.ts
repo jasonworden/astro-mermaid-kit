@@ -6,6 +6,8 @@ import { diagramImagePath } from './image-path.js';
 const env = { highlighter: 'shiki', starlight: false } as const;
 const resolve = (user: MermaidKitOptions = {}) => resolveOptions(user, env);
 const SOURCE = 'flowchart LR\n  A --> B';
+/** What 0.1.0 named the default PNG of `SOURCE`. */
+const PINNED_PNG = '_mermaid/bb76e9c0fd7531f2.png';
 
 describe('diagramImagePath', () => {
   it('names the image _mermaid/<16 hex>.<format>, with no leading slash', () => {
@@ -50,5 +52,25 @@ describe('diagramImagePath', () => {
 
   it('changes with the scale', () => {
     expect(diagramImagePath(SOURCE, resolve({ feed: { scale: 3 } }), 'png')).not.toBe(base);
+  });
+
+  it('does not change with feed.onUnavailable, which does not change the picture', () => {
+    for (const format of ['png', 'svg'] as const) {
+      const plain = diagramImagePath(SOURCE, resolve(), format);
+      expect(diagramImagePath(SOURCE, resolve({ feed: { onUnavailable: 'error' } }), format)).toBe(
+        plain,
+      );
+      expect(diagramImagePath(SOURCE, resolve({ feed: { onUnavailable: 'source' } }), format)).toBe(
+        plain,
+      );
+    }
+  });
+
+  it('keeps the file names 0.1.0 gave', () => {
+    // Fixed values: a change here renames every feed image on every site.
+    expect(diagramImagePath(SOURCE, resolve(), 'png')).toBe(PINNED_PNG);
+    expect(diagramImagePath(SOURCE, resolve({ feed: { onUnavailable: 'error' } }), 'png')).toBe(
+      PINNED_PNG,
+    );
   });
 });

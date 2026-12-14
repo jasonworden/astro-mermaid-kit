@@ -45,6 +45,11 @@ describe('state directory', () => {
     expect(readState()).toEqual({ options, base: '/blog/' });
   });
 
+  it.each(['build', 'dev'])('round-trips the %s command', (command) => {
+    initState(pathToFileURL(`${cacheRoot}/`), options, { base: '/blog/', command });
+    expect(readState()).toEqual({ options, base: '/blog/', command });
+  });
+
   it('writes the palette variables to palette.css', () => {
     const dir = init();
     expect(paletteCssPath()).toBe(join(dir, 'palette.css'));

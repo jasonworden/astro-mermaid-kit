@@ -56,10 +56,10 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
   return {
     name: 'astro-mermaid-kit',
     hooks: {
-      'astro:config:setup': async ({ config, updateConfig, injectScript, logger }) => {
+      'astro:config:setup': async ({ config, command, updateConfig, injectScript, logger }) => {
         const site = detectSite(config);
         const resolved = resolveOptions(options, site);
-        initState(config.cacheDir, resolved, { base: config.base });
+        initState(config.cacheDir, resolved, { base: config.base, command });
 
         if (resolved.autoRegister) {
           const adapterOptions: ResolvedAdapterInput = {
