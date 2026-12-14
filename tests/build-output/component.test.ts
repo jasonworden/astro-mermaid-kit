@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { COMPONENT_ROUTES, FIXTURES, figureHtml, page, parse } from './fixtures.js';
 
 /**
@@ -126,12 +127,20 @@ describe.each(FIXTURES)('<MermaidDiagram> on $name', (fixture) => {
     });
   });
 
-  it('turns a fence in an MDX page into a figure', () => {
+  it('turns each fence in an MDX page into a figure, source unchanged', () => {
     const doc = parse(page(fixture, 'mdx-page'));
-    const figures = doc.querySelectorAll('div.mermaid-figure');
-    expect(figures).toHaveLength(1);
-    expect(figures[0]!.querySelector('pre.mermaid')!.textContent).toBe(
+    const diagrams = [...doc.querySelectorAll('div.mermaid-figure > pre.mermaid')];
+    // As written in mdx-page.mdx: braces are not read as MDX expressions, and the mindmap keeps
+    // the indentation JSX would trim.
+    const sources = [
       'flowchart TD\n  Markdown --> MDX',
-    );
+      'flowchart TD\n  A[Start] --> B{Decision}\n  B -->|Yes| C{{Prepare}}\n  B -->|No| D[Stop]',
+      'mindmap\n  root((MDX))\n    Braces\n      choice{{Decision}}\n    Indentation\n      Mindmaps\n        Four levels',
+    ];
+    expect(diagrams.map((pre) => pre.textContent)).toEqual(sources);
+    expect(diagrams.map((pre) => pre.getAttribute('data-diagram'))).toEqual(sources);
+    // The page's source holds each of them, so the list above is not out of step with the file.
+    const mdx = readFileSync('fixtures/shared/pages/mdx-page.mdx', 'utf8');
+    for (const source of sources) expect(mdx).toContain(`\`\`\`mermaid\n${source}\n\`\`\``);
   });
 });
