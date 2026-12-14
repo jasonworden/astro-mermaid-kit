@@ -6,6 +6,7 @@ import { h } from 'hastscript';
 import { accessibleText, captionText, diagramMeta } from '../diagram-meta.js';
 import type { FeedMode, ResolvedOptions } from '../options.js';
 import { readState, recordFeedImage } from '../state.js';
+import { warnOnce } from '../warnings.js';
 import { findChromium } from './chromium.js';
 import { diagramImagePath, normaliseBase } from './image-path.js';
 
@@ -24,15 +25,8 @@ const FIGURE = 'div.mermaid-figure';
 const CAPTION = 'p.mermaid-caption';
 
 const WARNING =
-  '[astro-mermaid-kit] Playwright Chromium was not found, so feeds show diagram source ' +
-  'instead of images. To render images, run: pnpm exec playwright install chromium';
-
-let warned = false;
-
-/** For tests: allow the missing-Chromium warning to be logged again. */
-export function resetFeedWarning(): void {
-  warned = false;
-}
+  'Playwright Chromium was not found, so feeds show diagram source instead of images. ' +
+  'To render images, run: pnpm exec playwright install chromium';
 
 /** What one `feedHtml` or `feedFigure` call needs to swap its figures. */
 interface Context {
@@ -51,6 +45,11 @@ interface Context {
  * site that never asks for an image never sees the warning.
  */
 async function createContext(options: FeedOptions): Promise<Context> {
+  if (typeof options.url !== 'string' || !URL.canParse(options.url)) {
+    throw new Error(
+      `astro-mermaid-kit: feed helpers need an absolute "url" for the post (got "${String(options.url)}")`,
+    );
+  }
   const state = readState();
   const feed = state.options.feed;
   let mode = options.mode ?? (feed ? feed.mode : 'source');
@@ -58,10 +57,7 @@ async function createContext(options: FeedOptions): Promise<Context> {
     if (!feed) {
       mode = 'source';
     } else if (!(await findChromium())) {
-      if (!warned) {
-        warned = true;
-        console.warn(WARNING);
-      }
+      warnOnce('chromium', WARNING);
       mode = 'source';
     }
   }

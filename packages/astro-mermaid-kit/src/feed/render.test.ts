@@ -244,6 +244,30 @@ describe('renderFeedImages', () => {
     expect(seen.visited).toHaveLength(1);
   });
 
+  it('writes both images when one page asks for the same diagram as png and svg', async () => {
+    const { chromium, seen } = fakeChromium([A]);
+    vi.mocked(findChromium).mockResolvedValue(chromium);
+    const png = record('https://x.test/blog/a/', A, 'png');
+    const svg = record('https://x.test/blog/a/', A, 'svg');
+    expect(await run()).toEqual({ rendered: 2, reused: 0 });
+    expect(seen.visited).toHaveLength(1);
+    expect(existsSync(join(dist, png))).toBe(true);
+    expect(readFileSync(join(dist, svg), 'utf8')).toMatch(/^<svg /);
+  });
+
+  it.each([
+    ['a page written as <path>.html', 'https://x.test/blog/c'],
+    ['a page written as <path>.html, linked with a trailing slash', 'https://x.test/blog/c/'],
+    ['a folder page linked without a trailing slash', 'https://x.test/blog/a'],
+  ])('serves %s', async (_name, page) => {
+    writeFileSync(join(dist, 'blog', 'c.html'), '<!doctype html>');
+    const { chromium } = fakeChromium([A]);
+    vi.mocked(findChromium).mockResolvedValue(chromium);
+    const a = record(page, A);
+    expect(await run()).toEqual({ rendered: 1, reused: 0 });
+    expect(existsSync(join(dist, a))).toBe(true);
+  });
+
   it('rejects when a diagram overflows its box, and still closes the browser', async () => {
     const { chromium, seen } = fakeChromium([A], { overflow: true });
     vi.mocked(findChromium).mockResolvedValue(chromium);

@@ -42,7 +42,15 @@ export function initState(
 
 function stateDir(): string {
   const dir = process.env[STATE_ENV];
-  if (!dir) throw new Error('astro-mermaid-kit: add mermaidKit() to integrations');
+  if (!dir) {
+    // Set only in the build (or dev) process that ran the integration. A page rendered on
+    // demand runs in the server, where it is not set.
+    throw new Error(
+      "astro-mermaid-kit: the kit's build-time state was not found. Either mermaidKit() is " +
+        'missing from integrations in astro.config, or this page is rendered on demand: ' +
+        '<MermaidDiagram> and the feed helpers need prerendered pages.',
+    );
+  }
   return dir;
 }
 

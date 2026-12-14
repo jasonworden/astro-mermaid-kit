@@ -169,6 +169,9 @@ It emits the same figure as a Markdown fence, with the same options. Its source 
 Astro's `<Code>` with the kit's grammar and the `github-dark` theme, on Expressive Code sites too,
 because a component cannot hand its code to Expressive Code.
 
+It needs a prerendered page: on a page rendered on demand it throws, because the kit's build-time
+state is not there.
+
 Astro 7's default `compressHTML: 'jsx'` removes whitespace at line breaks, which flattens the
 diagram source in `.astro` files. Sites that use `<MermaidDiagram>` need:
 
@@ -217,8 +220,13 @@ export const GET = async (context: APIContext) => {
 - `feedFigure(element, { url, mode?, format? })` swaps one `div.mermaid-figure` hast element and
   returns the nodes to put in its place. Its caption is a sibling, so removing it is up to you. Use
   it if you already walk the tree.
-- Both are async. `url` is the absolute URL of the post. `mode` and `format` default to the
-  integration's `feed` option.
+- Both are async. `url` is the absolute URL of the post; anything else throws. `mode` and `format`
+  default to the integration's `feed` option.
+- Both need a prerendered feed route: rendered on demand they throw, because the kit's build-time
+  state is not there.
+- `diagramImagePath(source, options, format)` returns the path an image is written to, relative to
+  the site's base (`_mermaid/<hash>.<format>`). `options` is the integration's resolved options,
+  which the kit does not export yet.
 
 | `mode`             | A figure becomes                                                                                 |
 | ------------------ | ------------------------------------------------------------------------------------------------ |

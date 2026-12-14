@@ -12,7 +12,9 @@ import type { MermaidKitOptions } from '../options.js';
 import { STATE_ENV, initState } from '../state.js';
 import { findChromium } from './chromium.js';
 import { diagramImagePath } from './image-path.js';
-import { feedFigure, feedHtml, resetFeedWarning } from './index.js';
+import { resetWarnings } from '../warnings.js';
+import * as feed from './index.js';
+import { feedFigure, feedHtml } from './index.js';
 
 vi.mock('./chromium.js', () => ({ findChromium: vi.fn() }));
 
@@ -93,7 +95,7 @@ beforeEach(() => {
   cacheRoot = mkdtempSync(join(tmpdir(), 'amk-feed-'));
   vi.mocked(findChromium).mockReset();
   vi.mocked(findChromium).mockResolvedValue({ launch: vi.fn() });
-  resetFeedWarning();
+  resetWarnings();
   warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   init();
 });
@@ -224,6 +226,27 @@ describe('feedHtml', () => {
     expect(String(warn.mock.calls[0]?.[0])).toMatch(/^\[astro-mermaid-kit\] /);
     expect(String(warn.mock.calls[0]?.[0])).toContain('playwright install chromium');
     expect(manifestLines()).toEqual([]);
+  });
+});
+
+describe('the feed entry', () => {
+  it('exports diagramImagePath and no test helpers', () => {
+    expect(Object.keys(feed).sort()).toEqual(['diagramImagePath', 'feedFigure', 'feedHtml']);
+  });
+});
+
+describe('the post url', () => {
+  it.each([
+    ['a relative url', '/blog/a/'],
+    ['a missing url', undefined],
+  ])('rejects %s with a message naming it', async (_name, url) => {
+    await expect(feedHtml(figureHtml(), { url } as never)).rejects.toThrow(
+      `astro-mermaid-kit: feed helpers need an absolute "url" for the post (got "${url}")`,
+    );
+    const figure = fromHtml(figureHtml(), { fragment: true }).children[0] as Element;
+    await expect(feedFigure(figure, { url } as never)).rejects.toThrow(
+      'astro-mermaid-kit: feed helpers need an absolute "url"',
+    );
   });
 });
 

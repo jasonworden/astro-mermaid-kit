@@ -28,8 +28,28 @@ const TYPES: Record<string, string> = {
 };
 
 /**
+ * The file a URL path names in `dist`: the file itself, `index.html` in a folder, or
+ * `<path>.html` as a site built with `build.format: 'file'` writes its pages. Undefined
+ * when there is none.
+ */
+function fileFor(dist: string, relative: string): string | undefined {
+  const file = join(dist, relative);
+  if (existsSync(file)) {
+    if (!statSync(file).isDirectory()) return file;
+    const index = join(file, 'index.html');
+    if (existsSync(index)) return index;
+  }
+  const trimmed = file.replace(/[\\/]+$/, '');
+  // The site's root has no `<path>.html`: `dist.html` would be outside the build output.
+  if (trimmed === dist) return undefined;
+  const page = `${trimmed}.html`;
+  return existsSync(page) && statSync(page).isFile() ? page : undefined;
+}
+
+/**
  * Serves `dist` the way the live site does: under the site's base, with `index.html` for
- * folder URLs. Astro writes files to the root of `dist` while their URLs carry the base.
+ * folder URLs and `<path>.html` for pages built as files. Astro writes files to the root of
+ * `dist` while their URLs carry the base.
  */
 async function serve(dist: string, base: string): Promise<{ server: Server; origin: string }> {
   const server = createServer((request, response) => {
@@ -40,10 +60,13 @@ async function serve(dist: string, base: string): Promise<{ server: Server; orig
       return void response.writeHead(400).end();
     }
     if (!pathname.startsWith(base)) return void response.writeHead(404).end();
-    let file = join(dist, pathname.slice(base.length));
-    if (file !== dist && !file.startsWith(dist + sep)) return void response.writeHead(403).end();
-    if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
-    if (!existsSync(file)) return void response.writeHead(404).end();
+    const relative = pathname.slice(base.length);
+    const target = join(dist, relative);
+    if (target !== dist && !target.startsWith(dist + sep)) {
+      return void response.writeHead(403).end();
+    }
+    const file = fileFor(dist, relative);
+    if (file === undefined) return void response.writeHead(404).end();
     const stream = createReadStream(file);
     stream.on('open', () => {
       response.writeHead(200, {
@@ -76,7 +99,7 @@ function stop(server: Server): void {
 
 /** The pages to open, each with the images it still needs, in manifest order. */
 function pendingByPage(entries: FeedImageEntry[], dist: string) {
-  const pages = new Map<string, Map<string, FeedImageEntry>>();
+  const pages = new Map<string, FeedImageEntry[]>();
   const seen = new Set<string>();
   let reused = 0;
   for (const entry of entries) {
@@ -89,8 +112,9 @@ function pendingByPage(entries: FeedImageEntry[], dist: string) {
     }
     const pathname = new URL(entry.page).pathname;
     let page = pages.get(pathname);
-    if (!page) pages.set(pathname, (page = new Map()));
-    page.set(entry.source, entry);
+    if (!page) pages.set(pathname, (page = []));
+    // A list, not a map by source: the same diagram can be wanted in two formats.
+    page.push(entry);
   }
   return { pages, reused };
 }
@@ -100,7 +124,7 @@ async function renderPage(
   page: FeedPage,
   url: string,
   pathname: string,
-  wanted: Map<string, FeedImageEntry>,
+  wanted: FeedImageEntry[],
   dist: string,
   darkSelector: string,
 ): Promise<number> {
@@ -127,8 +151,8 @@ async function renderPage(
   for (let i = 0; i < total; i++) {
     const diagram = diagrams.nth(i);
     const source = await diagram.getAttribute('data-diagram');
-    const entry = source === null ? undefined : wanted.get(source);
-    if (!entry || done.has(entry.path)) continue;
+    const entries = wanted.filter((entry) => entry.source === source && !done.has(entry.path));
+    if (!entries.length) continue;
     await diagram.locator(':scope > svg').waitFor({ state: 'visible', timeout: 15_000 });
     // A screenshot only shows the diagram's box, so a diagram wider or taller than its box
     // would be cut off in the image. Fail the build instead of shipping half a diagram.
@@ -151,57 +175,59 @@ async function renderPage(
           'image would be cut off',
       );
     }
-    const file = join(dist, entry.path);
-    mkdirSync(dirname(file), { recursive: true });
-    const svg = diagram.locator(':scope > svg');
-    if (extname(file) === '.svg') {
-      // Sized in px from the drawn diagram, in place of Mermaid's `width="100%"`, so the file
-      // has a size of its own when a reader shows it as an image.
-      const markup = await svg.evaluate((element) => {
-        const { width, height } = element.getBoundingClientRect();
-        const copy = element.cloneNode(true) as Element;
-        copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-        copy.setAttribute('width', String(Math.ceil(width)));
-        copy.setAttribute('height', String(Math.ceil(height)));
-        return new XMLSerializer().serializeToString(copy);
-      });
-      writeFileSync(file, markup);
-    } else {
-      // The drawn diagram and 16 px of the page around it, not the whole width of its box.
-      // Everything else is hidden while the picture is taken, so text near the diagram, such
-      // as its caption, does not show in the margin.
-      const clip = await svg.evaluate((element) => {
-        const padding = 16;
-        element.closest('pre')?.setAttribute('data-mermaid-kit-feed', '');
-        const style = document.createElement('style');
-        style.id = 'mermaid-kit-feed-style';
-        style.textContent =
-          'body * { visibility: hidden !important; } ' +
-          'pre[data-mermaid-kit-feed], pre[data-mermaid-kit-feed] * ' +
-          '{ visibility: visible !important; }';
-        document.head.append(style);
-        const rect = element.getBoundingClientRect();
-        const root = document.documentElement;
-        const left = Math.max(0, rect.left + window.scrollX - padding);
-        const top = Math.max(0, rect.top + window.scrollY - padding);
-        const right = Math.min(root.scrollWidth, rect.right + window.scrollX + padding);
-        const bottom = Math.min(root.scrollHeight, rect.bottom + window.scrollY + padding);
-        return { x: left, y: top, width: right - left, height: bottom - top };
-      });
-      try {
-        await page.screenshot({ path: file, clip, fullPage: true, animations: 'disabled' });
-      } finally {
-        await page.evaluate(() => {
-          document.getElementById('mermaid-kit-feed-style')?.remove();
-          document
-            .querySelector('[data-mermaid-kit-feed]')
-            ?.removeAttribute('data-mermaid-kit-feed');
-        }, null);
+    for (const entry of entries) {
+      const file = join(dist, entry.path);
+      mkdirSync(dirname(file), { recursive: true });
+      const svg = diagram.locator(':scope > svg');
+      if (extname(file) === '.svg') {
+        // Sized in px from the drawn diagram, in place of Mermaid's `width="100%"`, so the file
+        // has a size of its own when a reader shows it as an image.
+        const markup = await svg.evaluate((element) => {
+          const { width, height } = element.getBoundingClientRect();
+          const copy = element.cloneNode(true) as Element;
+          copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+          copy.setAttribute('width', String(Math.ceil(width)));
+          copy.setAttribute('height', String(Math.ceil(height)));
+          return new XMLSerializer().serializeToString(copy);
+        });
+        writeFileSync(file, markup);
+      } else {
+        // The drawn diagram and 16 px of the page around it, not the whole width of its box.
+        // Everything else is hidden while the picture is taken, so text near the diagram, such
+        // as its caption, does not show in the margin.
+        const clip = await svg.evaluate((element) => {
+          const padding = 16;
+          element.closest('pre')?.setAttribute('data-mermaid-kit-feed', '');
+          const style = document.createElement('style');
+          style.id = 'mermaid-kit-feed-style';
+          style.textContent =
+            'body * { visibility: hidden !important; } ' +
+            'pre[data-mermaid-kit-feed], pre[data-mermaid-kit-feed] * ' +
+            '{ visibility: visible !important; }';
+          document.head.append(style);
+          const rect = element.getBoundingClientRect();
+          const root = document.documentElement;
+          const left = Math.max(0, rect.left + window.scrollX - padding);
+          const top = Math.max(0, rect.top + window.scrollY - padding);
+          const right = Math.min(root.scrollWidth, rect.right + window.scrollX + padding);
+          const bottom = Math.min(root.scrollHeight, rect.bottom + window.scrollY + padding);
+          return { x: left, y: top, width: right - left, height: bottom - top };
+        });
+        try {
+          await page.screenshot({ path: file, clip, fullPage: true, animations: 'disabled' });
+        } finally {
+          await page.evaluate(() => {
+            document.getElementById('mermaid-kit-feed-style')?.remove();
+            document
+              .querySelector('[data-mermaid-kit-feed]')
+              ?.removeAttribute('data-mermaid-kit-feed');
+          }, null);
+        }
       }
+      done.add(entry.path);
     }
-    done.add(entry.path);
   }
-  const missing = [...wanted.values()].filter((entry) => !done.has(entry.path));
+  const missing = wanted.filter((entry) => !done.has(entry.path));
   if (missing.length) {
     throw new Error(
       `astro-mermaid-kit: ${missing.length} diagram(s) the feed links to were not found on ` +

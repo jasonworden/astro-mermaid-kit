@@ -52,9 +52,13 @@ describe('state directory', () => {
     expect(css).toContain(options.darkSelector);
   });
 
-  it('throws a helpful message when the integration has not run', () => {
-    expect(() => readState()).toThrow('astro-mermaid-kit: add mermaidKit() to integrations');
-    expect(() => paletteCssPath()).toThrow('astro-mermaid-kit: add mermaidKit() to integrations');
+  it('throws a message naming both causes when the state is not found', () => {
+    const message =
+      "astro-mermaid-kit: the kit's build-time state was not found. Either mermaidKit() is " +
+      'missing from integrations in astro.config, or this page is rendered on demand: ' +
+      '<MermaidDiagram> and the feed helpers need prerendered pages.';
+    expect(() => readState()).toThrow(message);
+    expect(() => paletteCssPath()).toThrow(message);
   });
 });
 
