@@ -1,5 +1,5 @@
-// Lets TypeScript read `./MermaidDiagram.astro`. The component's props are `{ code: string }`.
+// Lets TypeScript read the `.astro` components. Astro checks their props itself.
 declare module '*.astro' {
-  const component: (props: { code: string }) => unknown;
+  const component: (props: Record<string, unknown>) => unknown;
   export default component;
 }

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { builtinModules } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -22,7 +23,23 @@ describe('resolveOptions', () => {
       feed: { mode: 'image', format: 'png', scale: 2 },
       mermaidConfig: {},
       autoRegister: true,
+      inject: { styles: true, runtime: true },
     });
+  });
+
+  it.each([
+    [undefined, { styles: true, runtime: true }],
+    [true, { styles: true, runtime: true }],
+    [false, { styles: false, runtime: false }],
+    [{}, { styles: true, runtime: true }],
+    [{ styles: false }, { styles: false, runtime: true }],
+    [{ runtime: false }, { styles: true, runtime: false }],
+    [
+      { styles: false, runtime: false },
+      { styles: false, runtime: false },
+    ],
+  ] as const)('resolves inject: %j to %j', (inject, expected) => {
+    expect(resolveOptions(inject === undefined ? {} : { inject }, plain).inject).toEqual(expected);
   });
 
   it('resolves a palette option through resolvePalette', () => {
@@ -231,12 +248,16 @@ describe('the modules resolveMermaidConfig and themeVariables load', () => {
       if (seen.has(file)) return;
       seen.add(file);
       const code = readFileSync(file, 'utf8');
+      // Type-only imports are erased, so they are skipped.
       const imports = code.matchAll(
-        /^\s*(?:(?:import|export)\s[^;]*?\sfrom\s+|import\s+)['"]([^'"]+)['"]/gm,
+        /^\s*(?:(?:import|export)\s(?!type\s)[^;]*?\sfrom\s+|import\s+)['"]([^'"]+)['"]/gm,
       );
       for (const [, specifier] of imports) {
-        expect(specifier, `${file} imports ${specifier}`).toMatch(/^\./);
-        visit(join(dirname(file), specifier!.replace(/\.js$/, '.ts')));
+        const name = specifier!.replace(/^node:/, '').split('/')[0]!;
+        expect(builtinModules, `${file} imports ${specifier}`).not.toContain(name);
+        if (specifier!.startsWith('.')) {
+          visit(join(dirname(file), specifier!.replace(/\.js$/, '.ts')));
+        }
       }
     };
     const src = dirname(fileURLToPath(import.meta.url));

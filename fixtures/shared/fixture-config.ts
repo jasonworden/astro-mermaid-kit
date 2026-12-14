@@ -1,4 +1,5 @@
 import type { AstroIntegration, AstroUserConfig } from 'astro';
+import type { MermaidKitOptions } from 'astro-mermaid-kit';
 
 /**
  * The integrations, with `mermaidKit()` first or last as `MERMAID_KIT_ORDER` says (`first`
@@ -23,3 +24,12 @@ export const shared: AstroUserConfig = {
   ...(process.env.MERMAID_KIT_OUT ? { outDir: process.env.MERMAID_KIT_OUT } : {}),
   ...(process.env.MERMAID_KIT_CACHE ? { cacheDir: process.env.MERMAID_KIT_CACHE } : {}),
 };
+
+/**
+ * `mermaidKit()` options set by environment switches, for a fixture that takes them:
+ * `MERMAID_KIT_INJECT=false` turns injection off, so only pages whose layout includes
+ * `<MermaidAssets />` and imports the stylesheet get the kit's assets.
+ */
+export function kitOptions(): MermaidKitOptions {
+  return process.env.MERMAID_KIT_INJECT === 'false' ? { inject: false } : {};
+}

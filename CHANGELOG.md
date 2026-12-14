@@ -37,3 +37,6 @@ Changes after the trial migrations of three sites:
   draws with in one mode, and `astro-mermaid-kit/palettes` exports `themeVariables(palette, mode)`,
   so a page that draws diagrams itself, such as a playground, can match the site's figures. Both
   run in the browser.
+- `inject` option and `<MermaidAssets />`: a site can turn off the stylesheet or the runtime the
+  integration adds to every page, then add them only to the layouts that need them, or import
+  `astro-mermaid-kit/styles.css` into its own cascade layer. The default, `true`, is unchanged.

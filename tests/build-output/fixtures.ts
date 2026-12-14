@@ -50,6 +50,17 @@ export const FIXTURES: Fixture[] = [
   },
 ];
 
+/**
+ * satteri-shiki built with `inject: false` into `dist-inject-off/` by `pnpm build:fixtures`. Only
+ * its `/assets/` page uses the layout with `<MermaidAssets />` and the stylesheet import.
+ */
+export const INJECT_OFF = {
+  fixture: FIXTURES[0]!,
+  name: 'satteri-shiki-inject-off',
+  outDir: 'dist-inject-off',
+  env: { MERMAID_KIT_INJECT: 'false', MERMAID_KIT_OUT: 'dist-inject-off' },
+} as const;
+
 const CONTENT = 'fixtures/shared/content';
 
 /** Every page built from the shared content, by route: `flowchart`, `nested`, `plain`, ... */

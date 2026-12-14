@@ -15,6 +15,7 @@ const { title, clientRouter = false } = Astro.props;
     <meta charset="utf-8" />
     <title>{title}</title>
     {clientRouter && <ClientRouter />}
+    <slot name="head" />
   </head>
   <body>
     <nav>

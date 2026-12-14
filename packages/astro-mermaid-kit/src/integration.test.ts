@@ -201,6 +201,31 @@ describe('injecting the runtime and the stylesheet', () => {
   });
 });
 
+describe('the inject option', () => {
+  const stages = async (options: MermaidKitOptions) => {
+    const { injectScript } = await setup(options);
+    return injectScript.mock.calls.map(([stage]) => String(stage)).sort();
+  };
+
+  it.each([
+    [undefined, ['page', 'page-ssr']],
+    [true, ['page', 'page-ssr']],
+    [{}, ['page', 'page-ssr']],
+    [{ styles: false }, ['page']],
+    [{ runtime: false }, ['page-ssr']],
+    [false, []],
+    [{ styles: false, runtime: false }, []],
+  ] as const)('with inject: %j injects into %j', async (inject, expected) => {
+    expect(await stages(inject === undefined ? {} : { inject })).toEqual(expected);
+  });
+
+  it('still writes the state MermaidAssets reads when nothing is injected', async () => {
+    await setup({ inject: false });
+    const { readState } = await import('./state.js');
+    expect(readState().options.inject).toEqual({ styles: false, runtime: false });
+  });
+});
+
 describe('compressHTML', () => {
   it("does not warn at config time with compressHTML: 'jsx'", async () => {
     const { logger } = await setup({}, { compressHTML: 'jsx' });

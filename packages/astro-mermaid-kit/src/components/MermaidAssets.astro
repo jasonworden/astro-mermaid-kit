@@ -1,0 +1,13 @@
+---
+// Emits what the integration was told not to inject (`inject` in mermaidKit()), and nothing
+// else: the palette variables when styles are off, and the browser runtime when it is off.
+// Place it in the layouts of pages with diagrams. The stylesheet itself the site imports
+// (`astro-mermaid-kit/styles.css`), in whatever cascade layer it wants.
+import { mermaidAssets } from 'astro-mermaid-kit/internal';
+import MermaidRuntime from './MermaidRuntime.astro';
+
+const { paletteCss, clientConfigJson } = mermaidAssets();
+---
+
+{paletteCss !== undefined && <style is:inline data-astro-mermaid-kit-palette set:html={paletteCss} />}
+{clientConfigJson !== undefined && <MermaidRuntime config={clientConfigJson} />}

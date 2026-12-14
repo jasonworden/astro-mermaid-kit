@@ -6,7 +6,8 @@ sidebar:
 ---
 
 `autoRegister: false` skips only the Markdown plugin. The integration still injects the stylesheet,
-the palette variables and the browser runtime, and on a Shiki site it still registers the grammar.
+the palette variables and the browser runtime (unless [`inject`](../components/#where-the-assets-go)
+says otherwise), and on a Shiki site it still registers the grammar.
 
 ## Add the plugin
 
@@ -52,5 +53,5 @@ report them yourself.
 
 ## The stylesheet
 
-The stylesheet is also exported as `astro-mermaid-kit/styles.css`, for sites that want to import it
-themselves.
+The stylesheet is also exported as `astro-mermaid-kit/styles.css`, for sites that import it
+themselves. See [Where the assets go](../components/#where-the-assets-go).

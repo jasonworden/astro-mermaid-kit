@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "astro build --force"
+    "build": "astro build --force",
+    "build:inject-off": "MERMAID_KIT_INJECT=false MERMAID_KIT_OUT=dist-inject-off MERMAID_KIT_CACHE=node_modules/.astro-inject-off astro build --force",
+    "preview:inject-off": "MERMAID_KIT_INJECT=false MERMAID_KIT_OUT=dist-inject-off astro preview"
   },
   "dependencies": {
     "@astrojs/mdx": "8.2.0",

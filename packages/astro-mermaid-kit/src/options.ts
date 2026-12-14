@@ -1,4 +1,5 @@
 // Imports nothing from Node: `resolveMermaidConfig` is public and may run in the browser.
+import type { ClientConfig } from './client/index.js';
 import { resolvePalette } from './palettes/index.js';
 import type { Mode, PaletteOption, PalettePair } from './palettes/index.js';
 import { themeVariables } from './palettes/theme-variables.js';
@@ -20,6 +21,12 @@ export interface MermaidKitOptions {
   /** Deep-merged over the kit's pinned Mermaid defaults. */
   mermaidConfig?: Record<string, unknown>;
   autoRegister?: boolean;
+  /**
+   * What the integration adds to every page: the stylesheet with the palette variables
+   * (`styles`) and the browser runtime (`runtime`). Turn one off to add it only where you want
+   * it, with `<MermaidAssets />` and an import of `astro-mermaid-kit/styles.css`.
+   */
+  inject?: boolean | { styles?: boolean; runtime?: boolean };
 }
 
 /** What the integration found out about the site. */
@@ -39,6 +46,7 @@ export interface ResolvedOptions {
   feed: false | { mode: FeedMode; format: 'png' | 'svg'; scale: number };
   mermaidConfig: Record<string, unknown>;
   autoRegister: boolean;
+  inject: { styles: boolean; runtime: boolean };
 }
 
 const DEFAULT_DARK_SELECTOR = "html[data-theme='dark']";
@@ -68,6 +76,14 @@ function resolveSourceView(
   if (option === false) return false;
   if (option === 'shiki' || option === 'expressive-code') return option;
   return env.highlighter === 'none' ? 'plain' : env.highlighter;
+}
+
+function resolveInject(option: MermaidKitOptions['inject']): ResolvedOptions['inject'] {
+  if (option === undefined || typeof option === 'boolean') {
+    const on = option ?? true;
+    return { styles: on, runtime: on };
+  }
+  return { styles: option.styles ?? true, runtime: option.runtime ?? true };
 }
 
 export function resolveOptions(user: MermaidKitOptions, env: SiteEnv): ResolvedOptions {
@@ -101,6 +117,7 @@ export function resolveOptions(user: MermaidKitOptions, env: SiteEnv): ResolvedO
         : { mode: feed.mode ?? 'image', format: feed.format ?? 'png', scale: feed.scale ?? 2 },
     mermaidConfig: user.mermaidConfig ?? {},
     autoRegister: user.autoRegister ?? true,
+    inject: resolveInject(user.inject),
   };
 }
 
@@ -160,6 +177,16 @@ export function mermaidInitConfig(o: ResolvedOptions, mode: Mode): Record<string
     themeVariables: themeVariables(o.palette[mode], mode),
   };
   return deepMerge(pinned, o.mermaidConfig);
+}
+
+/** What the browser runtime's `start()` is given, by the injected script or `<MermaidAssets>`. */
+export function clientConfig(o: ResolvedOptions): ClientConfig {
+  return {
+    darkSelector: o.darkSelector,
+    lightbox: o.lightbox,
+    light: mermaidInitConfig(o, 'light'),
+    dark: mermaidInitConfig(o, 'dark'),
+  };
 }
 
 /** Any site: `resolveMermaidConfig` reads no option that depends on the site. */

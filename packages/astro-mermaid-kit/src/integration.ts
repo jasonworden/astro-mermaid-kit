@@ -3,11 +3,10 @@ import { remarkMermaid } from './adapters/remark.js';
 import { satteriMermaid } from './adapters/satteri.js';
 import { describeFence } from './adapters/shared.js';
 import type { AdapterOptions } from './adapters/shared.js';
-import type { ClientConfig } from './client/index.js';
 import { renderFeedImages } from './feed/render.js';
 import { mermaidGrammar } from './grammar.js';
-import { mermaidInitConfig, resolveOptions } from './options.js';
-import type { MermaidKitOptions, ResolvedOptions, SiteEnv } from './options.js';
+import { clientConfig, resolveOptions } from './options.js';
+import type { MermaidKitOptions, SiteEnv } from './options.js';
 import { initState, paletteCssPath, resetManifest } from './state.js';
 import { createValidator } from './validate.js';
 
@@ -53,15 +52,6 @@ function registerPlugin(
   }
 }
 
-function clientConfig(resolved: ResolvedOptions): ClientConfig {
-  return {
-    darkSelector: resolved.darkSelector,
-    lightbox: resolved.lightbox,
-    light: mermaidInitConfig(resolved, 'light'),
-    dark: mermaidInitConfig(resolved, 'dark'),
-  };
-}
-
 export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
   return {
     name: 'astro-mermaid-kit',
@@ -97,17 +87,22 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
           updateConfig({ markdown: { shikiConfig: { langs: [mermaidGrammar] } } });
         }
 
-        injectScript(
-          'page',
-          `import { start } from 'astro-mermaid-kit/client';\n` +
-            `start(${JSON.stringify(clientConfig(resolved))});`,
-        );
+        // With either turned off, the site adds it where it wants with <MermaidAssets />.
+        if (resolved.inject.runtime) {
+          injectScript(
+            'page',
+            `import { start } from 'astro-mermaid-kit/client';\n` +
+              `start(${JSON.stringify(clientConfig(resolved))});`,
+          );
+        }
         // In the page's CSS before any script runs: the Enlarge button must be hidden
         // before Mermaid draws.
-        injectScript(
-          'page-ssr',
-          `import 'astro-mermaid-kit/styles.css';\nimport ${JSON.stringify(paletteCssPath())};`,
-        );
+        if (resolved.inject.styles) {
+          injectScript(
+            'page-ssr',
+            `import 'astro-mermaid-kit/styles.css';\nimport ${JSON.stringify(paletteCssPath())};`,
+          );
+        }
       },
       'astro:build:start': () => {
         resetManifest();

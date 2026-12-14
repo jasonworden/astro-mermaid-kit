@@ -19,6 +19,7 @@ mermaidKit({
   feed: { mode: 'image', format: 'png', scale: 2 },
   mermaidConfig: {},
   autoRegister: true,
+  inject: true,
 });
 ```
 
@@ -90,6 +91,15 @@ Deep-merged over the kit's pinned defaults (below). Objects merge. Arrays and ot
 Type: `boolean`. Default: `true`.
 
 `false` leaves the Markdown plugin for you to add. See [Manual setup](../manual-setup/).
+
+## `inject`
+
+Type: `boolean | { styles?: boolean; runtime?: boolean }`. Default: `true`.
+
+What the integration adds to every page: `styles`, the stylesheet with the palette's custom
+properties, and `runtime`, the browser script. `false` turns both off. Turn one off to keep diagram
+assets off pages without diagrams, or to import the stylesheet into your own cascade layer, and add
+it back with `<MermaidAssets />`. See [Where the assets go](../components/#where-the-assets-go).
 
 ## Pinned Mermaid settings
 
