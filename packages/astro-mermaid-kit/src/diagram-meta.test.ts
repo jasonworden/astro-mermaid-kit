@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accessibleText, captionText, diagramMeta } from './diagram-meta.js';
+import { accessibleText, diagramMeta, spokenText } from './diagram-meta.js';
 
 describe('diagramMeta', () => {
   it('resolves a mindmap', () => {
@@ -91,11 +91,17 @@ describe('accessibleText', () => {
   });
 });
 
-describe('captionText', () => {
-  it('gives caption text', () => {
-    expect(captionText(diagramMeta('kanban\n  todo'))).toBe('A kanban board');
-    expect(captionText(diagramMeta('journey\n  title x'))).toBe('A user journey');
-    expect(captionText(diagramMeta('flowchart LR'))).toBe('A flowchart');
-    expect(captionText(diagramMeta('madeUp'))).toBe('A diagram');
+describe('spokenText', () => {
+  it.each([
+    ['sequenceDiagram\n  A->>B: hi', 'A sequence diagram'],
+    ['xychart-beta\n  bar [1, 2]', 'An XY chart'],
+    ['xychart\n  bar [1, 2]', 'An XY chart'],
+    ['journey\n  title x', 'A user journey'],
+    ['kanban\n  todo', 'A kanban board'],
+    ['erDiagram\n  A ||--o{ B : has', 'An entity-relationship diagram'],
+    ['flowchart LR', 'A flowchart'],
+    ['madeUp', 'A diagram'],
+  ])('names %j as %j', (source, text) => {
+    expect(spokenText(diagramMeta(source))).toBe(text);
   });
 });

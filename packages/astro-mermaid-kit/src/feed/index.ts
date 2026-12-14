@@ -3,7 +3,7 @@ import { fromHtml } from 'hast-util-from-html';
 import { matches, select } from 'hast-util-select';
 import { toHtml } from 'hast-util-to-html';
 import { h } from 'hastscript';
-import { accessibleText, captionText, diagramMeta } from '../diagram-meta.js';
+import { accessibleText, diagramMeta, spokenText } from '../diagram-meta.js';
 import type { FeedMode, ResolvedOptions } from '../options.js';
 import { readState, recordFeedImage } from '../state.js';
 import { warnOnce } from '../warnings.js';
@@ -79,7 +79,7 @@ function sourceBlock(source: string): Element {
 function swap(figure: Element, ctx: Context): ElementContent[] {
   const source = select('pre.mermaid', figure)?.properties.dataDiagram;
   if (typeof source !== 'string') return [];
-  const alt = accessibleText(source) ?? captionText(diagramMeta(source));
+  const alt = accessibleText(source) ?? spokenText(diagramMeta(source));
   if (ctx.mode === 'source') return [sourceBlock(source)];
   if (ctx.mode === 'link') return [h('p', [h('a', { href: ctx.url }, alt)])];
 

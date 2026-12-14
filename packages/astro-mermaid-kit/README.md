@@ -238,8 +238,9 @@ export const GET = async (context: APIContext) => {
 | `image-and-source` | The image, then the source in a collapsed `<details>`                                            |
 | `link`             | `<p><a href="POST">ALT</a></p>`                                                                  |
 
-The alt text is the diagram's `accTitle` and `accDescr` when it has them, otherwise the caption text
-("A flowchart").
+The alt text, and the link text in `link` mode, is the diagram's `accTitle` and `accDescr` when it
+has them, otherwise its type in words: "A flowchart", "A sequence diagram", "An XY chart". The
+visible caption keeps the keyword as code.
 
 Images are drawn after the build, in `astro:build:done`. The kit serves the build output locally,
 opens each page the feed links to in Playwright's Chromium in light mode, and saves each diagram to

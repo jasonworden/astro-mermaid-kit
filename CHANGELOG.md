@@ -21,3 +21,8 @@ The first release, 0.1.0.
 - Opt-in validation with `@mermaid-lint/core`: an invalid fence stays a code block with a warning,
   or fails the build.
 - `satteriMermaid()` and `remarkMermaid` for manual setup, and `astro-mermaid-kit/styles.css`.
+
+Changes after the trial migrations of three sites:
+
+- Feed alt text and `link`-mode text name the diagram in words with the right article ("A sequence
+  diagram", "An XY chart"), not by its keyword ("A sequenceDiagram").

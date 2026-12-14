@@ -138,6 +138,19 @@ describe('feedHtml', () => {
     expect(out).toBe(imageP('Build steps. Lint then test', source));
   });
 
+  it.each([
+    ['sequenceDiagram\n  A->>B: hi', 'A sequence diagram'],
+    ['xychart-beta\n  bar [1, 2]', 'An XY chart'],
+    ['journey\n  title x', 'A user journey'],
+    ['kanban\n  todo', 'A kanban board'],
+    ['madeUp\n  x', 'A diagram'],
+  ])('image and link: the alt text names %j in words: %j', async (source, alt) => {
+    expect(await feedHtml(figureHtml(source), { url: URL_ })).toBe(imageP(alt, source));
+    expect(await feedHtml(figureHtml(source), { url: URL_, mode: 'link' })).toBe(
+      `<p><a href="${URL_}">${alt}</a></p>`,
+    );
+  });
+
   it('image: a figure without a caption works', async () => {
     const out = await feedHtml(`<p>Hi</p>${figureHtml(SOURCE, { caption: false })}`, { url: URL_ });
     expect(out).toBe(`<p>Hi</p>${imageP()}`);

@@ -18,6 +18,8 @@ interface DiagramType {
   after?: string;
   /** Override "A"/"An" when the first letter misleads ("user", "xychart"). */
   article?: 'A' | 'An';
+  /** The same for the spoken label ("user journey", "XY chart"). */
+  spokenArticle?: 'A' | 'An';
 }
 
 const DIAGRAM_TYPES: Record<string, DiagramType> = {
@@ -27,7 +29,13 @@ const DIAGRAM_TYPES: Record<string, DiagramType> = {
   classdiagram: { label: 'class diagram', slug: 'classDiagram' },
   statediagram: { label: 'state diagram', slug: 'stateDiagram' },
   erdiagram: { label: 'entity-relationship diagram', slug: 'entityRelationshipDiagram' },
-  journey: { label: 'user journey', slug: 'userJourney', before: 'user ', article: 'A' },
+  journey: {
+    label: 'user journey',
+    slug: 'userJourney',
+    before: 'user ',
+    article: 'A',
+    spokenArticle: 'A',
+  },
   gantt: { label: 'Gantt chart', slug: 'gantt', after: ' chart' },
   pie: { label: 'pie chart', slug: 'pie', after: ' chart' },
   quadrantchart: { label: 'quadrant chart', slug: 'quadrantChart' },
@@ -42,7 +50,13 @@ const DIAGRAM_TYPES: Record<string, DiagramType> = {
   timeline: { label: 'timeline', slug: 'timeline' },
   zenuml: { label: 'ZenUML sequence diagram', slug: 'zenuml', after: ' sequence diagram' },
   sankey: { label: 'Sankey diagram', slug: 'sankey', after: ' diagram' },
-  xychart: { label: 'XY chart', slug: 'xyChart', after: ' chart', article: 'An' },
+  xychart: {
+    label: 'XY chart',
+    slug: 'xyChart',
+    after: ' chart',
+    article: 'An',
+    spokenArticle: 'An',
+  },
   block: { label: 'block diagram', slug: 'block', after: ' diagram' },
   packet: { label: 'packet diagram', slug: 'packet', after: ' diagram' },
   kanban: { label: 'kanban board', slug: 'kanban', after: ' board' },
@@ -138,10 +152,20 @@ export function enlargeButtonAttributes(label: string): Record<string, string> {
   };
 }
 
-/** Words for a diagram's caption, e.g. "A kanban board" or "A diagram". */
-export function captionText(meta: DiagramMeta): string {
-  if (!meta.keyword) return `${meta.article} ${meta.label}`;
-  return `${meta.article} ${meta.before}${meta.keyword}${meta.after}`;
+/** Labels whose first letter gives the wrong article ("a user journey", "an XY chart"). */
+const SPOKEN_ARTICLES = new Map(
+  Object.values(DIAGRAM_TYPES).flatMap((type) =>
+    type.spokenArticle ? [[type.label, type.spokenArticle] as const] : [],
+  ),
+);
+
+/**
+ * The diagram named in words, with its article: "A sequence diagram", "An XY chart", "A
+ * diagram". For feed alt text and link text, where the keyword cannot be shown as code.
+ */
+export function spokenText(meta: DiagramMeta): string {
+  const article = SPOKEN_ARTICLES.get(meta.label) ?? articleFor(meta.label);
+  return `${article} ${meta.label}`;
 }
 
 /**
