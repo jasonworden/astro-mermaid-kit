@@ -1,0 +1,84 @@
+# Changelog
+
+All notable changes to `astro-mermaid-kit` are listed here. The package is on 0.x, so a minor
+release may change options or markup.
+
+## Unreleased
+
+The first release, 0.1.0.
+
+### Integration
+
+- `mermaidKit()`, an Astro 7 integration that turns each `mermaid` fence in Markdown and MDX into a
+  figure with a caption, an Enlarge button and a source view. It works on the Sätteri and unified
+  processors, before Shiki or Expressive Code, whatever the order of `integrations`.
+- Two palettes, `neutral` (default) and `rose-teal`, both passing every contrast check of
+  `checkPalette()` in both modes, with per-role overrides for light and dark, checked at config
+  time, and written as `--mermaid-*` CSS custom properties.
+- `darkSelector`: diagrams are drawn again when the page switches between light and dark.
+- `captions`: `true`, `false`, or `{ mermaidLink?, types? }` to drop the trailing " in Mermaid" or
+  reword or add diagram types (label, words around the keyword, articles, docs link). One table
+  words the Markdown figure, `<MermaidDiagram>`, the Enlarge label and the feed's alt and link
+  text. Bad entries fail at config time.
+- `lightbox: false` turns off the Enlarge button and the dialog, and with them the source view,
+  which only the lightbox's `</>` button shows.
+- `inject`: `true` (the default), `false`, or `{ styles?, palette?, runtime? }`. It sets what the
+  integration adds to every page: the stylesheet, the palette's custom properties and the browser
+  runtime. Any other value, or a non-boolean `styles`, `palette` or `runtime`, throws.
+- `<MermaidAssets />` adds the palette and the runtime where injection is off, as an inline
+  `<style>` and the injected script's entry with its config in a JSON `<script>`. A page that
+  includes it twice starts the runtime once. On a page rendered on demand it renders nothing and
+  warns once.
+- In `astro dev`, the integration has Vite pre-bundle the runtime, Mermaid and mermaid-lightbox,
+  so diagrams draw on the first load, whether the runtime is injected or comes from
+  `<MermaidAssets />`.
+- Opt-in validation with `@mermaid-lint/core`: an invalid fence stays a code block with a warning
+  that names the file and the fence's line in it, frontmatter included, or fails the build.
+- `satteriMermaid()` and `remarkMermaid` for manual setup.
+- `astro-mermaid-kit/styles.css`, a self-contained stylesheet: mermaid-lightbox's stylesheet is
+  inlined at the top, so a site's own CSS pipeline (Tailwind, say) has no `@import` to resolve and
+  always gets the version the kit was built with, named in a comment at the top.
+
+### Components
+
+- `<MermaidDiagram>` for `.astro` files, with the same markup as a fence. Its optional `caption`,
+  `sourceView` and `lightbox` props leave a part out of one diagram; they cannot turn on a part the
+  site config turned off, and `lightbox={false}` leaves out the source view too. It keeps its source exactly under any
+  `compressHTML` setting, Astro's default `'jsx'` included.
+
+### Browser code and palettes
+
+- `astro-mermaid-kit/mermaid-config`, a browser-safe entry: `resolveMermaidConfig(options, mode)`
+  returns the Mermaid config the kit draws with, typed as Mermaid's `MermaidConfig`, and it
+  re-exports `themeVariables()`, the presets and the palette helpers. It loads nothing from Node
+  and none of the integration. The main entry exports `resolveMermaidConfig()` too, for Node.
+- `astro-mermaid-kit/palettes`: the presets, `definePalette()`, `resolvePalette()`,
+  `themeVariables()`, `contrast()` and `checkPalette()`.
+- `mermaidGrammar`, Shiki's Mermaid grammar with `timeline` and other missing diagram types.
+
+### Feeds
+
+- `feedHtml()` and `feedFigure()` swap figures for an image, the source, both, or a link. Images are
+  drawn after the build with Playwright's Chromium when it is installed; without it, feeds show the
+  source, with one warning on a line of its own.
+- Alt text and `link`-mode text are the diagram's `accTitle` and `accDescr`, or its type in words
+  with the right article ("A sequence diagram", "An XY chart").
+- `feedImagePath(source, { format? })` gives the path a diagram's feed image is served at, under the
+  site's base. It throws with `feed: false`. The README shows a `[file].ts` route that uses it to write `_redirects`
+  from older image URLs.
+
+### Default look
+
+- A diagram sits on the page background, centred; one with an Enlarge button shows the zoom-in
+  cursor.
+- A figure followed by a caption drops mermaid-lightbox's 2.5rem gutter below it. The caption sits
+  0.5rem under the diagram, or under the open source view.
+- A figure without a caption keeps the 2.5rem gutter below. Its open source view sits 1.5rem under
+  the diagram, with no margin of its own below it, inside that gutter.
+- The kit's own source block (plain, Shiki or `<Code>`) is padded, 13px, with a 24rem maximum
+  height. An Expressive Code source block keeps Expressive Code's own frame.
+- The caption is small, italic and centred, in the palette's `line` colour; its links turn the
+  palette's `text` colour on hover. The keyword is inline code in a dotted box, a rule of zero
+  specificity that any site rule overrides. Typography plugins' backticks are removed.
+- The caption-aware spacing uses `:has()`. Browsers without it (Firefox before 121) keep the 2.5rem
+  gutter under captioned figures too, so their captions sit further below the diagram.

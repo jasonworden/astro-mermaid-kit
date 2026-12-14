@@ -1,0 +1,19 @@
+---
+// A layout for pages with diagrams on a site built with `inject: false`: it imports the kit's
+// stylesheet and includes <MermaidAssets />, so only its pages get the kit's assets. It includes
+// the component twice, as a site with nested layouts might, to show the runtime still starts
+// once. With injection on, <MermaidAssets /> emits nothing.
+import 'astro-mermaid-kit/styles.css';
+import { MermaidAssets } from 'astro-mermaid-kit/components';
+import Base from './Base.astro';
+
+interface Props {
+  title: string;
+}
+---
+
+<Base title={Astro.props.title}>
+  <MermaidAssets slot="head" />
+  <MermaidAssets slot="head" />
+  <slot />
+</Base>

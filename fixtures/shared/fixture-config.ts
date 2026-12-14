@@ -1,0 +1,65 @@
+import type { AstroIntegration, AstroUserConfig } from 'astro';
+import type { MermaidKitOptions } from 'astro-mermaid-kit';
+
+/**
+ * The integrations, with `mermaidKit()` first or last as `MERMAID_KIT_ORDER` says (`first`
+ * when unset). The build-output tests build some fixtures both ways and compare.
+ */
+export function placeKit(kit: AstroIntegration, others: AstroIntegration[]): AstroIntegration[] {
+  return process.env.MERMAID_KIT_ORDER === 'last' ? [...others, kit] : [kit, ...others];
+}
+
+/**
+ * Settings every fixture shares: lossless HTML, `outDir` from `MERMAID_KIT_OUT` and `cacheDir`
+ * from `MERMAID_KIT_CACHE` when set. A test that builds a fixture while another test builds it
+ * too gives each build its own cache, where the kit keeps its state and feed manifest. The
+ * settings tests also set `MERMAID_KIT_COMPRESS_HTML=jsx` and `MERMAID_KIT_SYNTAX_HIGHLIGHT=false`
+ * on a fixture that sets no `markdown` options of its own.
+ */
+export const shared: AstroUserConfig = {
+  compressHTML: process.env.MERMAID_KIT_COMPRESS_HTML === 'jsx' ? 'jsx' : true,
+  ...(process.env.MERMAID_KIT_SYNTAX_HIGHLIGHT === 'false'
+    ? { markdown: { syntaxHighlight: false } }
+    : {}),
+  ...(process.env.MERMAID_KIT_OUT ? { outDir: process.env.MERMAID_KIT_OUT } : {}),
+  ...(process.env.MERMAID_KIT_CACHE ? { cacheDir: process.env.MERMAID_KIT_CACHE } : {}),
+};
+
+/**
+ * `mermaidKit()` options set by environment switches, for a fixture that takes them:
+ * `MERMAID_KIT_INJECT=false` turns injection off, so only pages whose layout includes
+ * `<MermaidAssets />` and imports the stylesheet get the kit's assets.
+ * `MERMAID_KIT_PARTS=off` turns captions, the lightbox and the source view off.
+ * `MERMAID_KIT_PARTS=no-lightbox` turns only the lightbox off.
+ * `MERMAID_KIT_CAPTIONS=custom` rewords the flowchart and mindmap captions, adds a `wardley`
+ * type and drops the " in Mermaid" link.
+ */
+export function kitOptions(): MermaidKitOptions {
+  const parts = process.env.MERMAID_KIT_PARTS;
+  return {
+    ...(process.env.MERMAID_KIT_INJECT === 'false' ? { inject: false } : {}),
+    ...(parts === 'off' ? { captions: false, lightbox: false, sourceView: false } : {}),
+    ...(parts === 'no-lightbox' ? { lightbox: false } : {}),
+    ...(process.env.MERMAID_KIT_CAPTIONS === 'custom'
+      ? {
+          captions: {
+            mermaidLink: false,
+            types: {
+              flowchart: {
+                label: 'process map',
+                before: 'process ',
+                docUrl: 'https://example.test/flowcharts',
+              },
+              mindmap: { label: 'idea tree', after: ' of ideas' },
+              // Not a built-in type: shows on /new-type/.
+              'wardley-beta': {
+                label: 'Wardley map',
+                after: ' map',
+                docUrl: 'https://example.test/wardley',
+              },
+            },
+          },
+        }
+      : {}),
+  };
+}

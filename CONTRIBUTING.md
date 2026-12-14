@@ -1,0 +1,67 @@
+# Contributing
+
+## Setup
+
+You need Node 22.12 or later (`.nvmrc` has the version CI uses) and pnpm 10.
+
+```bash
+pnpm install
+pnpm exec playwright install chromium
+```
+
+Chromium is needed by the browser tests and by the feed tests in the build-output suite.
+
+## Scripts
+
+Run these from the repository root.
+
+| Script                   | What it does                                                                                                                                                                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm build`             | Compiles the package to `packages/astro-mermaid-kit/dist`.                                                                                                                                                                                                |
+| `pnpm typecheck`         | Type-checks the package, tests included.                                                                                                                                                                                                                  |
+| `pnpm test`              | The package's unit tests (Vitest).                                                                                                                                                                                                                        |
+| `pnpm build:fixtures`    | Builds every fixture site, and satteri-shiki again with `inject: false` into `dist-inject-off/`. Run `pnpm build` first.                                                                                                                                  |
+| `pnpm test:build-output` | Checks each fixture's `dist/`. Some tests build fixtures again with other settings.                                                                                                                                                                       |
+| `pnpm test:e2e`          | Browser tests (Playwright, Chromium) against `astro preview` of each fixture, then `pnpm test:dev`.                                                                                                                                                       |
+| `pnpm test:dev`          | Packs the package, installs it into two copies of satteri-shiki outside the workspace, and checks in Chromium that a diagram draws in `astro dev`, with the injected runtime and with `<MermaidAssets />`. A workspace link would hide dev-only failures. |
+| `pnpm test:packed`       | Packs the package, installs the tarball into a copy of a fixture outside the workspace, and builds it.                                                                                                                                                    |
+| `pnpm format:check`      | Prettier. `pnpm format` rewrites the files.                                                                                                                                                                                                               |
+
+A full local check, in the order CI runs it:
+
+```bash
+pnpm typecheck && pnpm format:check && pnpm build && pnpm test && pnpm test:packed
+pnpm build:fixtures && pnpm test:build-output && pnpm test:e2e
+```
+
+## Layout
+
+- `packages/astro-mermaid-kit/`: the published package. Unit tests sit beside the code as
+  `*.test.ts`. `.astro` and `.css` files ship as source; the rest is compiled by `tsc`.
+- `fixtures/`: five sites that depend on the package as `workspace:*`.
+  - `satteri-shiki`: Astro's defaults. Also built with `inject: false`, where only its `/assets/`
+    page uses the layout with `<MermaidAssets />`.
+  - `satteri-ec`: Sätteri with Expressive Code, and an RSS feed for the feed tests.
+  - `unified-shiki`: the unified processor with Shiki.
+  - `starlight-satteri` and `starlight-unified`: Starlight on each processor, with validation on.
+  - `shared/`: the Markdown pages, layout and `<MermaidDiagram>` page every fixture builds.
+- `tests/build-output/`: Vitest suites that read the fixtures' `dist/`. `fixtures.ts` lists the
+  fixtures.
+- `tests/e2e/`: Playwright specs, one project per fixture, and one for the inject-off build that
+  runs only `inject-off.spec.ts`.
+- `scripts/packed-install.mjs`: the packed-install check. `scripts/packed-copy.mjs` packs and installs
+  the copy it and `scripts/dev-check.mjs` use; `tests/e2e-dev/` and `playwright.dev.config.ts` are
+  the dev-mode checks.
+
+## Commits and releases
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/). Add changes to the
+"Unreleased" section of `CHANGELOG.md`.
+
+Releases are off until the repository variable `NPM_RELEASE_ENABLED` is set to `true` (Settings,
+Secrets and variables, Actions, Variables). Create the npm trusted publisher for this repository
+and `release.yml` on npmjs.com first; without it the publish fails.
+
+To release, bump `version` in `packages/astro-mermaid-kit/package.json` on `main`. When the `ci`
+workflow passes on that push, the release workflow publishes the version if it is not on npm yet,
+by npm trusted publishing, then tags the tested commit `v<version>`.

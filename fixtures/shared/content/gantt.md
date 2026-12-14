@@ -1,0 +1,12 @@
+---
+title: Gantt chart
+---
+
+```mermaid
+gantt
+  title A Gantt chart
+  dateFormat YYYY-MM-DD
+  section Section
+    A task: a1, 2026-01-01, 30d
+    Another task: after a1, 20d
+```

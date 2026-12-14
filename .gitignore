@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.astro/
+.superpowers/
+.worktrees/
+test-results/
+playwright-report/
+dist-inject-off/
+
+# Design and planning notes, kept locally
+docs/superpowers/

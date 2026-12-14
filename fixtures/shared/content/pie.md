@@ -1,0 +1,9 @@
+---
+title: Pie chart
+---
+
+```mermaid
+pie title Pets
+  "Dogs" : 386
+  "Cats" : 85
+```

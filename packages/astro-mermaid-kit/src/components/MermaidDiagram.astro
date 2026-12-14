@@ -1,0 +1,46 @@
+---
+import { Code } from 'astro:components';
+import { mermaidGrammar } from 'astro-mermaid-kit/grammar';
+import {
+  diagramMeta,
+  enlargeButtonAttributes,
+  readState,
+} from 'astro-mermaid-kit/internal';
+// `<Code>`'s default theme, passed as an object: Expressive Code removes the bundled themes it
+// does not use from Shiki's theme list, so `<Code>` cannot find one by name on its sites.
+import githubDark from 'shiki/themes/github-dark.mjs';
+
+interface Props {
+  /** Raw Mermaid source, e.g. `flowchart TD\n  A --> B`. */
+  code: string;
+  /** `false` leaves out this diagram's caption. It cannot add one the site turned off. */
+  caption?: boolean;
+  /** `false` leaves out this diagram's source view. It cannot add one the site turned off. */
+  sourceView?: boolean;
+  /**
+   * `false` leaves out this diagram's Enlarge button, and with it the source view, which only the
+   * lightbox's button shows. It cannot add one the site turned off.
+   */
+  lightbox?: boolean;
+}
+
+const { code, caption = true, sourceView = true, lightbox = true } = Astro.props;
+const { options } = readState();
+const { mermaidLink, types } = options.captionWording;
+const { label, docUrl, article, before, keyword, after } = diagramMeta(code, types);
+// The same classes `buildFigure` puts on the figure and the caption.
+const figureClass = ['mermaid-figure', ...options.figureClasses];
+const captionClass = ['mermaid-caption', ...options.figureClasses];
+const link = { target: '_blank', rel: 'noreferrer noopener' };
+// Each part shows when the site config and the prop both allow it.
+const showCaption = options.captions && caption !== false;
+const showLightbox = options.lightbox && lightbox !== false;
+// Only the lightbox's </> button shows the source view, so it goes with the lightbox.
+const showSourceView = showLightbox && options.sourceView !== false && sourceView !== false;
+// The runtime's lightbox skips a diagram marked off, so it adds no button of its own.
+const diagramAttributes = options.lightbox && !showLightbox ? { 'data-lightbox': 'off' } : {};
+---
+
+{/* Written without line breaks between tags, so the HTML has no whitespace the Markdown figure lacks. With sourceView 'plain' (syntaxHighlight: false) the source is unhighlighted, as in the Markdown figure. */}
+<div class:list={figureClass}><pre class="mermaid" data-diagram={code} {...diagramAttributes}>{code}</pre>{showLightbox && <button {...enlargeButtonAttributes(label)} />}{showSourceView && <div class="mermaid-source" hidden>{options.sourceView === 'plain' ? <pre><code>{code}</code></pre> : <Code code={code} lang={mermaidGrammar} theme={githubDark} />}</div>}</div>
+{showCaption && <p class:list={captionClass}>{article} <a href={docUrl} {...link}>{keyword ? [before, <code>{keyword}</code>, after] : label}</a>{mermaidLink && [' in ', <a href="https://mermaid.js.org/intro/" {...link}>Mermaid</a>]}</p>}

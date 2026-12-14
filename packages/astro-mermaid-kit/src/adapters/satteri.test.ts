@@ -1,0 +1,346 @@
+import { markdownToHast, markdownToHtml, markdownToMdast } from 'satteri';
+import type { MdastPluginEntry } from 'satteri';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SOURCE_COPY_META, satteriMermaid } from './satteri.js';
+import type { AdapterInput } from './satteri.js';
+
+interface Node {
+  type: string;
+  tagName?: string;
+  properties?: Record<string, unknown>;
+  children?: Node[];
+  value?: string;
+  lang?: string | null;
+  meta?: string | null;
+}
+
+const fence = (lang: string, source: string) => `\`\`\`${lang}\n${source}\n\`\`\``;
+
+const all = (node: Node, test: (n: Node) => boolean): Node[] => [
+  ...(test(node) ? [node] : []),
+  ...(node.children ?? []).flatMap((child) => all(child, test)),
+];
+
+const classes = (node: Node): string[] => {
+  const value = node.properties?.className ?? node.properties?.class;
+  if (Array.isArray(value)) return value as string[];
+  return typeof value === 'string' ? value.split(/\s+/).filter(Boolean) : [];
+};
+
+/** Elements matching `tag.class` (class optional). */
+const elements = (tree: Node, tag: string, className?: string): Node[] =>
+  all(
+    tree,
+    (n) =>
+      n.type === 'element' &&
+      n.tagName === tag &&
+      (className === undefined || classes(n).includes(className)),
+  );
+
+const childElements = (node: Node): Node[] =>
+  (node.children ?? []).filter((c) => c.type === 'element');
+
+const textOf = (node: Node): string =>
+  node.type === 'text' ? (node.value ?? '') : (node.children ?? []).map(textOf).join('');
+
+async function hast(markdown: string, options?: AdapterInput): Promise<Node> {
+  return (await markdownToHast(markdown, {
+    mdastPlugins: [satteriMermaid(options)],
+  })) as unknown as Node;
+}
+
+async function html(markdown: string, plugins: MdastPluginEntry[], fileURL?: URL) {
+  const options = fileURL ? { mdastPlugins: plugins, fileURL } : { mdastPlugins: plugins };
+  return (await markdownToHtml(markdown, options)).html;
+}
+
+describe('satteriMermaid', () => {
+  it('keeps a mindmap indentation byte for byte in pre.mermaid and data-diagram', async () => {
+    const source = 'mindmap\n  root\n    child\n\t  tabbed';
+    const tree = await hast(fence('mermaid', source));
+    const [pre] = elements(tree, 'pre', 'mermaid');
+    expect(pre).toBeDefined();
+    expect(textOf(pre!)).toBe(source);
+    expect(pre!.properties?.dataDiagram ?? pre!.properties?.['data-diagram']).toBe(source);
+  });
+
+  it('builds the figure with the default options: button, source view and caption', async () => {
+    const tree = await hast(fence('mermaid', 'flowchart LR\n  A --> B'));
+    const [figure] = elements(tree, 'div', 'mermaid-figure');
+    expect(figure).toBeDefined();
+    expect(elements(figure!, 'button', 'mermaid-enlarge')).toHaveLength(1);
+    expect(elements(figure!, 'div', 'mermaid-source')).toHaveLength(1);
+    expect(elements(tree, 'p', 'mermaid-caption')).toHaveLength(1);
+  });
+
+  it("sourceView 'shiki' gives div.mermaid-source > pre > code.language-mermaid", async () => {
+    const source = 'flowchart LR\n  A --> B';
+    const tree = await hast(fence('mermaid', source), { sourceView: 'shiki' });
+    const [view] = elements(tree, 'div', 'mermaid-source');
+    const [pre] = childElements(view!);
+    expect(pre?.tagName).toBe('pre');
+    const [code] = childElements(pre!);
+    expect(code?.tagName).toBe('code');
+    expect(classes(code!)).toEqual(['language-mermaid']);
+    expect(textOf(code!)).toBe(source);
+  });
+
+  it("sourceView 'plain' gives div.mermaid-source > pre > code with no language class", async () => {
+    const source = 'flowchart LR\n  A --> B';
+    const tree = await hast(fence('mermaid', source), { sourceView: 'plain' });
+    const [view] = elements(tree, 'div', 'mermaid-source');
+    const [pre] = childElements(view!);
+    expect(pre?.tagName).toBe('pre');
+    const [code] = childElements(pre!);
+    expect(code?.tagName).toBe('code');
+    expect(classes(code!).filter((c) => c.startsWith('language-'))).toEqual([]);
+    expect(textOf(code!)).toBe(source);
+  });
+
+  it('sourceView false leaves the source view out', async () => {
+    const tree = await hast(fence('mermaid', 'flowchart LR\n  A --> B'), { sourceView: false });
+    expect(elements(tree, 'div', 'mermaid-figure')).toHaveLength(1);
+    expect(elements(tree, 'div', 'mermaid-source')).toHaveLength(0);
+  });
+
+  describe("sourceView 'expressive-code'", () => {
+    const options = { sourceView: 'expressive-code' } as const;
+    const source = 'flowchart LR\n  A --> B';
+
+    it('leaves exactly one code node, marked as the diagram source copy', async () => {
+      const tree = (await markdownToMdast(fence('mermaid', source), {
+        mdastPlugins: [satteriMermaid(options)],
+      })) as unknown as Node;
+      const code = all(tree, (n) => n.type === 'code');
+      expect(code).toHaveLength(1);
+      expect(code[0]).toMatchObject({ lang: 'mermaid', meta: SOURCE_COPY_META, value: source });
+    });
+
+    it('does not turn the source copy into a second figure', async () => {
+      // A second run of the plugin sees the copy as an ordinary `mermaid` fence.
+      const tree = (await markdownToHast(fence('mermaid', source), {
+        mdastPlugins: [satteriMermaid(options), satteriMermaid(options)],
+      })) as unknown as Node;
+      expect(elements(tree, 'div', 'mermaid-figure')).toHaveLength(1);
+      expect(elements(tree, 'pre', 'mermaid')).toHaveLength(1);
+      // Without Expressive Code, the copy renders as Sätteri's own code block, which ends the
+      // text with a newline.
+      const [view] = elements(tree, 'div', 'mermaid-source');
+      const [pre] = childElements(view!);
+      expect(pre?.tagName).toBe('pre');
+      const [code] = childElements(pre!);
+      expect(classes(code!)).toContain('language-mermaid');
+      expect(textOf(code!)).toBe(`${source}\n`);
+    });
+
+    it('exports the marker as diagram-source', () => {
+      expect(SOURCE_COPY_META).toBe('diagram-source');
+    });
+  });
+
+  it('turns a fence inside a list item into a figure', async () => {
+    const markdown = `- item\n\n  ${fence('mermaid', 'flowchart LR\n  A --> B').replaceAll('\n', '\n  ')}\n`;
+    const tree = await hast(markdown);
+    const [li] = elements(tree, 'li');
+    expect(elements(li!, 'div', 'mermaid-figure')).toHaveLength(1);
+    expect(textOf(elements(li!, 'pre', 'mermaid')[0]!)).toBe('flowchart LR\n  A --> B');
+  });
+
+  it('turns a fence inside a blockquote into a figure', async () => {
+    const markdown = `> ${fence('mermaid', 'flowchart LR\n  A --> B').replaceAll('\n', '\n> ')}\n`;
+    const tree = await hast(markdown);
+    const [quote] = elements(tree, 'blockquote');
+    expect(elements(quote!, 'div', 'mermaid-figure')).toHaveLength(1);
+    expect(textOf(elements(quote!, 'pre', 'mermaid')[0]!)).toBe('flowchart LR\n  A --> B');
+  });
+
+  it('escapes HTML in the source and never lets it close the pre', async () => {
+    const source = 'flowchart LR\n  A["<b>x</b> & </pre>"]';
+    const out = await html(fence('mermaid', source), [satteriMermaid()]);
+    expect(out).toContain('&lt;b&gt;');
+    expect(out).toContain('&amp;');
+    expect(out).not.toContain('<b>x</b> &amp; </pre>"]</pre>');
+    // Attribute values may hold a literal `<` (Sätteri escapes `&` and `"` there, which is
+    // valid HTML), so count tags outside attribute values.
+    const markup = out.replace(/="[^"]*"/g, '=""');
+    const opens = markup.match(/<pre[\s>]/g) ?? [];
+    const closes = markup.match(/<\/pre>/g) ?? [];
+    expect(opens.length).toBeGreaterThan(0);
+    expect(closes.length).toBe(opens.length);
+    const tree = await hast(fence('mermaid', source));
+    expect(textOf(elements(tree, 'pre', 'mermaid')[0]!)).toBe(source);
+  });
+
+  it('leaves a js fence alone', async () => {
+    const out = await html(fence('js', 'const a = 1;'), [satteriMermaid()]);
+    expect(out).not.toContain('mermaid');
+    expect(out).toContain('<code class="language-js">');
+  });
+
+  it('applies the figure classes and turns off captions and the lightbox', async () => {
+    const tree = await hast(fence('mermaid', 'flowchart LR\n  A --> B'), {
+      captions: false,
+      lightbox: false,
+      figureClasses: ['not-prose'],
+    });
+    const [figure] = elements(tree, 'div', 'mermaid-figure');
+    expect(classes(figure!)).toEqual(['mermaid-figure', 'not-prose']);
+    expect(elements(tree, 'button')).toHaveLength(0);
+    expect(elements(tree, 'div', 'mermaid-source')).toHaveLength(0);
+    expect(elements(tree, 'p', 'mermaid-caption')).toHaveLength(0);
+  });
+
+  it('words the caption and the Enlarge label from captions.types, and drops the Mermaid link', async () => {
+    const tree = await hast(fence('mermaid', 'kanban\n  todo'), {
+      captions: {
+        mermaidLink: false,
+        types: { kanban: { label: 'task board', before: 'task ', after: '' } },
+      },
+    });
+    const [caption] = elements(tree, 'p', 'mermaid-caption');
+    expect(textOf(caption!)).toBe('A task kanban');
+    expect(JSON.stringify(elements(tree, 'button')[0]!.properties)).toContain('Enlarge task board');
+  });
+
+  describe('validation', () => {
+    const source = 'flowchart LR\n  A -->';
+    const markdown = `# Title\n\n${fence('mermaid', source)}\n`;
+    const fileURL = new URL('file:///site/src/content/post.md');
+
+    it('leaves an invalid fence as a code block and reports it once', async () => {
+      const onInvalid = vi.fn();
+      const isValid = vi.fn(async () => false);
+      const out = await html(
+        markdown,
+        [satteriMermaid({ validate: { onInvalid: 'code-block' }, isValid, onInvalid })],
+        fileURL,
+      );
+      expect(out).not.toContain('mermaid-figure');
+      expect(out).toContain('<code class="language-mermaid">');
+      expect(isValid).toHaveBeenCalledWith(source);
+      expect(onInvalid).toHaveBeenCalledTimes(1);
+      expect(onInvalid).toHaveBeenCalledWith({ file: '/site/src/content/post.md', line: 3 });
+    });
+
+    it('builds the figure when the fence is valid', async () => {
+      const onInvalid = vi.fn();
+      const out = await html(markdown, [
+        satteriMermaid({
+          validate: { onInvalid: 'code-block' },
+          isValid: async () => true,
+          onInvalid,
+        }),
+      ]);
+      expect(out).toContain('mermaid-figure');
+      expect(onInvalid).not.toHaveBeenCalled();
+    });
+
+    describe('reports the line in the file when only its body was compiled', () => {
+      // Astro hands a content collection's Markdown to the processor without its frontmatter.
+      const frontmatter = '---\ntitle: Post\n---\n\n';
+      let dir: string;
+      let file: string;
+      beforeEach(() => {
+        dir = mkdtempSync(join(tmpdir(), 'amk-satteri-line-'));
+        file = join(dir, 'post.md');
+        writeFileSync(file, frontmatter + markdown);
+      });
+      afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+      it.each([
+        ['the body', () => markdown, 7],
+        ['the whole file', () => frontmatter + markdown, 7],
+      ])('when the processor was given %s', async (_name, compiled, line) => {
+        const onInvalid = vi.fn();
+        await html(
+          compiled(),
+          [
+            satteriMermaid({
+              validate: { onInvalid: 'code-block' },
+              isValid: async () => false,
+              onInvalid,
+            }),
+          ],
+          pathToFileURL(file),
+        );
+        expect(onInvalid).toHaveBeenCalledWith({ file, line });
+      });
+
+      it.each([
+        ['the file and the body both CRLF', true, true],
+        ['a CRLF file and an LF body', true, false],
+      ])('finds the line with %s', async (_name, fileCrlf, bodyCrlf) => {
+        const crlf = (text: string) => text.replace(/\n/g, '\r\n');
+        writeFileSync(file, fileCrlf ? crlf(frontmatter + markdown) : frontmatter + markdown);
+        const compiled = bodyCrlf ? crlf(markdown) : markdown;
+        const onInvalid = vi.fn();
+        await html(
+          compiled,
+          [
+            satteriMermaid({
+              validate: { onInvalid: 'code-block' },
+              isValid: async () => false,
+              onInvalid,
+            }),
+          ],
+          pathToFileURL(file),
+        );
+        expect(onInvalid).toHaveBeenCalledWith({ file, line: 7 });
+      });
+
+      it('keeps the processor line when the body is not in the file', async () => {
+        writeFileSync(file, '---\ntitle: Other\n---\n\nSomething else entirely.\n');
+        const compiled = markdown;
+        const onInvalid = vi.fn();
+        await html(
+          compiled,
+          [
+            satteriMermaid({
+              validate: { onInvalid: 'code-block' },
+              isValid: async () => false,
+              onInvalid,
+            }),
+          ],
+          pathToFileURL(file),
+        );
+        expect(onInvalid).toHaveBeenCalledWith({ file, line: 3 });
+      });
+
+      it('keeps the processor line when the file cannot be read', async () => {
+        const onInvalid = vi.fn();
+        await html(
+          markdown,
+          [
+            satteriMermaid({
+              validate: { onInvalid: 'code-block' },
+              isValid: async () => false,
+              onInvalid,
+            }),
+          ],
+          pathToFileURL(join(dir, 'missing.md')),
+        );
+        expect(onInvalid).toHaveBeenCalledWith({ file: join(dir, 'missing.md'), line: 3 });
+      });
+    });
+
+    it("rejects the run with onInvalid: 'error'", async () => {
+      const run = html(
+        markdown,
+        [satteriMermaid({ validate: { onInvalid: 'error' }, isValid: async () => false })],
+        fileURL,
+      );
+      await expect(run).rejects.toThrow(/mermaid/);
+    });
+
+    it('returns no promise when validation is off', () => {
+      const result = markdownToHtml(fence('mermaid', 'flowchart LR\n  A --> B'), {
+        mdastPlugins: [satteriMermaid()],
+      });
+      expect(result).not.toBeInstanceOf(Promise);
+    });
+  });
+});

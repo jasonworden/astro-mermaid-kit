@@ -1,0 +1,21 @@
+---
+// The browser runtime for `<MermaidAssets>`: the same client entry the integration injects, given
+// the same config. The config is read from a JSON element, as a bundled script cannot take
+// props. Astro adds the script once per page, and `start()` runs once, so a page that includes
+// `<MermaidAssets>` twice still starts the runtime once. Mermaid and mermaid-lightbox stay
+// dynamic imports, loaded only on a page with a diagram.
+interface Props {
+  /** `clientConfig(options)` as JSON, with `<` escaped. */
+  config: string;
+}
+
+const { config } = Astro.props;
+---
+
+<script is:inline type="application/json" data-astro-mermaid-kit-config set:html={config}></script>
+<script>
+  import { start } from 'astro-mermaid-kit/client';
+
+  const element = document.querySelector('script[data-astro-mermaid-kit-config]');
+  if (element?.textContent) start(JSON.parse(element.textContent));
+</script>

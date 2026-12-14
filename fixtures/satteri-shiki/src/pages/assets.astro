@@ -1,0 +1,14 @@
+---
+// The flowchart page again, in the layout that includes <MermaidAssets />. The other pages use
+// Base, which does not, so the inject-off build gives the kit's assets to this page only.
+import { getEntry, render } from 'astro:content';
+import WithAssets from '../../../shared/layouts/WithAssets.astro';
+
+const entry = (await getEntry('diagrams', 'flowchart'))!;
+const { Content } = await render(entry);
+---
+
+<WithAssets title={entry.data.title}>
+  <h1>{entry.data.title}</h1>
+  <Content />
+</WithAssets>

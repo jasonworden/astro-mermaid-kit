@@ -1,0 +1,9 @@
+---
+title: Packet diagram
+---
+
+```mermaid
+packet
+  0-15: "Source Port"
+  16-31: "Destination Port"
+```

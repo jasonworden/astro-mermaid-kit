@@ -1,0 +1,53 @@
+---
+// The same sources as the Markdown pages of the same name, rendered by <MermaidDiagram>.
+import { MermaidDiagram } from 'astro-mermaid-kit/components';
+import flowchart from '../content/flowchart.md?raw';
+import htmlInSource from '../content/html-in-source.md?raw';
+import mindmapIndent from '../content/mindmap-indent.md?raw';
+import Base from '../layouts/Base.astro';
+
+/** The body of the page's only mermaid fence. */
+const fence = (markdown: string): string => /```mermaid\n([\s\S]*?)\n```/.exec(markdown)![1]!;
+
+const diagrams = {
+  flowchart: fence(flowchart),
+  'mindmap-indent': fence(mindmapIndent),
+  'html-in-source': fence(htmlInSource),
+};
+---
+
+<Base title="MermaidDiagram">
+  <h1>MermaidDiagram</h1>
+  {
+    Object.entries(diagrams).map(([id, code]) => (
+      <section id={id}>
+        <MermaidDiagram code={code} />
+      </section>
+    ))
+  }
+  <h2>Source written in this file</h2>
+  {/* Indentation is syntax in a mindmap. component-settings.test.ts builds this page with compressHTML 'jsx' and checks the source survives. */}
+  <section id="literal-mindmap">
+    <MermaidDiagram
+      code={`mindmap
+  root((Kit))
+    Figures
+      Captions
+        Links
+    Feeds
+      Images`}
+    />
+  </section>
+  <h2>Parts left out</h2>
+  <section id="no-caption"><MermaidDiagram code={diagrams.flowchart} caption={false} /></section>
+  <section id="no-source-view">
+    <MermaidDiagram code={diagrams.flowchart} sourceView={false} />
+  </section>
+  <section id="no-lightbox"><MermaidDiagram code={diagrams.flowchart} lightbox={false} /></section>
+  <section id="bare">
+    <MermaidDiagram code={diagrams.flowchart} caption={false} sourceView={false} lightbox={false} />
+  </section>
+  <section id="all-on">
+    <MermaidDiagram code={diagrams.flowchart} caption={true} sourceView={true} lightbox={true} />
+  </section>
+</Base>

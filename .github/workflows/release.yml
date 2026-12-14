@@ -1,0 +1,121 @@
+name: release
+
+# Publishes astro-mermaid-kit when the version on main is not on npm yet. Bump `version` in
+# packages/astro-mermaid-kit/package.json to release. Off until the repository variable
+# NPM_RELEASE_ENABLED is set to `true`; set it only once the npm trusted publisher exists. Runs only after the ci workflow passed on a
+# push to main, and publishes the commit ci tested. Never runs on pull requests.
+#
+# The job holds `id-token: write`, so it runs nothing beyond a locked install, the package build
+# and the publish. Tests and the packed-install check run in ci.yml, without that permission.
+on:
+  # Fires only for pushes to main in this repository (the job's `if`), and checks out the
+  # commit ci tested, so no pull request code runs here.
+  workflow_run: # zizmor: ignore[dangerous-triggers] only pushes to main in this repo, at the tested SHA
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+# Nothing by default; the job asks for what it needs.
+permissions: {}
+
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: >-
+      ${{ github.repository == 'jasonworden/astro-mermaid-kit'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'main'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && vars.NPM_RELEASE_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # create the release tag
+      id-token: write # mint the OIDC token npm trusted publishing exchanges
+    env:
+      NPM_REGISTRY: https://registry.npmjs.org
+      PACKAGE_DIR: packages/astro-mermaid-kit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      # pnpm version comes from the "packageManager" field in package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # No pnpm cache: a release never restores a cache another run wrote.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Inspect release state
+        id: state
+        run: |
+          name="$(jq -r .name "${PACKAGE_DIR}/package.json")"
+          version="$(jq -r .version "${PACKAGE_DIR}/package.json")"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "tag=v${version}" >> "${GITHUB_OUTPUT}"
+          # Only a 404 means "not published"; any other failure (network, registry) stops here.
+          # stdout alone decides "published", so a notice npm prints on stderr cannot pass for a
+          # version; stderr is kept for the 404 check and the error message.
+          errors="$(mktemp)"
+          if published="$(npm view "${name}@${version}" version --registry="${NPM_REGISTRY}" 2>"${errors}")"; then
+            if [[ -n "${published}" ]]; then
+              echo "${name}@${version} is already on npm; nothing to do."
+              echo "publish=false" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
+          elif ! grep -q 'E404' "${errors}"; then
+            echo "npm view failed:" >&2
+            cat "${errors}" >&2
+            exit 1
+          fi
+          echo "${name}@${version} is not on npm; publishing."
+          echo "publish=true" >> "${GITHUB_OUTPUT}"
+
+      # Trusted publishing is done by the npm CLI, which `pnpm publish` calls. An older npm skips
+      # the OIDC exchange without a word and the publish fails as a plain auth error.
+      - name: Check npm supports trusted publishing
+        if: steps.state.outputs.publish == 'true'
+        run: |
+          required="11.5.1"
+          actual="$(npm --version)"
+          if [[ "$(printf '%s\n%s\n' "${required}" "${actual}" | sort -V | head -n 1)" != "${required}" ]]; then
+            echo "npm ${actual} is too old for trusted publishing; need >= ${required}." >&2
+            exit 1
+          fi
+
+      - name: Install dependencies
+        if: steps.state.outputs.publish == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        if: steps.state.outputs.publish == 'true'
+        run: pnpm build
+
+      # No token: npm trusted publishing trades this job's OIDC token for a short-lived publish
+      # credential. npm adds provenance only for a public repository, so none while this one is
+      # private. It needs a trusted publisher on npmjs.com naming this repository and release.yml.
+      - name: Publish to npm
+        if: steps.state.outputs.publish == 'true'
+        run: pnpm --filter astro-mermaid-kit publish --access public --no-git-checks
+
+      # Through the API, so the checkout keeps no credentials. Tags the commit ci tested.
+      - name: Tag the release
+        if: steps.state.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.state.outputs.tag }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" >/dev/null 2>&1; then
+            echo "${TAG} already exists."
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/${TAG}" -f sha="${HEAD_SHA}"
+          fi

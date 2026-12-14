@@ -1,0 +1,35 @@
+{
+  "name": "astro-mermaid-kit-workspace",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "pnpm@10.26.1",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "pnpm --filter astro-mermaid-kit build",
+    "test": "pnpm --filter astro-mermaid-kit test",
+    "typecheck": "pnpm --filter astro-mermaid-kit typecheck",
+    "build:fixtures": "pnpm clean:fixtures && pnpm --filter \"./fixtures/*\" build && pnpm --filter fixture-satteri-shiki build:inject-off && pnpm docs:build",
+    "clean:fixtures": "pnpm --filter \"./fixtures/*\" exec node -e \"for (const d of ['dist', 'dist-inject-off']) fs.rmSync(d, { recursive: true, force: true })\"",
+    "docs:dev": "pnpm --filter docs-site dev",
+    "docs:build": "pnpm --filter docs-site build",
+    "test:build-output": "vitest run --config vitest.build-output.config.ts",
+    "test:e2e": "playwright test && pnpm test:dev",
+    "test:packed": "node scripts/packed-install.mjs",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "test:dev": "node scripts/dev-check.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.6",
+    "astro-mermaid-kit": "workspace:*",
+    "jsdom": "^31.3.0",
+    "prettier": "^3.9.10",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
+  }
+}

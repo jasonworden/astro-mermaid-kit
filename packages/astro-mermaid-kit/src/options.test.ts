@@ -1,0 +1,330 @@
+import { readFileSync } from 'node:fs';
+import { builtinModules } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { mermaidInitConfig, resolveMermaidConfig, resolveOptions } from './options.js';
+import type { SiteEnv } from './options.js';
+import { BUILT_IN_TYPES } from './diagram-meta.js';
+import { resolvePalette } from './palettes/index.js';
+import { themeVariables } from './palettes/theme-variables.js';
+
+const plain: SiteEnv = { highlighter: 'none', starlight: false };
+
+describe('resolveOptions', () => {
+  it('applies the documented defaults', () => {
+    expect(resolveOptions({}, plain)).toEqual({
+      palette: resolvePalette('neutral'),
+      darkSelector: "html[data-theme='dark']",
+      captions: true,
+      captionWording: { mermaidLink: true, types: BUILT_IN_TYPES },
+      lightbox: true,
+      sourceView: 'plain',
+      figureClasses: [],
+      validate: false,
+      feed: { mode: 'image', format: 'png', scale: 2 },
+      mermaidConfig: {},
+      autoRegister: true,
+      inject: { styles: true, palette: true, runtime: true },
+    });
+  });
+
+  it.each([
+    [undefined, { styles: true, palette: true, runtime: true }],
+    [true, { styles: true, palette: true, runtime: true }],
+    [false, { styles: false, palette: false, runtime: false }],
+    [{}, { styles: true, palette: true, runtime: true }],
+    [{ styles: false }, { styles: false, palette: true, runtime: true }],
+    [{ palette: false }, { styles: true, palette: false, runtime: true }],
+    [{ runtime: false }, { styles: true, palette: true, runtime: false }],
+    [
+      { styles: false, palette: false, runtime: false },
+      { styles: false, palette: false, runtime: false },
+    ],
+  ] as const)('resolves inject: %j to %j', (inject, expected) => {
+    expect(resolveOptions(inject === undefined ? {} : { inject }, plain).inject).toEqual(expected);
+  });
+
+  it('resolves a palette option through resolvePalette', () => {
+    expect(resolveOptions({ palette: 'rose-teal' }, plain).palette).toEqual(
+      resolvePalette('rose-teal'),
+    );
+  });
+
+  it.each([
+    ['expressive-code', 'expressive-code'],
+    ['shiki', 'shiki'],
+    ['none', 'plain'],
+  ] as const)('turns sourceView auto into the %s site highlighter', (highlighter, expected) => {
+    const env: SiteEnv = { highlighter, starlight: false };
+    expect(resolveOptions({ sourceView: 'auto' }, env).sourceView).toBe(expected);
+  });
+
+  it('keeps an explicit sourceView and false', () => {
+    expect(resolveOptions({ sourceView: 'shiki' }, plain).sourceView).toBe('shiki');
+    expect(resolveOptions({ sourceView: 'expressive-code' }, plain).sourceView).toBe(
+      'expressive-code',
+    );
+    expect(resolveOptions({ sourceView: false }, plain).sourceView).toBe(false);
+  });
+
+  it('adds not-content under Starlight and the user figureClass', () => {
+    const starlight: SiteEnv = { highlighter: 'expressive-code', starlight: true };
+    expect(resolveOptions({}, starlight).figureClasses).toEqual(['not-content']);
+    expect(resolveOptions({ figureClass: 'not-prose' }, plain).figureClasses).toEqual([
+      'not-prose',
+    ]);
+    expect(resolveOptions({ figureClass: 'not-prose' }, starlight).figureClasses).toEqual([
+      'not-content',
+      'not-prose',
+    ]);
+  });
+
+  it('splits a figureClass with several classes and drops duplicates', () => {
+    const starlight: SiteEnv = { highlighter: 'none', starlight: true };
+    expect(
+      resolveOptions({ figureClass: 'not-prose  not-content' }, starlight).figureClasses,
+    ).toEqual(['not-content', 'not-prose']);
+  });
+
+  it('expands validate shorthand', () => {
+    expect(resolveOptions({ validate: 'mermaid-lint' }, plain).validate).toEqual({
+      onInvalid: 'code-block',
+    });
+    expect(resolveOptions({ validate: { onInvalid: 'error' } }, plain).validate).toEqual({
+      onInvalid: 'error',
+    });
+    expect(resolveOptions({ validate: false }, plain).validate).toBe(false);
+  });
+
+  it('fills the feed defaults and honours false', () => {
+    expect(resolveOptions({ feed: false }, plain).feed).toBe(false);
+    expect(resolveOptions({ feed: { mode: 'link' } }, plain).feed).toEqual({
+      mode: 'link',
+      format: 'png',
+      scale: 2,
+    });
+    expect(resolveOptions({ feed: { format: 'svg', scale: 3 } }, plain).feed).toEqual({
+      mode: 'image',
+      format: 'svg',
+      scale: 3,
+    });
+  });
+
+  it('keeps autoRegister false', () => {
+    expect(resolveOptions({ autoRegister: false }, plain).autoRegister).toBe(false);
+  });
+
+  it('rejects a darkSelector that cannot match the root element', () => {
+    expect(() => resolveOptions({ darkSelector: '.dark body' }, plain)).toThrow(/darkSelector/);
+    expect(() => resolveOptions({ darkSelector: 'html > body' }, plain)).toThrow(/darkSelector/);
+    expect(() => resolveOptions({ darkSelector: 'html, body' }, plain)).toThrow(/darkSelector/);
+    expect(() => resolveOptions({ darkSelector: '  ' }, plain)).toThrow(/darkSelector/);
+  });
+
+  it.each(['html.dark', ':root[data-theme="dark"]', "html[data-theme='dark']"])(
+    'accepts the darkSelector %s',
+    (darkSelector) => {
+      expect(resolveOptions({ darkSelector }, plain).darkSelector).toBe(darkSelector);
+    },
+  );
+});
+
+describe('mermaidInitConfig', () => {
+  // The starter's strings (src/scripts/mermaid/theme.ts).
+  const FONT_FAMILY =
+    'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  const THEME_CSS = 'text, tspan, span, p { font-weight: 500; }';
+
+  it('pins the Mermaid 11 look and the starter strings', () => {
+    const resolved = resolveOptions({}, plain);
+    const config = mermaidInitConfig(resolved, 'light');
+    expect(config).toMatchObject({
+      layout: 'dagre',
+      look: 'classic',
+      theme: 'base',
+      startOnLoad: false,
+      flowchart: {
+        wrappingWidth: 200,
+        minNodeWidth: 0,
+        subGraphTitleMargin: { top: 4, bottom: 16 },
+      },
+      themeCSS: THEME_CSS,
+      fontFamily: FONT_FAMILY,
+    });
+    expect(config.flowchart).toEqual({
+      wrappingWidth: 200,
+      minNodeWidth: 0,
+      subGraphTitleMargin: { top: 4, bottom: 16 },
+    });
+  });
+
+  it("turns off Mermaid's error picture, so a diagram that fails can show its source", () => {
+    const resolved = resolveOptions({}, plain);
+    expect(mermaidInitConfig(resolved, 'light')).toMatchObject({ suppressErrorRendering: true });
+    expect(mermaidInitConfig(resolved, 'dark')).toMatchObject({ suppressErrorRendering: true });
+  });
+
+  it('builds themeVariables from the palette for the mode', () => {
+    const resolved = resolveOptions({}, plain);
+    expect(mermaidInitConfig(resolved, 'light').themeVariables).toEqual(
+      themeVariables(resolved.palette.light, 'light'),
+    );
+    expect(mermaidInitConfig(resolved, 'dark').themeVariables).toEqual(
+      themeVariables(resolved.palette.dark, 'dark'),
+    );
+  });
+
+  it('deep-merges the user mermaidConfig, changing only the given leaves', () => {
+    const base = resolveOptions({}, plain);
+    const user = resolveOptions(
+      {
+        mermaidConfig: {
+          flowchart: { wrappingWidth: 300 },
+          themeVariables: { lineColor: '#000000' },
+        },
+      },
+      plain,
+    );
+    const before = mermaidInitConfig(base, 'light');
+    const after = mermaidInitConfig(user, 'light');
+    expect(after.flowchart).toEqual({
+      wrappingWidth: 300,
+      minNodeWidth: 0,
+      subGraphTitleMargin: { top: 4, bottom: 16 },
+    });
+    expect(after.themeVariables).toEqual({
+      ...(before.themeVariables as object),
+      lineColor: '#000000',
+    });
+    expect({
+      ...after,
+      flowchart: before.flowchart,
+      themeVariables: before.themeVariables,
+    }).toEqual(before);
+  });
+
+  it('does not mutate the resolved options', () => {
+    const resolved = resolveOptions(
+      { mermaidConfig: { flowchart: { wrappingWidth: 300 } } },
+      plain,
+    );
+    const snapshot = structuredClone(resolved);
+    mermaidInitConfig(resolved, 'dark');
+    expect(resolved).toEqual(snapshot);
+  });
+});
+
+describe('inject that is neither a boolean nor an object', () => {
+  it.each([null, 'false', 0, ['styles']])('throws for %j', (inject) => {
+    expect(() => resolveOptions({ inject } as never, plain)).toThrow(
+      'astro-mermaid-kit: inject must be a boolean or an object',
+    );
+  });
+});
+
+describe('inject sub-keys that are not booleans', () => {
+  it.each([
+    ['styles', null],
+    ['palette', 'false'],
+    ['runtime', 0],
+  ])('throws for inject.%s: %j', (key, value) => {
+    expect(() => resolveOptions({ inject: { [key]: value } } as never, plain)).toThrow(
+      `astro-mermaid-kit: inject.${key} must be a boolean`,
+    );
+  });
+
+  it('accepts a key left undefined', () => {
+    expect(resolveOptions({ inject: { styles: undefined } } as never, plain).inject.styles).toBe(
+      true,
+    );
+  });
+});
+
+describe('captions', () => {
+  it('resolves the object form into captions on and the merged wording', () => {
+    const resolved = resolveOptions(
+      { captions: { mermaidLink: false, types: { kanban: { label: 'task board' } } } },
+      plain,
+    );
+    expect(resolved.captions).toBe(true);
+    expect(resolved.captionWording.mermaidLink).toBe(false);
+    expect(resolved.captionWording.types.kanban!.label).toBe('task board');
+  });
+
+  it('throws on a bad wording at config time', () => {
+    expect(() => resolveOptions({ captions: { types: { x: {} } } } as never, plain)).toThrow(
+      'astro-mermaid-kit: captions.types.x.label',
+    );
+  });
+});
+
+describe('lightbox off', () => {
+  it.each(['auto', 'shiki', 'expressive-code'] as const)(
+    'turns the source view off too, whatever sourceView says (%s)',
+    (sourceView) => {
+      const resolved = resolveOptions({ lightbox: false, sourceView }, plain);
+      expect(resolved.lightbox).toBe(false);
+      expect(resolved.sourceView).toBe(false);
+    },
+  );
+
+  it('leaves sourceView alone with the lightbox on', () => {
+    expect(resolveOptions({ sourceView: 'shiki' }, plain).sourceView).toBe('shiki');
+  });
+});
+
+describe('resolveMermaidConfig', () => {
+  const options = {
+    palette: { preset: 'rose-teal', dark: { page: '#0f172b' } },
+    mermaidConfig: { flowchart: { curve: 'step' }, themeVariables: { fontSize: '15px' } },
+  } as const;
+
+  it.each(['light', 'dark'] as const)(
+    'is mermaidInitConfig of the resolved options in %s mode',
+    (mode) => {
+      expect(resolveMermaidConfig(options, mode)).toEqual(
+        mermaidInitConfig(resolveOptions(options, plain), mode),
+      );
+    },
+  );
+
+  it('uses the defaults with no options', () => {
+    expect(resolveMermaidConfig({}, 'light')).toEqual(
+      mermaidInitConfig(resolveOptions({}, plain), 'light'),
+    );
+  });
+
+  it('throws on a bad palette, as the integration does', () => {
+    expect(() => resolveMermaidConfig({ palette: { light: { node: 'red' } } }, 'light')).toThrow(
+      'astro-mermaid-kit: palette light.node',
+    );
+  });
+});
+
+describe('the modules resolveMermaidConfig and themeVariables load', () => {
+  // A playground calls them in the browser, so nothing they import may be a Node module.
+  it('import nothing from Node', () => {
+    const seen = new Set<string>();
+    const visit = (file: string) => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      const code = readFileSync(file, 'utf8');
+      // Type-only imports are erased, so they are skipped.
+      const imports = code.matchAll(
+        /^\s*(?:(?:import|export)\s(?!type\s)[^;]*?\sfrom\s+|import\s+)['"]([^'"]+)['"]/gm,
+      );
+      for (const [, specifier] of imports) {
+        const name = specifier!.replace(/^node:/, '').split('/')[0]!;
+        expect(builtinModules, `${file} imports ${specifier}`).not.toContain(name);
+        if (specifier!.startsWith('.')) {
+          visit(join(dirname(file), specifier!.replace(/\.js$/, '.ts')));
+        }
+      }
+    };
+    const src = dirname(fileURLToPath(import.meta.url));
+    visit(join(src, 'options.ts'));
+    visit(join(src, 'palettes', 'index.ts'));
+    expect(seen.size).toBeGreaterThan(3);
+  });
+});

@@ -1,0 +1,231 @@
+// Imports nothing from Node: `resolveMermaidConfig` is public and may run in the browser.
+import type { MermaidConfig } from 'mermaid';
+import { resolveCaptions } from './captions.js';
+import type { CaptionOptions, CaptionWording } from './captions.js';
+import type { ClientConfig } from './client/index.js';
+import { resolvePalette } from './palettes/index.js';
+import type { Mode, PaletteOption, PalettePair } from './palettes/index.js';
+import { themeVariables } from './palettes/theme-variables.js';
+
+export type FeedMode = 'image' | 'source' | 'image-and-source' | 'link';
+
+/** Options for `mermaidKit()`. */
+export interface MermaidKitOptions {
+  palette?: PaletteOption;
+  /** CSS selector the root element matches in dark mode. */
+  darkSelector?: string;
+  /**
+   * The caption under each diagram: `false` for none, or an object to word it per diagram
+   * type (see `CaptionOptions`).
+   */
+  captions?: boolean | CaptionOptions;
+  lightbox?: boolean;
+  sourceView?: 'auto' | 'shiki' | 'expressive-code' | false;
+  /** Extra class names for the figure and the caption, e.g. `not-prose`. */
+  figureClass?: string;
+  validate?: false | 'mermaid-lint' | { onInvalid: 'code-block' | 'error' };
+  feed?: false | { mode?: FeedMode; format?: 'png' | 'svg'; scale?: number };
+  /** Deep-merged over the kit's pinned Mermaid defaults. */
+  mermaidConfig?: Record<string, unknown>;
+  autoRegister?: boolean;
+  /**
+   * What the integration adds to every page: the stylesheet (`styles`), the palette's custom
+   * properties (`palette`) and the browser runtime (`runtime`). Turn one off to add it only
+   * where you want it: import `astro-mermaid-kit/styles.css` yourself, and place
+   * `<MermaidAssets />` for the palette and the runtime.
+   */
+  inject?: boolean | { styles?: boolean; palette?: boolean; runtime?: boolean };
+}
+
+/** What the integration found out about the site. */
+export interface SiteEnv {
+  highlighter: 'shiki' | 'expressive-code' | 'none';
+  starlight: boolean;
+}
+
+export interface ResolvedOptions {
+  palette: PalettePair;
+  darkSelector: string;
+  captions: boolean;
+  /** The wording table every caption, Enlarge label and feed alt text uses. */
+  captionWording: CaptionWording;
+  lightbox: boolean;
+  sourceView: 'shiki' | 'expressive-code' | 'plain' | false;
+  figureClasses: string[];
+  validate: false | { onInvalid: 'code-block' | 'error' };
+  feed: false | { mode: FeedMode; format: 'png' | 'svg'; scale: number };
+  mermaidConfig: Record<string, unknown>;
+  autoRegister: boolean;
+  inject: { styles: boolean; palette: boolean; runtime: boolean };
+}
+
+const DEFAULT_DARK_SELECTOR = "html[data-theme='dark']";
+
+/**
+ * The dark selector is tested with `document.documentElement.matches()`, so it has to
+ * describe the root element itself. A combinator or a list can never be what we mean.
+ */
+function checkDarkSelector(selector: string): void {
+  // Quoted strings and attribute brackets may hold spaces and commas legitimately.
+  const structure = selector
+    .replace(/"[^"]*"|'[^']*'/g, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .trim();
+  if (structure === '' || /[\s>+~,]/.test(structure)) {
+    throw new Error(
+      `astro-mermaid-kit: darkSelector "${selector}" must match the root element itself, ` +
+        `like "html.dark" or "html[data-theme='dark']", with no descendant or list parts`,
+    );
+  }
+}
+
+function resolveSourceView(
+  option: NonNullable<MermaidKitOptions['sourceView']> | undefined,
+  env: SiteEnv,
+): ResolvedOptions['sourceView'] {
+  if (option === false) return false;
+  if (option === 'shiki' || option === 'expressive-code') return option;
+  return env.highlighter === 'none' ? 'plain' : env.highlighter;
+}
+
+function resolveInject(option: unknown): ResolvedOptions['inject'] {
+  if (option === undefined || typeof option === 'boolean') {
+    const on = option ?? true;
+    return { styles: on, palette: on, runtime: on };
+  }
+  if (typeof option !== 'object' || option === null || Array.isArray(option)) {
+    throw new Error('astro-mermaid-kit: inject must be a boolean or an object');
+  }
+  const values = option as Record<string, unknown>;
+  const key = (name: 'styles' | 'palette' | 'runtime'): boolean => {
+    const value = values[name];
+    if (value === undefined) return true;
+    if (typeof value !== 'boolean') {
+      throw new Error(`astro-mermaid-kit: inject.${name} must be a boolean`);
+    }
+    return value;
+  };
+  return { styles: key('styles'), palette: key('palette'), runtime: key('runtime') };
+}
+
+export function resolveOptions(user: MermaidKitOptions, env: SiteEnv): ResolvedOptions {
+  const darkSelector = user.darkSelector ?? DEFAULT_DARK_SELECTOR;
+  checkDarkSelector(darkSelector);
+
+  const figureClasses = [
+    ...(env.starlight ? ['not-content'] : []),
+    ...(user.figureClass?.split(/\s+/).filter(Boolean) ?? []),
+  ];
+
+  const { validate } = user;
+  const feed = user.feed === undefined ? {} : user.feed;
+  const lightbox = user.lightbox ?? true;
+
+  return {
+    palette: resolvePalette(user.palette),
+    darkSelector,
+    ...resolveCaptions(user.captions),
+    lightbox,
+    // The source view is shown only by the lightbox's </> button, so without the lightbox
+    // nothing could show it.
+    sourceView: lightbox ? resolveSourceView(user.sourceView, env) : false,
+    figureClasses: [...new Set(figureClasses)],
+    validate:
+      validate === undefined || validate === false
+        ? false
+        : validate === 'mermaid-lint'
+          ? { onInvalid: 'code-block' }
+          : { onInvalid: validate.onInvalid },
+    feed:
+      feed === false
+        ? false
+        : { mode: feed.mode ?? 'image', format: feed.format ?? 'png', scale: feed.scale ?? 2 },
+    mermaidConfig: user.mermaidConfig ?? {},
+    autoRegister: user.autoRegister ?? true,
+    inject: resolveInject(user.inject),
+  };
+}
+
+// Medium-weight labels: the regular weight reads thin at diagram sizes, especially light on
+// dark. Set here, in the CSS Mermaid scopes to each SVG, because Mermaid measures labels
+// before the SVG reaches the page. Mermaid 12 parses this as a stylesheet, so it needs
+// selectors; it scopes them to the diagram. <b>/<strong> labels stay bold.
+const THEME_CSS = 'text, tspan, span, p { font-weight: 500; }';
+const FONT_FAMILY =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Merges `over` onto `base` without touching either. Arrays and scalars are replaced. */
+function deepMerge(
+  base: Record<string, unknown>,
+  over: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(over)) {
+    const existing = out[key];
+    out[key] =
+      isPlainObject(existing) && isPlainObject(value)
+        ? deepMerge(existing, value)
+        : isPlainObject(value)
+          ? deepMerge({}, value)
+          : value;
+  }
+  return out;
+}
+
+/** The object passed to `mermaid.initialize()` for one colour mode. */
+export function mermaidInitConfig(o: ResolvedOptions, mode: Mode): Record<string, unknown> {
+  const pinned: Record<string, unknown> = {
+    startOnLoad: false,
+    // Without this, Mermaid draws a "Syntax error" picture in place of a diagram that
+    // fails, and the reader never sees its source.
+    suppressErrorRendering: true,
+    // Mermaid 12 made ELK and the `neo` look the defaults. Pin the Mermaid 11 layout and
+    // look: the palettes were tuned for them, and ELK is a separate chunk the page would
+    // otherwise download.
+    layout: 'dagre',
+    look: 'classic',
+    // Mermaid 12 also wraps flowchart labels at 120px (was 200px) and widens every node to
+    // at least 120px. Keep the Mermaid 11 sizing. The subgraph title margin is layout
+    // space, so it has to come from Mermaid rather than CSS.
+    flowchart: {
+      wrappingWidth: 200,
+      minNodeWidth: 0,
+      subGraphTitleMargin: { top: 4, bottom: 16 },
+    },
+    theme: 'base',
+    fontFamily: FONT_FAMILY,
+    themeCSS: THEME_CSS,
+    themeVariables: themeVariables(o.palette[mode], mode),
+  };
+  return deepMerge(pinned, o.mermaidConfig);
+}
+
+/** What the browser runtime's `start()` is given, by the injected script or `<MermaidAssets>`. */
+export function clientConfig(o: ResolvedOptions): ClientConfig {
+  return {
+    darkSelector: o.darkSelector,
+    lightbox: o.lightbox,
+    light: mermaidInitConfig(o, 'light'),
+    dark: mermaidInitConfig(o, 'dark'),
+  };
+}
+
+/** Any site: `resolveMermaidConfig` reads no option that depends on the site. */
+const ANY_SITE: SiteEnv = { highlighter: 'shiki', starlight: false };
+
+/**
+ * The full Mermaid config the kit draws with in one colour mode, given the options passed to
+ * `mermaidKit()`: the pinned defaults, the palette's theme variables and `mermaidConfig` merged
+ * over them. It is what the browser runtime passes to `mermaid.initialize()`, for drawing a
+ * diagram outside a figure in the site's colours, such as in a playground. It runs in the browser.
+ * Throws on a bad palette or dark selector, as the integration does.
+ */
+export function resolveMermaidConfig(options: MermaidKitOptions, mode: Mode): MermaidConfig {
+  // Typed from the `mermaid` peer with a type-only import, which compiles away. The object is
+  // the kit's pinned settings with `mermaidConfig` merged over them, so it is Mermaid's config.
+  return mermaidInitConfig(resolveOptions(options, ANY_SITE), mode) as MermaidConfig;
+}

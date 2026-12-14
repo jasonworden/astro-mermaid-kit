@@ -1,0 +1,39 @@
+---
+import { ClientRouter } from 'astro:transitions';
+
+interface Props {
+  title: string;
+  /** Add Astro's `<ClientRouter />`, so links swap the page instead of loading it. */
+  clientRouter?: boolean;
+}
+
+const { title, clientRouter = false } = Astro.props;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{title}</title>
+    {clientRouter && <ClientRouter />}
+    <slot name="head" />
+  </head>
+  <body>
+    <nav>
+      <a href="/flowchart/">Flowchart</a>
+      <a href="/sequence-diagram/">Sequence diagram</a>
+    </nav>
+    <button id="toggle" type="button">Toggle dark mode</button>
+    <main>
+      <slot />
+    </main>
+    <script>
+      // Flips the mode the kit's default dark selector reads. Listening on the document
+      // keeps the button working after `<ClientRouter />` swaps in a new body.
+      document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element) || !event.target.closest('#toggle')) return;
+        const root = document.documentElement;
+        root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      });
+    </script>
+  </body>
+</html>

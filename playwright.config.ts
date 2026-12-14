@@ -1,0 +1,70 @@
+import { defineConfig, devices } from '@playwright/test';
+import { FIXTURES, INJECT_OFF } from './tests/build-output/fixtures.js';
+import type { FixtureOptions } from './tests/e2e/helpers.js';
+
+const CI = !!process.env.CI;
+
+/**
+ * Each fixture's preview server gets its own port: 4401 for the first, 4405 for the last. The
+ * inject-off build of satteri-shiki comes after them.
+ */
+const port = (index: number) => 4401 + index;
+const INJECT_OFF_PORT = port(FIXTURES.length);
+/** Runs only against the inject-off build, which no other project serves. */
+const INJECT_OFF_SPEC = 'inject-off.spec.ts';
+
+// Browser tests for the kit's runtime on every fixture site: rendering, colour modes, the
+// lightbox and view transitions. They run against `astro preview`, so run `pnpm build` and
+// `pnpm build:fixtures` first.
+export default defineConfig<FixtureOptions>({
+  testDir: 'tests/e2e',
+  fullyParallel: true,
+  forbidOnly: CI,
+  retries: CI ? 1 : 0,
+  reporter: CI ? [['github'], ['list']] : 'list',
+  use: {
+    // Start every test in light mode, whatever the machine's setting: Starlight follows it.
+    colorScheme: 'light',
+    trace: 'on-first-retry',
+  },
+  webServer: [
+    ...FIXTURES.map((fixture, index) => ({
+      // Astro 7 moves `astro preview` to the background when it detects a coding agent, which
+      // makes the command exit at once. `--ignore-lock` keeps it in the foreground, where
+      // Playwright can stop it when the run ends.
+      command: `pnpm exec astro preview --port ${port(index)} --ignore-lock`,
+      cwd: fixture.dir,
+      // Not every fixture has a home page; every one has the flowchart.
+      url: `http://localhost:${port(index)}/flowchart/`,
+      reuseExistingServer: !CI,
+    })),
+    {
+      // The fixture's config reads the same switches, so preview serves the inject-off output.
+      command: `pnpm exec astro preview --port ${INJECT_OFF_PORT} --ignore-lock`,
+      cwd: INJECT_OFF.fixture.dir,
+      env: { ...INJECT_OFF.env },
+      url: `http://localhost:${INJECT_OFF_PORT}/assets/`,
+      reuseExistingServer: !CI,
+    },
+  ],
+  projects: [
+    ...FIXTURES.map((fixture, index) => ({
+      name: fixture.name,
+      testIgnore: INJECT_OFF_SPEC,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: `http://localhost:${port(index)}`,
+        fixture,
+      },
+    })),
+    {
+      name: INJECT_OFF.name,
+      testMatch: INJECT_OFF_SPEC,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: `http://localhost:${INJECT_OFF_PORT}`,
+        fixture: INJECT_OFF.fixture,
+      },
+    },
+  ],
+});

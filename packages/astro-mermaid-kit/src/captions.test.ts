@@ -1,0 +1,237 @@
+import { describe, expect, it } from 'vitest';
+import { isResolvedWording, resolveCaptions } from './captions.js';
+import { BUILT_IN_TYPES, diagramMeta, spokenText } from './diagram-meta.js';
+
+describe('resolveCaptions', () => {
+  it.each([undefined, true])('%j: captions on, the built-in table, the Mermaid link', (option) => {
+    expect(resolveCaptions(option)).toEqual({
+      captions: true,
+      captionWording: { mermaidLink: true, types: BUILT_IN_TYPES },
+    });
+  });
+
+  it('false: captions off, the built-in table still names diagrams', () => {
+    expect(resolveCaptions(false)).toEqual({
+      captions: false,
+      captionWording: { mermaidLink: true, types: BUILT_IN_TYPES },
+    });
+  });
+
+  it('an object turns captions on, with mermaidLink as given', () => {
+    const { captions, captionWording } = resolveCaptions({ mermaidLink: false });
+    expect(captions).toBe(true);
+    expect(captionWording.mermaidLink).toBe(false);
+    expect(captionWording.types).toEqual(BUILT_IN_TYPES);
+  });
+
+  it('overrides only the fields a built-in entry gives, keeping the rest', () => {
+    const { types } = resolveCaptions({
+      types: { kanban: { label: 'task board' } },
+    }).captionWording;
+    expect(types.kanban).toEqual({ ...BUILT_IN_TYPES.kanban, label: 'task board' });
+    expect(types.flowchart).toEqual(BUILT_IN_TYPES.flowchart);
+  });
+
+  it('chooses the label article again when the label changes, unless given', () => {
+    const relabel = (given: object) =>
+      resolveCaptions({ types: { xychart: given } }).captionWording.types.xychart!;
+    expect(BUILT_IN_TYPES.xychart!.labelArticle).toBe('An');
+    expect(relabel({ label: 'line chart' }).labelArticle).toBe('A');
+    expect(relabel({ label: 'XY plot' }).labelArticle).toBe('A');
+    expect(relabel({ label: 'XY plot', labelArticle: 'An' }).labelArticle).toBe('An');
+    expect(relabel({ after: ' plot' }).labelArticle).toBe('An');
+    // The caption's own article is about the keyword, and stays.
+    expect(relabel({ label: 'line chart' }).article).toBe('An');
+  });
+
+  it('chooses the caption article again when "before" changes, unless given', () => {
+    const caption = (keyword: string, given: object) => {
+      const { types } = resolveCaptions({ types: { [keyword]: given } }).captionWording;
+      const meta = diagramMeta(`${keyword}\n  x`, types);
+      return `${meta.article} ${meta.before}${meta.keyword}${meta.after}`;
+    };
+    expect(caption('journey', { before: 'event ' })).toBe('An event journey');
+    expect(caption('xychart-beta', { before: 'line ' })).toBe('A line xychart-beta chart');
+    expect(caption('xychart-beta', { before: 'line ', article: 'An' })).toBe(
+      'An line xychart-beta chart',
+    );
+    expect(caption('journey', { after: ' map' })).toBe('A user journey map');
+  });
+
+  it('adds a new type, keyed as the built-in table keys keywords', () => {
+    const { types } = resolveCaptions({
+      types: { 'Wardley-Beta': { label: 'Wardley map', after: ' map' } },
+    }).captionWording;
+    expect(types.wardley).toEqual({
+      label: 'Wardley map',
+      labelArticle: 'A',
+      after: ' map',
+      docUrl: 'https://mermaid.js.org/intro/syntax-reference.html',
+    });
+  });
+
+  it('marks the wordings it makes, and nothing else', () => {
+    const { captionWording } = resolveCaptions({ types: { kanban: { label: 'task board' } } });
+    expect(isResolvedWording(captionWording)).toBe(true);
+    expect(isResolvedWording(resolveCaptions(false).captionWording)).toBe(true);
+    expect(isResolvedWording(JSON.parse(JSON.stringify(captionWording)))).toBe(false);
+    expect(isResolvedWording({ mermaidLink: true, types: {} })).toBe(false);
+  });
+
+  it('keeps reserved names as own keys, and a source without an entry stays unknown', () => {
+    const { types } = resolveCaptions({
+      types: JSON.parse('{"__proto__": {"label": "proto chart"}}'),
+    }).captionWording;
+    expect(Object.hasOwn(types, '__proto__')).toBe(true);
+    expect(Object.getPrototypeOf(types)).toBe(Object.prototype);
+    expect(diagramMeta('__proto__\n  x', types).label).toBe('proto chart');
+    expect(diagramMeta('constructor\n  x', types).label).toBe('diagram');
+  });
+
+  it('survives a JSON round trip, as it does in the build-state file', () => {
+    const { captionWording } = resolveCaptions({ types: { wardley: { label: 'Wardley map' } } });
+    expect(JSON.parse(JSON.stringify(captionWording))).toEqual(captionWording);
+  });
+
+  it.each([
+    ['null', null, 'astro-mermaid-kit: captions must be a boolean or an object'],
+    ['a string', 'yes', 'astro-mermaid-kit: captions must be a boolean or an object'],
+    [
+      'mermaidLink 1',
+      { mermaidLink: 1 },
+      'astro-mermaid-kit: captions.mermaidLink must be a boolean',
+    ],
+    ['types an array', { types: [] }, 'astro-mermaid-kit: captions.types must be an object'],
+    [
+      'an entry not an object',
+      { types: { kanban: 'x' } },
+      'astro-mermaid-kit: captions.types.kanban must be an object',
+    ],
+    [
+      'a new type with no label',
+      { types: { wardley: { after: ' map' } } },
+      'astro-mermaid-kit: captions.types.wardley.label is required: "wardley" is not a built-in diagram type, so it is a new one',
+    ],
+    [
+      'an empty label',
+      { types: { kanban: { label: '' } } },
+      'astro-mermaid-kit: captions.types.kanban.label must be a non-empty string',
+    ],
+    [
+      'before not a string',
+      { types: { kanban: { before: 1 } } },
+      'astro-mermaid-kit: captions.types.kanban.before must be a string',
+    ],
+    [
+      'a bad article',
+      { types: { kanban: { article: 'The' } } },
+      "astro-mermaid-kit: captions.types.kanban.article must be 'A' or 'An'",
+    ],
+    [
+      'a relative docUrl',
+      { types: { kanban: { docUrl: '/docs/kanban' } } },
+      'astro-mermaid-kit: captions.types.kanban.docUrl must be an absolute http(s) URL',
+    ],
+    [
+      'a javascript: docUrl',
+      { types: { kanban: { docUrl: 'javascript:alert(1)' } } },
+      'astro-mermaid-kit: captions.types.kanban.docUrl must be an absolute http(s) URL',
+    ],
+    [
+      'an empty key',
+      { types: { '': { label: 'x' } } },
+      'astro-mermaid-kit: captions.types key "" cannot be a diagram keyword',
+    ],
+    [
+      'a key with a space',
+      { types: { 'my chart': { label: 'x' } } },
+      'astro-mermaid-kit: captions.types key "my chart" cannot be a diagram keyword',
+    ],
+    [
+      'a key with a colon',
+      { types: { 'a:b': { label: 'x' } } },
+      'astro-mermaid-kit: captions.types key "a:b" cannot be a diagram keyword',
+    ],
+    [
+      'a key that starts with -',
+      { types: { '-beta': { label: 'x' } } },
+      'astro-mermaid-kit: captions.types key "-beta" has nothing before its first "-"',
+    ],
+    [
+      'an unknown field',
+      { types: { kanban: { lable: 'x' } } },
+      'astro-mermaid-kit: captions.types.kanban.lable is not an option',
+    ],
+    [
+      'an internal field',
+      { types: { kanban: { spokenArticle: 'An' } } },
+      'astro-mermaid-kit: captions.types.kanban.spokenArticle is not an option',
+    ],
+    [
+      'a bad labelArticle',
+      { types: { kanban: { labelArticle: 'an' } } },
+      "astro-mermaid-kit: captions.types.kanban.labelArticle must be 'A' or 'An'",
+    ],
+    [
+      'two keys for one type',
+      { types: { Kanban: { label: 'a' }, kanban: { label: 'b' } } },
+      'astro-mermaid-kit: captions.types has both "Kanban" and "kanban", which name the same type',
+    ],
+    [
+      'a key and its -beta form',
+      { types: { xychart: { label: 'a' }, 'xychart-beta': { label: 'b' } } },
+      'astro-mermaid-kit: captions.types has both "xychart" and "xychart-beta", which name the same type',
+    ],
+  ])('throws for %s', (_name, option, message) => {
+    expect(() => resolveCaptions(option)).toThrow(message);
+  });
+});
+
+describe('diagramMeta and spokenText with a site table', () => {
+  const { types } = resolveCaptions({
+    types: {
+      kanban: {
+        label: 'task board',
+        before: 'task ',
+        after: '',
+        docUrl: 'https://example.test/kanban',
+      },
+      wardley: { label: 'Wardley map', after: ' map', article: 'A' },
+    },
+  }).captionWording;
+
+  it('rewords a built-in type', () => {
+    expect(diagramMeta('kanban\n  todo', types)).toEqual({
+      label: 'task board',
+      docUrl: 'https://example.test/kanban',
+      article: 'A',
+      labelArticle: 'A',
+      before: 'task ',
+      keyword: 'kanban',
+      after: '',
+    });
+    expect(spokenText(diagramMeta('kanban\n  todo', types))).toBe('A task board');
+  });
+
+  it('names a new type', () => {
+    const meta = diagramMeta('wardley-beta\n  x', types);
+    expect(meta).toMatchObject({ label: 'Wardley map', keyword: 'wardley-beta', after: ' map' });
+    expect(spokenText(meta)).toBe('A Wardley map');
+  });
+
+  it('without a table, uses the built-in one', () => {
+    expect(diagramMeta('kanban\n  todo').label).toBe('kanban board');
+    expect(diagramMeta('wardley\n  x').label).toBe('diagram');
+  });
+});
+
+describe('labelArticle in the feed text', () => {
+  it('names a relabelled xychart with the article the site gives', () => {
+    const plot = (given: object) => {
+      const { types } = resolveCaptions({ types: { xychart: given } }).captionWording;
+      return spokenText(diagramMeta('xychart-beta\n  x', types));
+    };
+    expect(plot({ label: 'XY plot' })).toBe('A XY plot');
+    expect(plot({ label: 'XY plot', labelArticle: 'An' })).toBe('An XY plot');
+  });
+});
