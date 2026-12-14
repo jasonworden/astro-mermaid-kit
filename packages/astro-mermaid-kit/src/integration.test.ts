@@ -1,0 +1,279 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { Code, Root } from 'mdast';
+import type { MdastPluginDefinition, MdastPluginEntry, PluginFactoryContext } from 'satteri';
+import { VFile } from 'vfile';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { remarkMermaid } from './adapters/remark.js';
+import { mermaidGrammar } from './grammar.js';
+import { mermaidKit } from './integration.js';
+import type { MermaidKitOptions } from './options.js';
+import { STATE_ENV } from './state.js';
+
+let cacheRoot: string;
+let previous: string | undefined;
+
+beforeEach(() => {
+  previous = process.env[STATE_ENV];
+  cacheRoot = mkdtempSync(join(tmpdir(), 'amk-integration-'));
+});
+
+afterEach(() => {
+  if (previous === undefined) delete process.env[STATE_ENV];
+  else process.env[STATE_ENV] = previous;
+  rmSync(cacheRoot, { recursive: true, force: true });
+  vi.doUnmock('@mermaid-lint/core');
+  vi.resetModules();
+});
+
+interface FakeSite {
+  processor?: { name: string; options: Record<string, unknown[] | undefined> };
+  integrations?: string[];
+  syntaxHighlight?: unknown;
+  compressHTML?: boolean | 'jsx';
+}
+
+/** Calls the `astro:config:setup` hook with a fake site and records what it did. */
+async function setup(options: MermaidKitOptions = {}, site: FakeSite = {}) {
+  const processor = site.processor ?? { name: 'satteri', options: { mdastPlugins: [] } };
+  const config = {
+    base: '/',
+    cacheDir: pathToFileURL(`${cacheRoot}/`),
+    compressHTML: site.compressHTML ?? true,
+    integrations: (site.integrations ?? []).map((name) => ({ name, hooks: {} })),
+    markdown: {
+      processor,
+      syntaxHighlight: site.syntaxHighlight ?? { type: 'shiki', excludeLangs: ['math'] },
+      shikiConfig: { langs: [] },
+    },
+  };
+  const updateConfig = vi.fn();
+  const injectScript = vi.fn();
+  const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
+  const integration = mermaidKit(options);
+  await integration.hooks['astro:config:setup']!({
+    config,
+    updateConfig,
+    injectScript,
+    logger,
+  } as never);
+  return { config, processor, updateConfig, injectScript, logger, integration };
+}
+
+/** The Sätteri plugin definition behind an entry the kit added. */
+function satteriDefinition(entry: unknown): MdastPluginDefinition {
+  const factory = entry as MdastPluginEntry;
+  return typeof factory === 'function'
+    ? (factory as (ctx: PluginFactoryContext) => MdastPluginDefinition)({} as PluginFactoryContext)
+    : (factory as MdastPluginDefinition);
+}
+
+describe('registering the Markdown plugin', () => {
+  it('puts the Sätteri plugin first in mdastPlugins', async () => {
+    const other = { name: 'other-plugin' };
+    const processor = { name: 'satteri', options: { mdastPlugins: [other] } };
+    await setup({}, { processor });
+    expect(processor.options.mdastPlugins).toHaveLength(2);
+    expect(satteriDefinition(processor.options.mdastPlugins[0]).name).toBe('astro-mermaid-kit');
+    expect(processor.options.mdastPlugins[1]).toBe(other);
+  });
+
+  it('puts the remark plugin first in remarkPlugins', async () => {
+    const other = () => undefined;
+    const processor = { name: 'unified', options: { remarkPlugins: [other] } };
+    await setup({}, { processor });
+    const [entry] = processor.options.remarkPlugins as unknown[];
+    expect(Array.isArray(entry) ? entry[0] : entry).toBe(remarkMermaid);
+    expect(processor.options.remarkPlugins[1]).toBe(other);
+  });
+
+  it('creates a missing plugin list on the existing options object', async () => {
+    const options: Record<string, unknown[] | undefined> = {};
+    const processor = { name: 'satteri', options };
+    await setup({}, { processor });
+    expect(processor.options).toBe(options);
+    expect(options.mdastPlugins).toHaveLength(1);
+  });
+
+  it('adds neither plugin with autoRegister: false', async () => {
+    const satteri = { name: 'satteri', options: { mdastPlugins: [] } };
+    await setup({ autoRegister: false }, { processor: satteri });
+    expect(satteri.options.mdastPlugins).toEqual([]);
+    const unified = { name: 'unified', options: { remarkPlugins: [] } };
+    await setup({ autoRegister: false }, { processor: unified });
+    expect(unified.options.remarkPlugins).toEqual([]);
+  });
+
+  it('logs an error naming the manual exports for an unknown processor', async () => {
+    const { logger } = await setup({}, { processor: { name: 'other', options: {} } });
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    const message = String(logger.error.mock.calls[0]![0]);
+    expect(message).toContain('astro-mermaid-kit/satteri');
+    expect(message).toContain('astro-mermaid-kit/remark');
+  });
+});
+
+describe('detecting the highlighter', () => {
+  /** The options the kit passed to its remark plugin. */
+  async function sourceViewFor(site: FakeSite, options: MermaidKitOptions = {}) {
+    const processor = { name: 'unified', options: { remarkPlugins: [] as unknown[] } };
+    const result = await setup(options, { ...site, processor });
+    const [, pluginOptions] = processor.options.remarkPlugins[0] as [
+      typeof remarkMermaid,
+      Parameters<typeof remarkMermaid>[0],
+    ];
+    return { ...result, pluginOptions };
+  }
+
+  it.each(['astro-expressive-code', '@astrojs/starlight'])(
+    'uses expressive-code when %s is an integration',
+    async (name) => {
+      const { pluginOptions, updateConfig } = await sourceViewFor({ integrations: [name] });
+      expect(pluginOptions?.sourceView).toBe('expressive-code');
+      expect(updateConfig).not.toHaveBeenCalledWith(
+        expect.objectContaining({ markdown: expect.anything() }),
+      );
+    },
+  );
+
+  it('adds not-content under Starlight', async () => {
+    const { pluginOptions } = await sourceViewFor({ integrations: ['@astrojs/starlight'] });
+    expect(pluginOptions?.figureClasses).toContain('not-content');
+  });
+
+  it('uses none when syntaxHighlight is false', async () => {
+    const { pluginOptions, updateConfig } = await sourceViewFor({ syntaxHighlight: false });
+    expect(pluginOptions?.sourceView).toBe('plain');
+    expect(updateConfig).not.toHaveBeenCalledWith(
+      expect.objectContaining({ markdown: expect.anything() }),
+    );
+  });
+
+  it('uses shiki otherwise and registers mermaidGrammar', async () => {
+    const { pluginOptions, updateConfig } = await sourceViewFor({});
+    expect(pluginOptions?.sourceView).toBe('shiki');
+    expect(updateConfig).toHaveBeenCalledWith({
+      markdown: { shikiConfig: { langs: [mermaidGrammar] } },
+    });
+  });
+});
+
+describe('injecting the runtime and the stylesheet', () => {
+  it('injects the client with its config inlined', async () => {
+    const { injectScript } = await setup({ lightbox: false, darkSelector: 'html.dark' });
+    const call = injectScript.mock.calls.find(([stage]) => stage === 'page');
+    expect(call).toBeDefined();
+    const script = String(call![1]);
+    expect(script).toContain("from 'astro-mermaid-kit/client'");
+    const json = /start\((.*)\);?\s*$/s.exec(script)?.[1];
+    expect(json).toBeDefined();
+    const config = JSON.parse(json!) as Record<string, Record<string, unknown>>;
+    expect(config.darkSelector).toBe('html.dark');
+    expect(config.lightbox).toBe(false);
+    expect(config.light!.theme).toBe('base');
+    expect(config.dark!.themeVariables).toBeDefined();
+    expect(config.light!.themeVariables).not.toEqual(config.dark!.themeVariables);
+  });
+
+  it('injects the stylesheet and the palette variables into page-ssr', async () => {
+    const { injectScript } = await setup();
+    const call = injectScript.mock.calls.find(([stage]) => stage === 'page-ssr');
+    expect(call).toBeDefined();
+    const script = String(call![1]);
+    expect(script).toContain("import 'astro-mermaid-kit/styles.css';");
+    const palette = join(cacheRoot, 'astro-mermaid-kit', 'palette.css');
+    expect(script).toContain(`import ${JSON.stringify(palette)};`);
+  });
+});
+
+describe('site checks', () => {
+  it("warns once about compressHTML: 'jsx'", async () => {
+    const { logger } = await setup({}, { compressHTML: 'jsx' });
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    expect(String(logger.warn.mock.calls[0]![0])).toContain('compressHTML');
+  });
+
+  it('does not warn with compressHTML: true', async () => {
+    const { logger } = await setup({}, { compressHTML: true });
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('validation', () => {
+  it("rejects with the install message when validate is 'mermaid-lint' and the package is missing", async () => {
+    vi.resetModules();
+    vi.doMock('@mermaid-lint/core', () => {
+      throw new Error('Cannot find module');
+    });
+    const { mermaidKit: freshKit } = await import('./integration.js');
+    const hook = freshKit({ validate: 'mermaid-lint' }).hooks['astro:config:setup']!;
+    await expect(
+      hook({
+        config: {
+          base: '/',
+          cacheDir: pathToFileURL(`${cacheRoot}/`),
+          compressHTML: true,
+          integrations: [],
+          markdown: {
+            processor: { name: 'satteri', options: { mdastPlugins: [] } },
+            syntaxHighlight: false,
+          },
+        },
+        updateConfig: vi.fn(),
+        injectScript: vi.fn(),
+        logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
+      } as never),
+    ).rejects.toThrow('Install it: pnpm add -D @mermaid-lint/core');
+  });
+
+  it('reports each invalid fence through the integration logger with file and line', async () => {
+    vi.resetModules();
+    vi.doMock('@mermaid-lint/core', () => ({
+      validateWithMermaidJS: async () => ({ ok: false }),
+    }));
+    const { mermaidKit: freshKit } = await import('./integration.js');
+    const processor = { name: 'unified', options: { remarkPlugins: [] as unknown[] } };
+    const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
+    await freshKit({ validate: 'mermaid-lint' }).hooks['astro:config:setup']!({
+      config: {
+        base: '/',
+        cacheDir: pathToFileURL(`${cacheRoot}/`),
+        compressHTML: true,
+        integrations: [],
+        markdown: { processor, syntaxHighlight: false },
+      },
+      updateConfig: vi.fn(),
+      injectScript: vi.fn(),
+      logger,
+    } as never);
+
+    const [plugin, pluginOptions] = processor.options.remarkPlugins[0] as [
+      typeof remarkMermaid,
+      Parameters<typeof remarkMermaid>[0],
+    ];
+    const code: Code = {
+      type: 'code',
+      lang: 'mermaid',
+      value: 'not a diagram',
+      position: { start: { line: 3, column: 1 }, end: { line: 5, column: 4 } },
+    };
+    const tree: Root = { type: 'root', children: [code] };
+    await plugin(pluginOptions)(tree, new VFile({ path: '/site/src/pages/a.md' }), () => {});
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    expect(String(logger.warn.mock.calls[0]![0])).toContain('/site/src/pages/a.md:3');
+    expect(tree.children[0]).toBe(code);
+  });
+});
+
+describe('astro:build:start', () => {
+  it('empties the feed manifest', async () => {
+    const { integration } = await setup();
+    const { recordFeedImage, readManifest } = await import('./state.js');
+    recordFeedImage({ page: '/a/', source: 's', path: '/x.png' });
+    expect(readManifest()).toHaveLength(1);
+    await integration.hooks['astro:build:start']!({} as never);
+    expect(readManifest()).toEqual([]);
+  });
+});

@@ -11,13 +11,15 @@
     "build": "pnpm --filter astro-mermaid-kit build",
     "test": "pnpm --filter astro-mermaid-kit test",
     "typecheck": "pnpm --filter astro-mermaid-kit typecheck",
-    "build:fixtures": "pnpm --filter \"./fixtures/*\" build",
+    "build:fixtures": "pnpm clean:fixtures && pnpm --filter \"./fixtures/*\" build",
+    "clean:fixtures": "pnpm --filter \"./fixtures/*\" exec node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
     "test:build-output": "vitest run --config vitest.build-output.config.ts",
     "format": "prettier . --write",
     "format:check": "prettier . --check"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "happy-dom": "^21.0.4",
     "prettier": "^3.9.10",
     "typescript": "^6.0.3",
     "vitest": "^4.1.12"
