@@ -1,0 +1,102 @@
+name: release
+
+# Publishes astro-mermaid-kit when the version on main is not on npm yet. Bump `version` in
+# packages/astro-mermaid-kit/package.json to release. Never runs on pull requests.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/astro-mermaid-kit/package.json'
+  workflow_dispatch:
+
+# Nothing by default; the job asks for what it needs.
+permissions: {}
+
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # create the release tag
+      id-token: write # mint the OIDC token npm trusted publishing exchanges
+    env:
+      NPM_REGISTRY: https://registry.npmjs.org
+      PACKAGE_DIR: packages/astro-mermaid-kit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # pnpm version comes from the "packageManager" field in package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # No pnpm cache: when the version is already published nothing installs, the store is never
+      # created, and the cache's post-run save would fail the job.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Inspect release state
+        id: state
+        run: |
+          name="$(jq -r .name "${PACKAGE_DIR}/package.json")"
+          version="$(jq -r .version "${PACKAGE_DIR}/package.json")"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "tag=v${version}" >> "${GITHUB_OUTPUT}"
+          if npm view "${name}@${version}" version --registry="${NPM_REGISTRY}" >/dev/null 2>&1; then
+            echo "${name}@${version} is already on npm; nothing to do."
+            echo "publish=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "${name}@${version} is not on npm; publishing."
+            echo "publish=true" >> "${GITHUB_OUTPUT}"
+          fi
+
+      # Trusted publishing is done by the npm CLI, which `pnpm publish` calls. An older npm skips
+      # the OIDC exchange without a word and the publish fails as a plain auth error.
+      - name: Check npm supports trusted publishing
+        if: steps.state.outputs.publish == 'true'
+        run: |
+          required="11.5.1"
+          actual="$(npm --version)"
+          if [[ "$(printf '%s\n%s\n' "${required}" "${actual}" | sort -V | head -n 1)" != "${required}" ]]; then
+            echo "npm ${actual} is too old for trusted publishing; need >= ${required}." >&2
+            exit 1
+          fi
+
+      - name: Install dependencies
+        if: steps.state.outputs.publish == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck, build and test
+        if: steps.state.outputs.publish == 'true'
+        run: |
+          pnpm typecheck
+          pnpm build
+          pnpm test
+          pnpm test:packed
+
+      # No token: npm trusted publishing trades this job's OIDC token for a short-lived publish
+      # credential and adds provenance. It needs a trusted publisher on npmjs.com naming this
+      # repository and release.yml.
+      - name: Publish to npm
+        if: steps.state.outputs.publish == 'true'
+        run: pnpm --filter astro-mermaid-kit publish --access public --no-git-checks
+
+      # Through the API, so the checkout keeps no credentials.
+      - name: Tag the release
+        if: steps.state.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.state.outputs.tag }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" >/dev/null 2>&1; then
+            echo "${TAG} already exists."
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/${TAG}" -f sha="${GITHUB_SHA}"
+          fi

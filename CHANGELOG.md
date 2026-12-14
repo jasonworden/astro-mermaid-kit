@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to `astro-mermaid-kit` are listed here. The package is on 0.x, so a minor
+release may change options or markup.
+
+## Unreleased
+
+The first release, 0.1.0.
+
+- `mermaidKit()`, an Astro 7 integration that turns each `mermaid` fence in Markdown and MDX into a
+  figure with a caption, an Enlarge button and a source view. It works on the Sätteri and unified
+  processors, before Shiki or Expressive Code, whatever the order of `integrations`.
+- Two palettes, `neutral` (default) and `rose-teal`, with per-role overrides for light and dark,
+  checked at config time, and written as `--mermaid-*` CSS custom properties.
+- `darkSelector`: diagrams are drawn again when the page switches between light and dark.
+- `<MermaidDiagram>` for `.astro` files, with the same markup as a fence.
+- `mermaidGrammar`, Shiki's Mermaid grammar with `timeline` and other missing diagram types.
+- Feeds: `feedHtml()` and `feedFigure()` swap figures for an image, the source, both, or a link.
+  Images are drawn after the build with Playwright's Chromium when it is installed; without it,
+  feeds show the source.
+- Opt-in validation with `@mermaid-lint/core`: an invalid fence stays a code block with a warning,
+  or fails the build.
+- `satteriMermaid()` and `remarkMermaid` for manual setup, and `astro-mermaid-kit/styles.css`.

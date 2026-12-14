@@ -15,6 +15,7 @@
     "clean:fixtures": "pnpm --filter \"./fixtures/*\" exec node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
     "test:build-output": "vitest run --config vitest.build-output.config.ts",
     "test:e2e": "playwright test",
+    "test:packed": "node scripts/packed-install.mjs",
     "format": "prettier . --write",
     "format:check": "prettier . --check"
   },
