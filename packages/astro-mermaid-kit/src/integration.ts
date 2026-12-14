@@ -54,6 +54,17 @@ function registerPlugin(
   }
 }
 
+/**
+ * The grammar for a Shiki site, with every other name in `langs` as an alias. A fence in one of
+ * them that validation leaves a code block is then highlighted as Mermaid.
+ */
+function grammarFor(langs: string[]): typeof mermaidGrammar {
+  const known = new Set([mermaidGrammar.name, ...(mermaidGrammar.aliases ?? [])]);
+  const extra = langs.filter((lang) => !known.has(lang));
+  if (extra.length === 0) return mermaidGrammar;
+  return { ...mermaidGrammar, aliases: [...(mermaidGrammar.aliases ?? []), ...extra] };
+}
+
 const hasIntegration = (config: Pick<AstroConfig, 'integrations'>, name: string): boolean =>
   config.integrations.some((integration) => integration.name === name);
 
@@ -78,6 +89,7 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
             lightbox: resolved.lightbox,
             sourceView: resolved.sourceView,
             figureClasses: resolved.figureClasses,
+            langs: resolved.langs,
             validate: resolved.validate,
             onInvalid: (info) =>
               logger.warn(
@@ -123,7 +135,7 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
         });
 
         if (site.highlighter === 'shiki') {
-          updateConfig({ markdown: { shikiConfig: { langs: [mermaidGrammar] } } });
+          updateConfig({ markdown: { shikiConfig: { langs: [grammarFor(resolved.langs)] } } });
         }
 
         // With either turned off, the site adds it where it wants with <MermaidAssets />.

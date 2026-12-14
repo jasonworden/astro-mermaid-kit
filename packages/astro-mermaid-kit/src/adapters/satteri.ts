@@ -27,7 +27,8 @@ export type { AdapterInput, AdapterOptions, InvalidFenceInfo } from './shared.js
 type Code = Parameters<NonNullable<MdastPluginInstance['code']>>[0];
 
 /**
- * The Sätteri Markdown plugin: turns each ```mermaid fence into the kit's figure. Registered
+ * The Sätteri Markdown plugin: turns each ```mermaid fence, or a fence in another of `langs`,
+ * into the kit's figure. Registered
  * as a factory so validation can name the file being compiled.
  */
 export function satteriMermaid(
@@ -49,7 +50,7 @@ export function satteriMermaid(
       return {
         name: 'astro-mermaid-kit',
         code(node, ctx) {
-          if (isDiagramFence(node)) replace(node, ctx);
+          if (isDiagramFence(node, o.langs)) replace(node, ctx);
         },
       };
     }
@@ -58,7 +59,7 @@ export function satteriMermaid(
       name: 'astro-mermaid-kit',
       options: { position: true },
       async code(node, ctx) {
-        if (!isDiagramFence(node)) return;
+        if (!isDiagramFence(node, o.langs)) return;
         if (await isValid(node.value)) {
           replace(node, ctx);
           return;

@@ -167,6 +167,28 @@ describe('detecting the highlighter', () => {
   });
 });
 
+describe('langs', () => {
+  it('registers the grammar with the other fence languages as aliases on a Shiki site', async () => {
+    const { updateConfig } = await setup({ langs: ['mermaid', 'mmd', 'diagram'] });
+    expect(updateConfig).toHaveBeenCalledWith({
+      markdown: {
+        shikiConfig: { langs: [{ ...mermaidGrammar, aliases: ['mmd', 'diagram'] }] },
+      },
+    });
+  });
+
+  it('hands langs to the Markdown plugin', async () => {
+    const processor = { name: 'unified', options: { remarkPlugins: [] as unknown[] } };
+    await setup({ langs: ['mmd'] }, { processor });
+    const [, pluginOptions] = processor.options.remarkPlugins[0] as [unknown, { langs: string[] }];
+    expect(pluginOptions.langs).toEqual(['mmd']);
+  });
+
+  it('throws on a bad list when the config loads', async () => {
+    await expect(setup({ langs: ['two words'] })).rejects.toThrow(/langs holds "two words"/);
+  });
+});
+
 describe('injecting the runtime and the stylesheet', () => {
   it('injects the client with its config inlined', async () => {
     const { injectScript } = await setup({ lightbox: false, darkSelector: 'html.dark' });

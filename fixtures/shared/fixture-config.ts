@@ -32,7 +32,8 @@ export const shared: AstroUserConfig = {
 };
 
 /**
- * `mermaidKit()` options set by environment switches, for a fixture that takes them:
+ * `mermaidKit()` options for a fixture that takes them: `langs` with `mmd` beside `mermaid`, and
+ * these, set by environment switches:
  * `MERMAID_KIT_INJECT=false` turns injection off, so only pages whose layout includes
  * `<MermaidAssets />` and imports the stylesheet get the kit's assets.
  * `MERMAID_KIT_PARTS=off` turns captions, the lightbox and the source view off.
@@ -44,6 +45,8 @@ export function kitOptions(): MermaidKitOptions {
   const parts = process.env.MERMAID_KIT_PARTS;
   return {
     iconPacks: fixtureIconPacks(),
+    // A second fence language: /langs/ has an `mmd` fence.
+    langs: ['mermaid', 'mmd'],
     ...(process.env.MERMAID_KIT_INJECT === 'false' ? { inject: false } : {}),
     ...(parts === 'off' ? { captions: false, lightbox: false, sourceView: false } : {}),
     ...(parts === 'no-lightbox' ? { lightbox: false } : {}),

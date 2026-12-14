@@ -2,6 +2,7 @@
 import type { MermaidConfig } from 'mermaid';
 import { resolveCaptions } from './captions.js';
 import { resolveIconPacks } from './icon-packs.js';
+import { resolveLangs } from './langs.js';
 import type { IconPackOption, ResolvedIconPack } from './icon-packs.js';
 import type { CaptionOptions, CaptionWording } from './captions.js';
 import type { ClientConfig } from './client/index.js';
@@ -31,6 +32,11 @@ export interface MermaidKitOptions {
   sourceView?: 'auto' | 'shiki' | 'expressive-code' | false;
   /** Extra class names for the figure and the caption, e.g. `not-prose`. */
   figureClass?: string;
+  /**
+   * The fence languages that become figures. Default `['mermaid']`. The list replaces the
+   * default: `['mermaid', 'mmd']` draws both, `['mmd']` leaves a `mermaid` fence a code block.
+   */
+  langs?: string[];
   validate?: false | 'mermaid-lint' | { onInvalid: 'code-block' | 'error' };
   feed?:
     | false
@@ -77,6 +83,7 @@ export interface ResolvedOptions {
   lightbox: boolean;
   sourceView: 'shiki' | 'expressive-code' | 'plain' | false;
   figureClasses: string[];
+  langs: string[];
   validate: false | { onInvalid: 'code-block' | 'error' };
   feed:
     | false
@@ -168,6 +175,7 @@ export function resolveOptions(user: MermaidKitOptions, env: SiteEnv): ResolvedO
     // nothing could show it.
     sourceView: lightbox ? resolveSourceView(user.sourceView, env) : false,
     figureClasses: [...new Set(figureClasses)],
+    langs: resolveLangs(user.langs),
     validate:
       validate === undefined || validate === false
         ? false
