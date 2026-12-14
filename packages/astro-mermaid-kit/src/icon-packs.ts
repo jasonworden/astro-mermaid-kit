@@ -9,8 +9,9 @@
  */
 export interface IconifyIconSet {
   prefix?: string;
-  icons: Record<string, { body: string; [key: string]: unknown }>;
-  [key: string]: unknown;
+  // No index signatures: Iconify's own `IconifyJSON` and `IconifyIcon` interfaces have none, so
+  // they would not be assignable. Other fields of the set are kept as they are.
+  icons: Record<string, { body: string }>;
 }
 
 /** One entry of `iconPacks`: a name and either `url` or `icons`. */

@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import type { Mermaid } from 'mermaid';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { resolveIconPacks } from './icon-packs.js';
+import type { IconifyIconSet, IconPackOption } from './icon-packs.js';
 import { clientConfig, resolveOptions } from './options.js';
 import type { SiteEnv } from './options.js';
 
@@ -113,5 +115,19 @@ describe('icon packs in the client config', () => {
     expect(() => resolveOptions({ iconPacks: [{ name: 'Bad', url: '/a.json' }] }, plain)).toThrow(
       /^astro-mermaid-kit: iconPacks\[0\]\.name/,
     );
+  });
+});
+
+// Iconify's `IconifyJSON`, as Mermaid's own types name it: what `getIcons()` from `@iconify/utils`
+// and an `@iconify-json/*` package's JSON give a site.
+type IconifyJSON = Extract<
+  Parameters<Mermaid['registerIconPacks']>[0][number],
+  { icons: unknown }
+>['icons'];
+
+describe('the iconPacks types', () => {
+  it('accept Iconify JSON as getIcons() returns it', () => {
+    expectTypeOf<IconifyJSON>().toExtend<IconifyIconSet>();
+    expectTypeOf<{ name: string; icons: IconifyJSON }>().toExtend<IconPackOption>();
   });
 });
