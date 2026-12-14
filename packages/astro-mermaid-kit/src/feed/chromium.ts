@@ -1,14 +1,46 @@
 // Playwright is an optional peer: it is only ever loaded here, with a dynamic import, so a
 // site without it still builds.
 import { existsSync } from 'node:fs';
-import type { Browser } from '@playwright/test';
 
 /** Set to `1` to behave as if Playwright were not installed. The fixtures use it. */
 export const NO_PLAYWRIGHT_ENV = 'ASTRO_MERMAID_KIT_NO_PLAYWRIGHT';
 
+// The parts of Playwright's API the kit uses, written out here so the published types do not
+// name a package the site may not have.
+
+/** A Playwright `Locator`. */
+export interface FeedLocator {
+  count(): Promise<number>;
+  nth(index: number): FeedLocator;
+  locator(selector: string): FeedLocator;
+  waitFor(options: { state: 'visible'; timeout: number }): Promise<void>;
+  getAttribute(name: string): Promise<string | null>;
+  evaluate<R>(fn: (element: Element) => R): Promise<R>;
+  screenshot(options: { path: string; animations: 'disabled' }): Promise<unknown>;
+}
+
+/** A Playwright `Page`. */
+export interface FeedPage {
+  on(event: 'pageerror', listener: (error: Error) => void): unknown;
+  /** `null` when the navigation stays in the same document. */
+  goto(url: string): Promise<{ ok(): boolean; status(): number } | null>;
+  locator(selector: string): FeedLocator;
+  evaluate<R, A>(fn: (arg: A) => R, arg: A): Promise<R>;
+}
+
+/** A Playwright `Browser`. */
+export interface FeedBrowser {
+  newContext(options: {
+    colorScheme: 'light';
+    deviceScaleFactor: number;
+    viewport: { width: number; height: number };
+  }): Promise<{ newPage(): Promise<FeedPage> }>;
+  close(): Promise<void>;
+}
+
 /** The part of Playwright's `chromium` the kit uses. */
 export interface ChromiumLauncher {
-  launch: (o: object) => Promise<Browser>;
+  launch(options?: object): Promise<FeedBrowser>;
 }
 
 interface PlaywrightModule {
