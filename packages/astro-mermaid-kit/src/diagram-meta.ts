@@ -19,7 +19,7 @@ interface DiagramType {
   /** Override "A"/"An" when the first letter misleads ("user", "xychart"). */
   article?: 'A' | 'An';
   /** The same for the spoken label ("user journey", "XY chart"). */
-  spokenArticle?: 'A' | 'An';
+  labelArticle?: 'A' | 'An';
 }
 
 const DIAGRAM_TYPES: Record<string, DiagramType> = {
@@ -34,7 +34,7 @@ const DIAGRAM_TYPES: Record<string, DiagramType> = {
     slug: 'userJourney',
     before: 'user ',
     article: 'A',
-    spokenArticle: 'A',
+    labelArticle: 'A',
   },
   gantt: { label: 'Gantt chart', slug: 'gantt', after: ' chart' },
   pie: { label: 'pie chart', slug: 'pie', after: ' chart' },
@@ -55,7 +55,7 @@ const DIAGRAM_TYPES: Record<string, DiagramType> = {
     slug: 'xyChart',
     after: ' chart',
     article: 'An',
-    spokenArticle: 'An',
+    labelArticle: 'An',
   },
   block: { label: 'block diagram', slug: 'block', after: ' diagram' },
   packet: { label: 'packet diagram', slug: 'packet', after: ' diagram' },
@@ -64,6 +64,11 @@ const DIAGRAM_TYPES: Record<string, DiagramType> = {
   radar: { label: 'radar chart', slug: 'radar', after: ' chart' },
   treemap: { label: 'treemap', slug: 'treemap' },
 };
+
+/** "An" before a vowel, else "A". */
+export function articleFor(word: string): 'A' | 'An' {
+  return /^[aeiou]/i.test(word) ? 'An' : 'A';
+}
 
 export const SYNTAX_REFERENCE_URL = 'https://mermaid.js.org/intro/syntax-reference.html';
 
@@ -80,17 +85,21 @@ export interface CaptionType {
   after?: string;
   /** The caption's "A"/"An"; chosen from the words before the keyword when unset. */
   article?: 'A' | 'An';
-  /** The spoken label's "A"/"An"; chosen from the label when unset. */
-  spokenArticle?: 'A' | 'An';
+  /** The spoken label's "A"/"An", for the feed's alt and link text. Always set when resolved. */
+  labelArticle: 'A' | 'An';
 }
 
 export type CaptionTypes = Record<string, CaptionType>;
 
 /** The kit's own table, keyed as `typeKey` keys a keyword. */
 export const BUILT_IN_TYPES: CaptionTypes = Object.fromEntries(
-  Object.entries(DIAGRAM_TYPES).map(([name, { slug, ...type }]) => [
+  Object.entries(DIAGRAM_TYPES).map(([name, { slug, labelArticle, ...type }]) => [
     name,
-    { ...type, docUrl: `https://mermaid.js.org/syntax/${slug}.html` },
+    {
+      ...type,
+      docUrl: `https://mermaid.js.org/syntax/${slug}.html`,
+      labelArticle: labelArticle ?? articleFor(type.label),
+    },
   ]),
 );
 
@@ -108,6 +117,8 @@ export interface DiagramMeta {
   docUrl: string;
   /** "A" or "An", for the caption's first visible word. */
   article: 'A' | 'An';
+  /** "A" or "An" before the spoken label, for feed alt and link text. */
+  labelArticle: 'A' | 'An';
   /** Caption words before the keyword, e.g. "user ". */
   before: string;
   /** The exact keyword from the source (shown as code), or "" for an unknown type. */
@@ -120,14 +131,11 @@ const UNKNOWN: DiagramMeta = {
   label: 'diagram',
   docUrl: SYNTAX_REFERENCE_URL,
   article: 'A',
+  labelArticle: 'A',
   before: '',
   keyword: '',
   after: '',
 };
-
-function articleFor(word: string): 'A' | 'An' {
-  return /^[aeiou]/i.test(word) ? 'An' : 'A';
-}
 
 /**
  * The source's lines after a leading YAML frontmatter block (`---` ... `---`), which Mermaid
@@ -164,6 +172,7 @@ export function diagramMeta(source: string, types: CaptionTypes = BUILT_IN_TYPES
       label: type.label,
       docUrl: type.docUrl,
       article: type.article ?? articleFor(before || keyword),
+      labelArticle: type.labelArticle,
       before,
       keyword,
       after: type.after ?? '',
@@ -192,14 +201,10 @@ export function enlargeButtonAttributes(label: string): Record<string, string> {
 
 /**
  * The diagram named in words, with its article: "A sequence diagram", "An XY chart", "A
- * diagram". For feed alt text and link text, where the keyword cannot be shown as code. Pass the
- * same `types` as to `diagramMeta`.
+ * diagram". For feed alt text and link text, where the keyword cannot be shown as code.
  */
-export function spokenText(meta: DiagramMeta, types: CaptionTypes = BUILT_IN_TYPES): string {
-  const type = Object.values(types).find(
-    (candidate) => candidate.label === meta.label && candidate.spokenArticle,
-  );
-  return `${type?.spokenArticle ?? articleFor(meta.label)} ${meta.label}`;
+export function spokenText(meta: DiagramMeta): string {
+  return `${meta.labelArticle} ${meta.label}`;
 }
 
 /**

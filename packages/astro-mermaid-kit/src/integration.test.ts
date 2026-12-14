@@ -9,7 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { remarkMermaid } from './adapters/remark.js';
 import { mermaidGrammar } from './grammar.js';
 import { mermaidKit } from './integration.js';
-import { resolveCaptions } from './captions.js';
+import { isResolvedWording } from './captions.js';
+import type { CaptionWording } from './captions.js';
 import { resolveMermaidConfig } from './index.js';
 import type { MermaidKitOptions } from './options.js';
 import { STATE_ENV } from './state.js';
@@ -231,29 +232,52 @@ describe("Vite's dependency optimiser in astro dev", () => {
 });
 
 describe('caption wording', () => {
-  it('hands the adapter the resolved wording, which it keeps as is', async () => {
+  /** The remark plugin the integration registered, and the options it gave it. */
+  async function registered(options: MermaidKitOptions) {
     const processor = { name: 'unified', options: { remarkPlugins: [] as unknown[] } };
-    const captions = { mermaidLink: false, types: { kanban: { label: 'task board' } } };
-    await setup({ captions }, { processor });
-    const [, pluginOptions] = processor.options.remarkPlugins[0] as [
-      unknown,
-      { captions: unknown },
+    await setup(options, { processor });
+    return processor.options.remarkPlugins[0] as [
+      typeof remarkMermaid,
+      Parameters<typeof remarkMermaid>[0],
     ];
-    const { readState } = await import('./state.js');
-    const { captionWording } = readState().options;
-    expect(pluginOptions.captions).toEqual(captionWording);
-    expect(resolveCaptions(pluginOptions.captions).captionWording).toEqual(captionWording);
-    expect(captionWording.types.kanban!.label).toBe('task board');
+  }
+
+  /** The caption text and Enlarge label the registered plugin writes for `source`. */
+  async function rendered(options: MermaidKitOptions, source: string) {
+    const [plugin, pluginOptions] = await registered(options);
+    const code: Code = { type: 'code', lang: 'mermaid', value: source };
+    const tree: Root = { type: 'root', children: [code] };
+    await plugin(pluginOptions)(tree, new VFile({ path: '/site/a.md' }), () => {});
+    return JSON.stringify(tree);
+  }
+
+  it('hands the adapter the wording it resolved, marked as resolved', async () => {
+    const [, pluginOptions] = await registered({
+      captions: { types: { kanban: { label: 'task board' } } },
+    });
+    const wording = (pluginOptions as { captionWording?: unknown }).captionWording;
+    expect(isResolvedWording(wording)).toBe(true);
+    expect((wording as CaptionWording).types.kanban!.label).toBe('task board');
   });
 
-  it('hands the adapter false with captions off', async () => {
-    const processor = { name: 'unified', options: { remarkPlugins: [] as unknown[] } };
-    await setup({ captions: false }, { processor });
-    const [, pluginOptions] = processor.options.remarkPlugins[0] as [
-      unknown,
-      { captions: unknown },
-    ];
-    expect(pluginOptions.captions).toBe(false);
+  it("words the registered plugin's figures with the site's table", async () => {
+    const out = await rendered(
+      { captions: { mermaidLink: false, types: { kanban: { label: 'task board' } } } },
+      'kanban\n  todo',
+    );
+    expect(out).toContain('Enlarge task board');
+    expect(out).not.toContain('https://mermaid.js.org/intro/');
+  });
+
+  it('leaves the caption out, but names the diagram, with captions: false', async () => {
+    const out = await rendered({ captions: false }, 'kanban\n  todo');
+    expect(out).toContain('Enlarge kanban board');
+    expect(out).not.toContain('mermaid-caption');
+  });
+
+  it('the adapters refuse a captionWording that resolveCaptions did not make', () => {
+    const forged = { captions: true, captionWording: { mermaidLink: true, types: {} } };
+    expect(() => remarkMermaid(forged as never)).toThrow('captionWording is internal');
   });
 });
 

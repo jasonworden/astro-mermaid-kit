@@ -9,7 +9,7 @@ import {
   slotsFor,
   warnInvalid,
 } from './shared.js';
-import type { AdapterInput, InvalidFenceInfo } from './shared.js';
+import type { AdapterInput, InvalidFenceInfo, ResolvedAdapterInput } from './shared.js';
 
 export { SOURCE_COPY_META } from './shared.js';
 export type { AdapterInput, AdapterOptions, InvalidFenceInfo } from './shared.js';
@@ -45,7 +45,9 @@ function collect(node: Root | Parent, found: Fence[] = []): Fence[] {
  * The remark plugin: turns each ```mermaid fence into the kit's figure. The transformer is
  * async, to ask `isValid` about each fence when `validate` is on.
  */
-export function remarkMermaid(options: AdapterInput = {}): RemarkMermaidTransformer {
+export function remarkMermaid(
+  options: AdapterInput | ResolvedAdapterInput = {},
+): RemarkMermaidTransformer {
   const o = adapterOptions(options, 'remarkMermaid');
   const { validate, isValid } = o;
   const figure = figureOptions(o);

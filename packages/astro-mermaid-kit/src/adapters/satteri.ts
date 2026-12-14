@@ -18,7 +18,7 @@ import {
   slotsFor,
   warnInvalid,
 } from './shared.js';
-import type { AdapterInput, InvalidFenceInfo } from './shared.js';
+import type { AdapterInput, InvalidFenceInfo, ResolvedAdapterInput } from './shared.js';
 
 export { SOURCE_COPY_META } from './shared.js';
 export type { AdapterInput, AdapterOptions, InvalidFenceInfo } from './shared.js';
@@ -30,7 +30,9 @@ type Code = Parameters<NonNullable<MdastPluginInstance['code']>>[0];
  * The Sätteri Markdown plugin: turns each ```mermaid fence into the kit's figure. Registered
  * as a factory so validation can name the file being compiled.
  */
-export function satteriMermaid(options: AdapterInput = {}): MdastPluginEntry {
+export function satteriMermaid(
+  options: AdapterInput | ResolvedAdapterInput = {},
+): MdastPluginEntry {
   const o = adapterOptions(options, 'satteriMermaid');
   const { validate, isValid } = o;
   const figure = figureOptions(o);

@@ -2,7 +2,7 @@
 // type. Resolved once, in option resolving, into a plain table the adapters, the component and
 // the feed helper all read (the component and the feed through the build-state file). Imports
 // nothing from Node: options.ts is browser-safe.
-import { BUILT_IN_TYPES, SYNTAX_REFERENCE_URL, typeKey } from './diagram-meta.js';
+import { BUILT_IN_TYPES, SYNTAX_REFERENCE_URL, articleFor, typeKey } from './diagram-meta.js';
 import type { CaptionType, CaptionTypes } from './diagram-meta.js';
 
 /** A site's wording for one diagram type, keyed by the diagram's first keyword. */
@@ -18,6 +18,8 @@ export interface CaptionTypeOptions {
   after?: string;
   /** The caption's "A" or "An". Chosen from the words before the keyword, or the keyword. */
   article?: 'A' | 'An';
+  /** "A" or "An" before `label` in the feed's alt and link text. Chosen from the label. */
+  labelArticle?: 'A' | 'An';
   /** The caption's link. Default: the kit's link for a built-in type, else Mermaid's syntax reference. */
   docUrl?: string;
 }
@@ -28,7 +30,8 @@ export interface CaptionOptions {
   mermaidLink?: boolean;
   /**
    * Add a diagram type, or reword one. Keyed by the diagram's first keyword, matched as the
-   * built-in table does: case-insensitive, `-beta`/`-v2` suffixes ignored.
+   * built-in table matches it: case-insensitive, and only the part before the first `-`
+   * (`xychart-beta` and `xychart` are one key; `my-chart` is `my`).
    */
   types?: Record<string, CaptionTypeOptions>;
 }
@@ -39,7 +42,19 @@ export interface CaptionWording {
   types: CaptionTypes;
 }
 
-const FIELDS = ['label', 'before', 'after', 'article', 'docUrl'] as const;
+const FIELDS = ['label', 'before', 'after', 'article', 'labelArticle', 'docUrl'] as const;
+const FIELD_NAMES: ReadonlySet<string> = new Set(FIELDS);
+
+/**
+ * Wordings `resolveCaptions` made. The integration hands one to the adapters as is; the adapters
+ * accept a `captionWording` only from this set, so its internal fields never come from a site.
+ */
+const RESOLVED = new WeakSet<CaptionWording>();
+
+/** Whether `value` is a wording `resolveCaptions` returned. */
+export function isResolvedWording(value: unknown): value is CaptionWording {
+  return typeof value === 'object' && value !== null && RESOLVED.has(value as CaptionWording);
+}
 
 function fail(message: string): never {
   throw new Error(`astro-mermaid-kit: captions${message}`);
@@ -58,12 +73,19 @@ function isHttpUrl(value: string): boolean {
 function resolveType(key: string, name: string, given: unknown): CaptionType {
   const where = `.types.${name}`;
   if (!isObject(given)) fail(`${where} must be an object`);
+  for (const field of Object.keys(given)) {
+    if (!FIELD_NAMES.has(field)) fail(`${where}.${field} is not an option`);
+  }
   const base: CaptionType | undefined = Object.hasOwn(BUILT_IN_TYPES, key)
     ? BUILT_IN_TYPES[key]
     : undefined;
-  const { label, before, after, article, docUrl } = given;
+  const { label, before, after, article, labelArticle, docUrl } = given;
   if (label === undefined) {
-    if (!base) fail(`${where}.label is required for a new type, as a non-empty string`);
+    if (!base) {
+      fail(
+        `${where}.label is required: "${name}" is not a built-in diagram type, so it is a new one`,
+      );
+    }
   } else if (typeof label !== 'string' || label === '') {
     fail(`${where}.label must be a non-empty string`);
   }
@@ -74,25 +96,38 @@ function resolveType(key: string, name: string, given: unknown): CaptionType {
     if (value !== undefined && typeof value !== 'string')
       fail(`${where}.${field} must be a string`);
   }
-  if (article !== undefined && article !== 'A' && article !== 'An') {
-    fail(`${where}.article must be 'A' or 'An'`);
+  for (const [field, value] of [
+    ['article', article],
+    ['labelArticle', labelArticle],
+  ] as const) {
+    if (value !== undefined && value !== 'A' && value !== 'An') {
+      fail(`${where}.${field} must be 'A' or 'An'`);
+    }
   }
   if (docUrl !== undefined && (typeof docUrl !== 'string' || !isHttpUrl(docUrl))) {
     fail(`${where}.docUrl must be an absolute http(s) URL`);
   }
-  const merged: CaptionType = { ...(base ?? { label: '', docUrl: SYNTAX_REFERENCE_URL }) };
-  for (const field of FIELDS) {
-    if (given[field] !== undefined)
-      (merged as unknown as Record<string, unknown>)[field] = given[field];
+  const merged = { ...(base ?? { docUrl: SYNTAX_REFERENCE_URL }) } as Record<string, unknown>;
+  // A built-in article belongs to the built-in words: "A user journey" is chosen for "user ",
+  // "An XY chart" for "XY chart". New words get one chosen for them, unless given.
+  if (before !== undefined) delete merged.article;
+  if (label !== undefined) delete merged.labelArticle;
+  for (const field of FIELDS) if (given[field] !== undefined) merged[field] = given[field];
+  merged.labelArticle ??= articleFor(merged.label as string);
+  return merged as unknown as CaptionType;
+}
+
+/**
+ * A key `diagramMeta` can produce: it splits the first line at whitespace and at `( { : ;`,
+ * and keys by the part before the first `-`.
+ */
+function checkKey(name: string): string {
+  if (name.trim() === '' || /[\s({:;]/.test(name)) {
+    fail(`.types key "${name}" cannot be a diagram keyword: it is empty or has a space or ( { : ;`);
   }
-  // A built-in spoken article ("An XY chart") belongs to the built-in label.
-  if (base && merged.label !== base.label) delete merged.spokenArticle;
-  // Carried over from a resolved table passed in again (the integration hands its resolved
-  // wording to the adapters), where the label is the one it was chosen for.
-  if (given.spokenArticle === 'A' || given.spokenArticle === 'An') {
-    merged.spokenArticle = given.spokenArticle;
-  }
-  return merged;
+  const key = typeKey(name);
+  if (!key) fail(`.types key "${name}" has nothing before its first "-"`);
+  return key;
 }
 
 /**
@@ -106,7 +141,7 @@ export function resolveCaptions(option: unknown): {
   if (option === undefined || typeof option === 'boolean') {
     return {
       captions: option ?? true,
-      captionWording: { mermaidLink: true, types: BUILT_IN_TYPES },
+      captionWording: brand({ mermaidLink: true, types: BUILT_IN_TYPES }),
     };
   }
   if (!isObject(option)) fail(' must be a boolean or an object');
@@ -116,16 +151,26 @@ export function resolveCaptions(option: unknown): {
   }
   if (types !== undefined && !isObject(types)) fail('.types must be an object');
   // Own properties only, set with fromEntries so a `__proto__` key stays an ordinary key.
+  const named = new Map<string, string>();
   const entries = Object.entries(types ?? {}).map(([name, given]) => {
-    const key = typeKey(name);
-    if (!key) fail('.types has an empty key');
+    const key = checkKey(name);
+    const other = named.get(key);
+    if (other !== undefined) {
+      fail(`.types has both "${other}" and "${name}", which name the same type`);
+    }
+    named.set(key, name);
     return [key, resolveType(key, name, given)] as const;
   });
   return {
     captions: true,
-    captionWording: {
+    captionWording: brand({
       mermaidLink: mermaidLink ?? true,
       types: Object.fromEntries([...Object.entries(BUILT_IN_TYPES), ...entries]),
-    },
+    }),
   };
+}
+
+function brand(wording: CaptionWording): CaptionWording {
+  RESOLVED.add(wording);
+  return wording;
 }

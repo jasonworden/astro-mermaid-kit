@@ -2,7 +2,7 @@ import type { AstroConfig, AstroIntegration, AstroIntegrationLogger } from 'astr
 import { remarkMermaid } from './adapters/remark.js';
 import { satteriMermaid } from './adapters/satteri.js';
 import { describeFence } from './adapters/shared.js';
-import type { AdapterInput } from './adapters/shared.js';
+import type { ResolvedAdapterInput } from './adapters/shared.js';
 import { renderFeedImages } from './feed/render.js';
 import { mermaidGrammar } from './grammar.js';
 import { clientConfig, resolveOptions } from './options.js';
@@ -33,7 +33,7 @@ function detectSite(config: AstroConfig): SiteEnv {
  */
 function registerPlugin(
   config: AstroConfig,
-  adapterOptions: AdapterInput,
+  adapterOptions: ResolvedAdapterInput,
   logger: AstroIntegrationLogger,
 ): void {
   const processor = config.markdown.processor as
@@ -62,9 +62,10 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
         initState(config.cacheDir, resolved, { base: config.base });
 
         if (resolved.autoRegister) {
-          const adapterOptions: AdapterInput = {
-            // The resolved wording, which the adapter resolves to itself.
-            captions: resolved.captions ? resolved.captionWording : false,
+          const adapterOptions: ResolvedAdapterInput = {
+            // The wording resolved above, as is: the adapter does not resolve it again.
+            captions: resolved.captions,
+            captionWording: resolved.captionWording,
             lightbox: resolved.lightbox,
             sourceView: resolved.sourceView,
             figureClasses: resolved.figureClasses,

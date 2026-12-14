@@ -3,8 +3,8 @@
 // free of the other's.
 import { readFileSync } from 'node:fs';
 import type { FigureNode, FigureOptions, FigureSlots } from '../figure.js';
-import { resolveCaptions } from '../captions.js';
-import type { CaptionOptions } from '../captions.js';
+import { isResolvedWording, resolveCaptions } from '../captions.js';
+import type { CaptionOptions, CaptionWording } from '../captions.js';
 import type { ResolvedOptions } from '../options.js';
 
 /**
@@ -35,6 +35,15 @@ export type AdapterInput = Omit<Partial<AdapterOptions>, 'captions' | 'captionWo
   captions?: boolean | CaptionOptions;
 };
 
+/**
+ * What the integration passes: `captions` as a boolean and the wording it resolved, as is. A
+ * `captionWording` is accepted only if `resolveCaptions` made it.
+ */
+export type ResolvedAdapterInput = Omit<AdapterInput, 'captions'> & {
+  captions: boolean;
+  captionWording: CaptionWording;
+};
+
 export const DEFAULTS: AdapterOptions = {
   ...resolveCaptions(true),
   lightbox: true,
@@ -44,9 +53,24 @@ export const DEFAULTS: AdapterOptions = {
 };
 
 /** The options with the defaults filled in, and the validator checked. */
-export function adapterOptions(options: AdapterInput, pluginName: string): AdapterOptions {
+export function adapterOptions(
+  options: AdapterInput | ResolvedAdapterInput,
+  pluginName: string,
+): AdapterOptions {
   const { captions, ...rest } = options;
-  const o: AdapterOptions = { ...DEFAULTS, ...rest, ...resolveCaptions(captions) };
+  let wording: Pick<AdapterOptions, 'captions' | 'captionWording'>;
+  if ('captionWording' in options) {
+    if (!isResolvedWording(options.captionWording) || typeof captions !== 'boolean') {
+      throw new Error(
+        `astro-mermaid-kit: ${pluginName} takes caption wording as the captions option; ` +
+          'captionWording is internal',
+      );
+    }
+    wording = { captions, captionWording: options.captionWording };
+  } else {
+    wording = resolveCaptions(captions);
+  }
+  const o: AdapterOptions = { ...DEFAULTS, ...rest, ...wording };
   if (o.validate !== false && o.isValid === undefined) {
     throw new Error(`astro-mermaid-kit: ${pluginName} needs isValid when validate is on`);
   }
