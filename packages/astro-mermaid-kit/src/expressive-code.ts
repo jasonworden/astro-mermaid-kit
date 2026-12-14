@@ -13,24 +13,47 @@ const COMPONENTS = 'astro-expressive-code/components';
 /** Starlight's components entry, which re-exports `Code` from `astro-expressive-code`. */
 const STARLIGHT_COMPONENTS = '@astrojs/starlight/components';
 
-/** Vite's form of a file path: forward slashes, symlinks followed, no query. */
-function moduleId(path: string): string {
-  let real = path;
-  try {
-    real = realpathSync(path);
-  } catch {
-    // Not on disk: compare the path as given.
+/** The stub's path inside the package, which every id that reaches it ends with. */
+const STUB_SUFFIX = '/src/components/expressive-code-stub.ts';
+
+const slashes = (path: string): string => path.replace(/\\/g, '/');
+
+/** A path with symlinks followed, or as given when it is not on disk. Remembered per path. */
+const realPaths = new Map<string, string>();
+function realPath(path: string): string {
+  let real = realPaths.get(path);
+  if (real === undefined) {
+    try {
+      real = realpathSync(path);
+    } catch {
+      real = path;
+    }
+    realPaths.set(path, real);
   }
-  return real.replace(/\\/g, '/');
+  return real;
 }
 
 /**
  * The stub's file. It ships as source beside the component; from `dist/` and from `src/` alike
  * it is at `../src/components/`.
  */
-export const EXPRESSIVE_CODE_STUB = moduleId(
-  fileURLToPath(new URL('../src/components/expressive-code-stub.ts', import.meta.url)),
+export const EXPRESSIVE_CODE_STUB = slashes(
+  realPath(fileURLToPath(new URL(`..${STUB_SUFFIX}`, import.meta.url))),
 );
+
+/**
+ * Whether two paths name one file. Vite may hand the plugin a path that is not the real one:
+ * with `resolve.preserveSymlinks` the id keeps the symlink it was reached through, and on
+ * Windows the drive letter's case and the slashes vary. So both are compared as real paths,
+ * with forward slashes, and without regard to case on Windows.
+ */
+export function sameFile(a: string, b: string, platform: string = process.platform): boolean {
+  const normal = (path: string) => {
+    const real = slashes(realPath(path));
+    return platform === 'win32' ? real.toLowerCase() : real;
+  };
+  return normal(a) === normal(b);
+}
 
 export interface ExpressiveCodeModuleOptions {
   /**
@@ -47,6 +70,11 @@ export interface ExpressiveCodeModuleOptions {
    * component must not meet the other's runtime.
    */
   fromStarlight: boolean;
+  /**
+   * Told, once, when a file named as the stub is loaded that is not this package's stub, so it
+   * is left as written and `<MermaidDiagram>` falls back to Shiki.
+   */
+  warn?: (message: string) => void;
 }
 
 type Resolve = (source: string, importer: string) => Promise<{ id: string } | null>;
@@ -93,10 +121,24 @@ export interface ExpressiveCodeModulePlugin {
 export function expressiveCodeModule(
   options: ExpressiveCodeModuleOptions,
 ): ExpressiveCodeModulePlugin {
+  let warned = false;
   return {
     name: 'astro-mermaid-kit:expressive-code',
     async load(id) {
-      if (id.replace(/[?#].*$/, '') !== EXPRESSIVE_CODE_STUB || !options.enabled()) {
+      const path = slashes(id.replace(/[?#].*$/, ''));
+      // The cheap test first: this hook sees every module the site loads.
+      if (!path.endsWith(STUB_SUFFIX) || !options.enabled()) return undefined;
+      if (!sameFile(path, EXPRESSIVE_CODE_STUB)) {
+        // Not silently: the site would get Shiki's panel with nothing to say why.
+        if (!warned) {
+          warned = true;
+          options.warn?.(
+            `a module at ${path} looks like the kit's Expressive Code stub but is not the ` +
+              `file the integration runs from (${EXPRESSIVE_CODE_STUB}), so it was left as it ` +
+              'is and <MermaidDiagram> highlights its source with Shiki. This happens when ' +
+              'two copies of astro-mermaid-kit are installed.',
+          );
+        }
         return undefined;
       }
       const file = await resolveExpressiveCodeComponents(

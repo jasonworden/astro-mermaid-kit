@@ -348,12 +348,11 @@ is:
 
 - On an Expressive Code site, Starlight included, it is Expressive Code's `<Code>` component. It
   has the site's themes, frame and copy button, and it uses the grammar you registered with
-  Expressive Code. The kit
-  takes the component from the copy of `astro-expressive-code` the site runs: the one Starlight
-  depends on when Starlight added Expressive Code, the site's own otherwise. There is nothing
-  more to install. Where Expressive Code is not enabled after all, as on Starlight with
-  `expressiveCode: false`, the component uses Shiki as below and the build logs a warning; set
-  `sourceView: 'shiki'` so fences use Shiki with the kit's grammar too.
+  Expressive Code. The kit takes the component from the copy of `astro-expressive-code` the site
+  runs: the one Starlight depends on when Starlight added Expressive Code, the site's own
+  otherwise. There is nothing more to install. Where Expressive Code is not enabled after all, as
+  on Starlight with `expressiveCode: false`, the component uses Shiki as below and the build logs
+  a warning; set `sourceView: 'shiki'` so fences use Shiki with the kit's grammar too.
 - On a Shiki site it is Astro's `<Code>` with the kit's grammar and the fixed `github-dark` theme.
   `astro-expressive-code` is not needed and is not loaded. `sourceView: 'shiki'` gives this on
   an Expressive Code site too.

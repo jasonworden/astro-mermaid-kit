@@ -109,6 +109,7 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
                 root: fileURLToPath(config.root),
                 // Starlight adds its own Expressive Code unless the site lists one.
                 fromStarlight: site.starlight && !hasIntegration(config, 'astro-expressive-code'),
+                warn: (message) => logger.warn(message),
               }),
             ],
             optimizeDeps: {

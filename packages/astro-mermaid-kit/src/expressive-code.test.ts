@@ -1,9 +1,12 @@
-import { existsSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { existsSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import {
   EXPRESSIVE_CODE_STUB,
   expressiveCodeModule,
   resolveExpressiveCodeComponents,
+  sameFile,
 } from './expressive-code.js';
 import { Code } from './components/expressive-code-stub.js';
 
@@ -117,5 +120,66 @@ describe('expressiveCodeModule', () => {
     expect(await plugin.load.call(context, EXPRESSIVE_CODE_STUB)).toBeUndefined();
     enabled = true;
     expect(await plugin.load.call(context, EXPRESSIVE_CODE_STUB)).toBeDefined();
+  });
+});
+
+describe('telling the stub from the id Vite gives', () => {
+  // The package's `src/` reached through a symlink, as with `resolve.preserveSymlinks` on a
+  // site whose node_modules links to the package.
+  const temp = mkdtempSync(join(tmpdir(), 'amk-stub-'));
+  const linkedSrc = join(temp, 'src');
+  symlinkSync(dirname(dirname(EXPRESSIVE_CODE_STUB)), linkedSrc, 'dir');
+  const linked = join(linkedSrc, 'components', 'expressive-code-stub.ts');
+  afterAll(() => rmSync(temp, { recursive: true, force: true }));
+
+  const load = (id: string, enabled = true) => {
+    const warn = vi.fn();
+    const plugin = expressiveCodeModule({
+      enabled: () => enabled,
+      root: '/site/',
+      fromStarlight: false,
+      warn,
+    });
+    const context = { resolve: resolver(IN_SITE) };
+    return { warn, plugin, context, code: plugin.load.call(context, id) };
+  };
+  const SERVED = `export { Code } from ${JSON.stringify(EC)};`;
+
+  it('knows the stub through a symlinked path', async () => {
+    expect(linked).not.toBe(EXPRESSIVE_CODE_STUB);
+    expect(sameFile(linked, EXPRESSIVE_CODE_STUB)).toBe(true);
+    const { code, warn } = load(linked);
+    expect(await code).toBe(SERVED);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('knows the stub with backslashes in its id', async () => {
+    const { code } = load(EXPRESSIVE_CODE_STUB.replace(/\//g, '\\'));
+    // On a POSIX file system the backslash form is no file, so only the slashes are tested.
+    expect(await code).toBe(SERVED);
+  });
+
+  it('takes a differing drive-letter case for the same file on Windows only', () => {
+    const upper = 'C:/site/node_modules/astro-mermaid-kit/src/components/expressive-code-stub.ts';
+    const lower =
+      'c:\\site\\node_modules\\astro-mermaid-kit\\src\\components\\expressive-code-stub.ts';
+    expect(sameFile(upper, lower, 'win32')).toBe(true);
+    expect(sameFile(upper, lower, 'linux')).toBe(false);
+  });
+
+  it("warns once, and leaves the file alone, for another copy's stub", async () => {
+    const other = '/elsewhere/astro-mermaid-kit/src/components/expressive-code-stub.ts';
+    const { code, warn, plugin, context } = load(other);
+    expect(await code).toBeUndefined();
+    expect(await plugin.load.call(context, other)).toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]![0]).toContain(other);
+    expect(warn.mock.calls[0]![0]).toContain('Shiki');
+  });
+
+  it("says nothing about another copy's stub when Expressive Code does not run", async () => {
+    const { code, warn } = load('/elsewhere/src/components/expressive-code-stub.ts', false);
+    expect(await code).toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
   });
 });

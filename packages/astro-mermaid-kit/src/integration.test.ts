@@ -254,7 +254,7 @@ describe("where <MermaidDiagram> gets Expressive Code's <Code> from", () => {
       config: { ...config, integrations },
       logger,
     } as never);
-    return { code: await load(), beforeDone, resolve, logger };
+    return { code: await load(), beforeDone, resolve, logger, plugin };
   }
   const COMPONENT = 'export { Code } from "/resolved/astro-expressive-code/components";';
 
@@ -271,6 +271,15 @@ describe("where <MermaidDiagram> gets Expressive Code's <Code> from", () => {
       join(cacheRoot, 'astro.config.mjs'),
     ]);
     expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it("warns through the logger about a stub that is not the integration's own", async () => {
+    const { plugin, resolve, logger } = await moduleFor({
+      integrations: ['astro-expressive-code'],
+    });
+    const other = '/elsewhere/astro-mermaid-kit/src/components/expressive-code-stub.ts';
+    expect(await plugin.load.call({ resolve }, other)).toBeUndefined();
+    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining(other));
   });
 
   it("is Starlight's copy when Starlight added Expressive Code", async () => {
