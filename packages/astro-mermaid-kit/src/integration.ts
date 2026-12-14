@@ -78,6 +78,28 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
           registerPlugin(config, adapterOptions, logger);
         }
 
+        // astro dev: Astro keeps packages that ship .astro files, the kit among them, out of
+        // Vite's dependency optimiser. The runtime <MermaidAssets> loads starts inside the kit,
+        // so nothing would pre-bundle Mermaid, and its CommonJS dependencies (dayjs) would reach
+        // the browser unbundled and fail. Name the runtime and what it loads:
+        // - the client entry, so the injected script's import is optimised at startup, not
+        //   discovered on the first page load (which costs a reload);
+        // - `mermaid` from the site's root, where its peer dependency is installed;
+        // - mermaid-lightbox through the kit, whose dependency it is: under pnpm the site
+        //   cannot resolve it directly.
+        // A build ignores optimizeDeps.
+        updateConfig({
+          vite: {
+            optimizeDeps: {
+              include: [
+                'astro-mermaid-kit/client',
+                'mermaid',
+                'astro-mermaid-kit > mermaid-lightbox',
+              ],
+            },
+          },
+        });
+
         if (site.highlighter === 'shiki') {
           updateConfig({ markdown: { shikiConfig: { langs: [mermaidGrammar] } } });
         }

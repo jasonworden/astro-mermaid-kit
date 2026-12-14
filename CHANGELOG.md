@@ -24,6 +24,9 @@ The first release, 0.1.0.
   `<style>` and the injected script's entry with its config in a JSON `<script>`. A page that
   includes it twice starts the runtime once. On a page rendered on demand it renders nothing and
   warns once.
+- In `astro dev`, the integration has Vite pre-bundle the runtime, Mermaid and mermaid-lightbox,
+  so diagrams draw on the first load, whether the runtime is injected or comes from
+  `<MermaidAssets />`.
 - Opt-in validation with `@mermaid-lint/core`: an invalid fence stays a code block with a warning
   that names the file and the fence's line in it, frontmatter included, or fails the build.
 - `satteriMermaid()` and `remarkMermaid` for manual setup.

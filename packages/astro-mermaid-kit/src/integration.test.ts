@@ -200,6 +200,35 @@ describe('injecting the runtime and the stylesheet', () => {
   });
 });
 
+describe("Vite's dependency optimiser in astro dev", () => {
+  // Astro keeps the kit, a package with .astro files, out of the optimiser. The runtime that
+  // <MermaidAssets> loads starts inside the kit, so without these entries Mermaid's CommonJS
+  // dependencies reach the browser unbundled and the diagrams fail to draw.
+  const includes = async (options: MermaidKitOptions = {}) => {
+    const { updateConfig } = await setup(options);
+    return updateConfig.mock.calls.flatMap(
+      ([update]) =>
+        (update as { vite?: { optimizeDeps?: { include?: string[] } } }).vite?.optimizeDeps
+          ?.include ?? [],
+    );
+  };
+
+  it('pre-bundles the client, Mermaid and the lightbox', async () => {
+    expect(await includes()).toEqual([
+      'astro-mermaid-kit/client',
+      'mermaid',
+      'astro-mermaid-kit > mermaid-lightbox',
+    ]);
+  });
+
+  it.each([{ inject: false }, { autoRegister: false }] as const)(
+    'does so with %j too',
+    async (options) => {
+      expect(await includes(options)).toHaveLength(3);
+    },
+  );
+});
+
 describe('the inject option', () => {
   /** The stages injected into, and what the page-ssr script imports. */
   const injected = async (options: MermaidKitOptions) => {
