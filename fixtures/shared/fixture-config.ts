@@ -4,9 +4,12 @@ import { fixtureIconPacks } from './icon-packs';
 
 /**
  * The integrations, with `mermaidKit()` first or last as `MERMAID_KIT_ORDER` says (`first`
- * when unset). The build-output tests build some fixtures both ways and compare.
+ * when unset), or without it when `MERMAID_KIT_ABSENT=1`. The build-output tests build some
+ * fixtures both ways and compare.
  */
 export function placeKit(kit: AstroIntegration, others: AstroIntegration[]): AstroIntegration[] {
+  // A site that forgot the integration: component-fallback.test.ts checks what its build says.
+  if (process.env.MERMAID_KIT_ABSENT === '1') return others;
   return process.env.MERMAID_KIT_ORDER === 'last' ? [...others, kit] : [kit, ...others];
 }
 
@@ -66,4 +69,12 @@ export function kitOptions(): MermaidKitOptions {
         }
       : {}),
   };
+}
+
+/**
+ * Starlight's `expressiveCode` option: the given settings, or `false` when
+ * `MERMAID_KIT_STARLIGHT_EC=false`, which turns Expressive Code off on a Starlight fixture.
+ */
+export function starlightExpressiveCode<T>(settings: T): T | false {
+  return process.env.MERMAID_KIT_STARLIGHT_EC === 'false' ? false : settings;
 }

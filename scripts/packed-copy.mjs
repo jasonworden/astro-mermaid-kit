@@ -1,6 +1,7 @@
-// Packs the package and installs the tarball into a copy of a fixture outside the workspace, as a site installing from npm gets it: the kit is a real package in
-// node_modules, not a workspace link. Used by packed-install.mjs (the build and file checks)
-// and dev-check.mjs (astro dev in a browser). Run `pnpm build` first.
+// Packs the package and installs the tarball into a copy of a fixture outside the workspace, as
+// a site installing from npm gets it: the kit is a real package in node_modules, not a
+// workspace link. Used by packed-install.mjs (the build and file checks) and dev-check.mjs
+// (astro dev in a browser). Run `pnpm build` first.
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';

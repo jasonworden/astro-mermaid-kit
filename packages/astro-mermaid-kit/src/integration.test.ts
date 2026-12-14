@@ -7,7 +7,7 @@ import type { MdastPluginDefinition, MdastPluginEntry, PluginFactoryContext } fr
 import { VFile } from 'vfile';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { remarkMermaid } from './adapters/remark.js';
-import { EXPRESSIVE_CODE_MODULE } from './expressive-code.js';
+import { EXPRESSIVE_CODE_STUB } from './expressive-code.js';
 import type { ExpressiveCodeModulePlugin } from './expressive-code.js';
 import { mermaidGrammar } from './grammar.js';
 import { mermaidKit } from './integration.js';
@@ -231,33 +231,76 @@ describe('injecting the runtime and the stylesheet', () => {
   });
 });
 
-describe("the module <MermaidDiagram> gets Expressive Code's <Code> from", () => {
-  /** What the kit's Vite plugin serves as the virtual module, without resolving anything. */
-  async function moduleFor(site: FakeSite, options: MermaidKitOptions = {}) {
-    const { updateConfig } = await setup(options, site);
+describe("where <MermaidDiagram> gets Expressive Code's <Code> from", () => {
+  /**
+   * What the kit's Vite plugin serves in place of the stub, without resolving anything, once
+   * `astro:config:done` has run with the integrations in `final` (default: the site's own).
+   */
+  async function moduleFor(site: FakeSite, options: MermaidKitOptions = {}, final?: string[]) {
+    const { config, updateConfig, integration, logger } = await setup(options, site);
     const plugins = updateConfig.mock.calls.flatMap(
       ([update]) =>
         (update as { vite?: { plugins?: ExpressiveCodeModulePlugin[] } }).vite?.plugins ?? [],
     );
     expect(plugins).toHaveLength(1);
     const plugin = plugins[0]!;
-    const resolve = vi.fn(async (source: string) => ({ id: `/resolved/${source}` }));
-    const code = await plugin.load.call({ resolve }, plugin.resolveId(EXPRESSIVE_CODE_MODULE)!);
-    return { code, resolve };
+    const resolve = vi.fn(async (source: string, _importer: string) => ({
+      id: `/resolved/${source}`,
+    }));
+    const load = () => plugin.load.call({ resolve }, EXPRESSIVE_CODE_STUB);
+    const beforeDone = await load();
+    const integrations = final ? final.map((name) => ({ name, hooks: {} })) : config.integrations;
+    integration.hooks['astro:config:done']!({
+      config: { ...config, integrations },
+      logger,
+    } as never);
+    return { code: await load(), beforeDone, resolve, logger };
   }
+  const COMPONENT = 'export { Code } from "/resolved/astro-expressive-code/components";';
 
-  it.each(['astro-expressive-code', '@astrojs/starlight'])(
-    'is the component on a site with %s',
-    async (name) => {
-      const { code, resolve } = await moduleFor({ integrations: [name] });
-      expect(code).toBe('export { Code } from "/resolved/astro-expressive-code/components";');
-      // Resolved from the site's root, not from the kit.
-      expect(resolve).toHaveBeenCalledWith(
-        'astro-expressive-code/components',
-        join(cacheRoot, 'astro.config.mjs'),
-      );
-    },
-  );
+  it("is the site's own package on a site with astro-expressive-code", async () => {
+    const { code, beforeDone, resolve, logger } = await moduleFor({
+      integrations: ['astro-expressive-code'],
+    });
+    expect(code).toBe(COMPONENT);
+    // Not before every integration's setup has run.
+    expect(beforeDone).toBeUndefined();
+    // Resolved from the site's root, not from the kit.
+    expect(resolve.mock.calls[0]).toEqual([
+      'astro-expressive-code/components',
+      join(cacheRoot, 'astro.config.mjs'),
+    ]);
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it("is Starlight's copy when Starlight added Expressive Code", async () => {
+    const { code, resolve } = await moduleFor({ integrations: ['@astrojs/starlight'] }, {}, [
+      '@astrojs/starlight',
+      'astro-expressive-code',
+    ]);
+    expect(code).toBe(COMPONENT);
+    expect(resolve.mock.calls.map(([source]) => source)).toEqual([
+      '@astrojs/starlight/components',
+      'astro-expressive-code/components',
+    ]);
+    expect(resolve.mock.calls[1]![1]).toBe('/resolved/@astrojs/starlight/components');
+  });
+
+  it("is the site's own package when it lists astro-expressive-code beside Starlight", async () => {
+    const { code, resolve } = await moduleFor({
+      integrations: ['astro-expressive-code', '@astrojs/starlight'],
+    });
+    expect(code).toBe(COMPONENT);
+    expect(resolve.mock.calls[0]![0]).toBe('astro-expressive-code/components');
+  });
+
+  it('is the stub, with a warning, when Starlight has Expressive Code turned off', async () => {
+    // Starlight with `expressiveCode: false` adds no astro-expressive-code integration.
+    const { code, resolve, logger } = await moduleFor({ integrations: ['@astrojs/starlight'] });
+    expect(code).toBeUndefined();
+    expect(resolve).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining("sourceView: 'shiki'"));
+  });
 
   it.each([
     ['a Shiki site', {}, {}],
@@ -278,11 +321,12 @@ describe("the module <MermaidDiagram> gets Expressive Code's <Code> from", () =>
       { sourceView: 'shiki' },
     ],
   ] as [string, FakeSite, MermaidKitOptions][])(
-    'names no package on %s',
+    'is the stub, with no warning, on %s',
     async (_name, site, options) => {
-      const { code, resolve } = await moduleFor(site, options);
-      expect(code).toBe('export const Code = undefined;');
+      const { code, resolve, logger } = await moduleFor(site, options);
+      expect(code).toBeUndefined();
       expect(resolve).not.toHaveBeenCalled();
+      expect(logger.warn).not.toHaveBeenCalled();
     },
   );
 });

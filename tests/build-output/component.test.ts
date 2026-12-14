@@ -8,7 +8,7 @@ import { COMPONENT_ROUTES, FIXTURES, figureHtml, page, parse } from './fixtures.
  */
 function withoutPageAssets(container: Element): string {
   const copy = container.cloneNode(true) as Element;
-  for (const asset of copy.querySelectorAll('.expressive-code > :is(link, script, style)')) {
+  for (const asset of copy.querySelectorAll('.expressive-code > :is(link, script)')) {
     asset.remove();
   }
   return figureHtml(copy);
@@ -29,7 +29,8 @@ describe.each(FIXTURES)('<MermaidDiagram> on $name', (fixture) => {
     expect(section).not.toBeNull();
     const figure = section!.querySelector('div.mermaid-figure')!;
     const source = figure.querySelector(highlighted);
-    expect(source?.querySelector('span[style]')).not.toBeNull();
+    expect(source).not.toBeNull();
+    expect(source!.querySelector('span[style]')).not.toBeNull();
     expect(figure.classList.contains('not-content')).toBe(fixture.starlight);
   });
 
