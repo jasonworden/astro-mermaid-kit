@@ -50,6 +50,26 @@ describe('diagramMeta', () => {
     expect(diagramMeta('%% just a comment').label).toBe('diagram');
     expect(diagramMeta('flowchart LR\r\n  A-->B').keyword).toBe('flowchart');
   });
+
+  it.each(['constructor', '__proto__', 'toString', 'hasOwnProperty'])(
+    'gives the unknown meta for a fence starting with %s',
+    (name) => {
+      expect(diagramMeta(`${name}\n  x`)).toEqual(diagramMeta('madeUp\n  x'));
+    },
+  );
+
+  it('skips a leading YAML frontmatter block', () => {
+    expect(diagramMeta('---\ntitle: X\n---\nflowchart LR\n  A-->B').keyword).toBe('flowchart');
+    expect(
+      diagramMeta('\n---\r\ntitle: X\r\nconfig:\r\n  theme: base\r\n---\r\nkanban\r\n  todo')
+        .keyword,
+    ).toBe('kanban');
+  });
+
+  it('gives the unknown meta for an unterminated frontmatter block', () => {
+    expect(() => diagramMeta('---\ntitle: X\nflowchart LR\n  A-->B')).not.toThrow();
+    expect(diagramMeta('---\ntitle: X\nflowchart LR\n  A-->B')).toEqual(diagramMeta('madeUp'));
+  });
 });
 
 describe('accessibleText', () => {
@@ -62,6 +82,12 @@ describe('accessibleText', () => {
       accessibleText('flowchart LR\n  accDescr {\n    Two lines\n    of text\n  }\n  A-->B'),
     ).toBe('Two lines of text');
     expect(accessibleText('flowchart LR\n  A-->B')).toBeUndefined();
+  });
+
+  it('reads accTitle with a frontmatter block present', () => {
+    expect(
+      accessibleText('---\ntitle: X\n---\nflowchart LR\n  accTitle: Login flow\n  A-->B'),
+    ).toBe('Login flow');
   });
 });
 

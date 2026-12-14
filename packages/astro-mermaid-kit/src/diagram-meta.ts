@@ -7,8 +7,9 @@
  *   ("A `kanban` board in Mermaid", "A user `journey` in Mermaid");
  * - `slug`: its Mermaid syntax-reference page (https://mermaid.js.org/syntax/<slug>.html).
  *
- * Shared by the Mermaid Markdown plugin (Markdown content) and the MermaidDiagram
- * component (hand-authored .astro pages) so both produce identical captions.
+ * Shared by the Markdown adapters (through `buildFigure` in figure.ts) and the
+ * `<MermaidDiagram>` component (src/components/MermaidDiagram.astro), so both produce
+ * identical captions.
  */
 interface DiagramType {
   label: string;
@@ -79,17 +80,33 @@ function articleFor(word: string): 'A' | 'An' {
   return /^[aeiou]/i.test(word) ? 'An' : 'A';
 }
 
+/**
+ * The source's lines after a leading YAML frontmatter block (`---` ... `---`), which Mermaid
+ * reads as config. Undefined when the block is never closed.
+ */
+function linesAfterFrontmatter(source: string): string[] | undefined {
+  const lines = source.split('\n');
+  const first = lines.findIndex((line) => line.trim() !== '');
+  if (first === -1 || lines[first]!.trim() !== '---') return lines;
+  const close = lines.findIndex((line, i) => i > first && line.trim() === '---');
+  return close === -1 ? undefined : lines.slice(close + 1);
+}
+
 /** Resolve caption parts and the doc URL from mermaid source's first real line. */
 export function diagramMeta(source: string): DiagramMeta {
-  for (const raw of source.split('\n')) {
+  const lines = linesAfterFrontmatter(source);
+  if (!lines) return UNKNOWN;
+  for (const raw of lines) {
     const line = raw.trim();
     // Skip blank lines and `%%{init}%%` directives / `%%` comments.
     if (!line || line.startsWith('%%')) continue;
     // The keyword as written (`stateDiagram-v2`, `xychart-beta`), and its base
     // name for the lookup (`statediagram`, `xychart`).
     const keyword = line.split(/[\s({:;]/)[0] ?? '';
-    const type = DIAGRAM_TYPES[keyword.split('-')[0]?.toLowerCase() ?? ''];
-    if (!type) return UNKNOWN;
+    const name = keyword.split('-')[0]?.toLowerCase() ?? '';
+    // Own keys only: `constructor` or `__proto__` must not find Object.prototype's members.
+    if (!Object.hasOwn(DIAGRAM_TYPES, name)) return UNKNOWN;
+    const type = DIAGRAM_TYPES[name]!;
     const before = type.before ?? '';
     return {
       label: type.label,
@@ -104,13 +121,12 @@ export function diagramMeta(source: string): DiagramMeta {
 }
 
 /**
- * Attributes of the button that opens a diagram in the lightbox (see
- * src/scripts/mermaid/interactions.ts), named after the diagram's type. The button sits in
- * the diagram's top-right corner and stays hidden until Mermaid has drawn the
- * diagram; its icon comes from CSS. Plain attribute names, so the Mermaid
- * Markdown plugin can pass them to Sätteri as `hProperties` and the
- * MermaidDiagram component can spread them onto a `<button>`. Both escape the
- * values themselves.
+ * Attributes of the button that opens a diagram in the lightbox (see src/client/lightbox.ts),
+ * named after the diagram's type. The button sits in the diagram's top-right corner and stays
+ * hidden until Mermaid has drawn the diagram; its icon comes from CSS. Plain attribute names,
+ * so `buildFigure` can pass them to the Markdown processors as `hProperties` and the
+ * `<MermaidDiagram>` component can spread them onto a `<button>`. Both escape the values
+ * themselves.
  */
 export function enlargeButtonAttributes(label: string): Record<string, string> {
   return {
