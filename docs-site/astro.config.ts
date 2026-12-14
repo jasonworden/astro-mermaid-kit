@@ -1,15 +1,23 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import mermaidKit from 'astro-mermaid-kit';
 import { mermaidGrammar } from 'astro-mermaid-kit/grammar';
 import { getIcons } from '@iconify/utils';
-import logos from '@iconify-json/logos/icons.json' with { type: 'json' };
-import simpleIcons from '@iconify-json/simple-icons/icons.json' with { type: 'json' };
 
 // The Gallery's architecture diagram with icons, from two sets: full-colour logos from `logos`,
 // and Astro's from `simple-icons`, which draws in the text colour so it shows in dark mode too.
 // Only these icons are sent to the browser, not the whole sets (8.7 MB and 4.7 MB of JSON).
 type IconifyJSON = NonNullable<ReturnType<typeof getIcons>>;
+
+// Read from disk rather than imported: Astro bundles its config, and importing the sets would
+// inline all 13 MB of JSON into that bundle, which crashed the build on Node 22.
+const require = createRequire(import.meta.url);
+const iconSet = (pkg: string): IconifyJSON =>
+  JSON.parse(readFileSync(require.resolve(`${pkg}/icons.json`), 'utf8')) as IconifyJSON;
+const logos = iconSet('@iconify-json/logos');
+const simpleIcons = iconSet('@iconify-json/simple-icons');
 
 function pick(set: IconifyJSON, names: string[]): IconifyJSON {
   const icons = getIcons(set, names);

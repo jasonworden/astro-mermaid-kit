@@ -263,10 +263,15 @@ Then pick the icons in `astro.config.ts`. `getIcons()` leaves out a name the set
 check that every one was found:
 
 ```ts
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { getIcons } from '@iconify/utils';
-import logos from '@iconify-json/logos/icons.json' with { type: 'json' };
 import { defineConfig } from 'astro/config';
 import mermaidKit from 'astro-mermaid-kit';
+
+// Read, not imported: Astro bundles its config, and an import would inline the whole set.
+const require = createRequire(import.meta.url);
+const logos = JSON.parse(readFileSync(require.resolve('@iconify-json/logos/icons.json'), 'utf8'));
 
 const names = ['astro-icon', 'cloudflare-icon', 'github-actions'];
 const icons = getIcons(logos, names);
