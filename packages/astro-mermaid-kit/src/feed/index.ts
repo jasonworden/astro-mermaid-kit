@@ -1,0 +1,160 @@
+import type { Element, ElementContent, Root, RootContent } from 'hast';
+import { fromHtml } from 'hast-util-from-html';
+import { matches, select } from 'hast-util-select';
+import { toHtml } from 'hast-util-to-html';
+import { h } from 'hastscript';
+import { accessibleText, captionText, diagramMeta } from '../diagram-meta.js';
+import type { FeedMode, ResolvedOptions } from '../options.js';
+import { readState, recordFeedImage } from '../state.js';
+import { findChromium } from './chromium.js';
+import { diagramImagePath } from './image-path.js';
+
+export { diagramImagePath } from './image-path.js';
+
+export interface FeedOptions {
+  /** The absolute URL of the page the HTML belongs to. Images and links point at it. */
+  url: string;
+  /** Defaults to the integration's `feed.mode`. */
+  mode?: FeedMode;
+  /** Defaults to the integration's `feed.format`. */
+  format?: 'png' | 'svg';
+}
+
+const FIGURE = 'div.mermaid-figure';
+const CAPTION = 'p.mermaid-caption';
+
+const WARNING =
+  '[astro-mermaid-kit] Playwright Chromium was not found, so feeds show diagram source ' +
+  'instead of images. To render images, run: pnpm exec playwright install chromium';
+
+let warned = false;
+
+/** For tests: allow the missing-Chromium warning to be logged again. */
+export function resetFeedWarning(): void {
+  warned = false;
+}
+
+/** What one `feedHtml` or `feedFigure` call needs to swap its figures. */
+interface Context {
+  url: string;
+  mode: FeedMode;
+  format: 'png' | 'svg';
+  options: ResolvedOptions;
+  base: string;
+  /** Image paths already recorded by this call, so a repeated figure is recorded once. */
+  recorded: Set<string>;
+}
+
+/** `/`, `/docs/`: a base that starts and ends with a slash. */
+function normaliseBase(base: string): string {
+  const trimmed = base.replace(/^\/+|\/+$/g, '');
+  return trimmed ? `/${trimmed}/` : '/';
+}
+
+/**
+ * Settles the output mode. Image modes need Playwright's Chromium at build time; without it,
+ * or with `feed: false`, the figure falls back to its source. The check runs only here, so a
+ * site that never asks for an image never sees the warning.
+ */
+async function createContext(options: FeedOptions): Promise<Context> {
+  const state = readState();
+  const feed = state.options.feed;
+  let mode = options.mode ?? (feed ? feed.mode : 'source');
+  if (mode === 'image' || mode === 'image-and-source') {
+    if (!feed) {
+      mode = 'source';
+    } else if (!(await findChromium())) {
+      if (!warned) {
+        warned = true;
+        console.warn(WARNING);
+      }
+      mode = 'source';
+    }
+  }
+  return {
+    url: options.url,
+    mode,
+    format: options.format ?? (feed ? feed.format : 'png'),
+    options: state.options,
+    base: normaliseBase(state.base),
+    recorded: new Set(),
+  };
+}
+
+function sourceBlock(source: string): Element {
+  return h('pre', [h('code', { className: ['language-mermaid'] }, source)]);
+}
+
+/** The figure's replacement, without its caption. */
+function swap(figure: Element, ctx: Context): ElementContent[] {
+  const source = select('pre.mermaid', figure)?.properties.dataDiagram;
+  if (typeof source !== 'string') return [];
+  const alt = accessibleText(source) ?? captionText(diagramMeta(source));
+  if (ctx.mode === 'source') return [sourceBlock(source)];
+  if (ctx.mode === 'link') return [h('p', [h('a', { href: ctx.url }, alt)])];
+
+  const path = diagramImagePath(source, ctx.options, ctx.format);
+  if (!ctx.recorded.has(path)) {
+    ctx.recorded.add(path);
+    recordFeedImage({ page: ctx.url, source, path });
+  }
+  const src = new URL(ctx.base + path, ctx.url).href;
+  const image = h('p', [h('a', { href: ctx.url }, [h('img', { src, alt })])]);
+  if (ctx.mode === 'image') return [image];
+  return [image, h('details', [h('summary', 'Diagram source'), sourceBlock(source)])];
+}
+
+const isWhitespace = (node: RootContent | undefined): boolean =>
+  node?.type === 'text' && node.value.trim() === '';
+
+/**
+ * Replaces each figure among `nodes`, and in their descendants. A figure takes its caption
+ * with it, along with the whitespace between them; in `source` mode the caption comes back
+ * as a plain paragraph with its links.
+ */
+function swapAll<T extends RootContent>(nodes: T[], ctx: Context): T[] {
+  const out: RootContent[] = [];
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i] as RootContent;
+    if (node.type !== 'element') {
+      out.push(node);
+      continue;
+    }
+    if (!matches(FIGURE, node)) {
+      node.children = swapAll(node.children, ctx);
+      out.push(node);
+      continue;
+    }
+    out.push(...swap(node, ctx));
+    let next = i + 1;
+    while (isWhitespace(nodes[next])) next++;
+    const caption = nodes[next];
+    if (caption?.type === 'element' && matches(CAPTION, caption)) {
+      if (ctx.mode === 'source') out.push(h('p', caption.children));
+      i = next;
+    }
+  }
+  return out as T[];
+}
+
+/**
+ * Turns a page's rendered HTML into HTML for a feed: each Mermaid figure and its caption
+ * becomes the chosen output (an image of the diagram linking to the page by default), and
+ * image URLs are made absolute. Everything else comes back as parsing and serialising the
+ * HTML leaves it.
+ */
+export async function feedHtml(html: string, options: FeedOptions): Promise<string> {
+  const tree: Root = fromHtml(html, { fragment: true });
+  if (!select(FIGURE, tree)) return toHtml(tree);
+  const ctx = await createContext(options);
+  tree.children = swapAll(tree.children, ctx);
+  return toHtml(tree);
+}
+
+/**
+ * Swaps one `div.mermaid-figure` element for the chosen output, for sites that walk the tree
+ * themselves. Its caption is a sibling, so it is left to the caller.
+ */
+export async function feedFigure(figure: Element, options: FeedOptions): Promise<ElementContent[]> {
+  return swap(figure, await createContext(options));
+}
