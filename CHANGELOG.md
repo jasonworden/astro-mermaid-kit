@@ -32,8 +32,9 @@ release may change options or markup.
 - The ELK layout is supported as an opt-in, and now tested and documented:
   `mermaidConfig: { layout: 'elk' }` for a site, or `config: { layout: elk }` in one diagram's
   frontmatter. The palette applies as before and feed images use the same layout. ELK is a
-  separate chunk of about 1.5 MB (460 kB gzipped) that only pages drawing with it download; the
-  default stays `dagre`. (#8)
+  separate chunk of about 1.5 MB (460 kB gzipped) that only pages drawing with it download. The
+  default stays `dagre`: Mermaid 12's own default is ELK, and the kit's pin is what keeps that
+  chunk off pages that do not need it. (#8)
 
 ### Integration
 

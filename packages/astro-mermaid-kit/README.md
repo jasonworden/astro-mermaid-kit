@@ -126,13 +126,23 @@ for the old ones: `layout: 'dagre'`, `look: 'classic'`,
 `flowchart: { wrappingWidth: 200, minNodeWidth: 0, subGraphTitleMargin: { top: 4, bottom: 16 } }`,
 `theme: 'base'`, a system sans-serif font stack, and `themeCSS` that sets label weight to 500. It
 also pins `startOnLoad: false` and `suppressErrorRendering: true`. `mermaidConfig` can override any
-of them; `mermaidConfig.themeVariables` is merged over the palette's.
+of them; `mermaidConfig.themeVariables` is merged over the palette's. Mermaid 12's default layout
+is ELK, a much larger download: see [The ELK layout](#the-elk-layout).
 
 ### The ELK layout
 
-The kit pins `layout: 'dagre'`, and ELK is supported as an opt-in. It can untangle a large or dense
-flowchart that dagre draws with crossing edges. It needs no extra package: Mermaid 12 ships ELK
-and loads it on demand.
+ELK is supported as an opt-in, for a site or for one diagram. It can untangle a large or dense
+flowchart that dagre draws with crossing edges.
+
+**Why the kit pins `dagre`.** Mermaid 12 made ELK its own default layout. ELK is a separate chunk
+of about 1.5 MB, 460 kB gzipped, against 47 kB for dagre, so with Mermaid's default every page
+with a flowchart would download it. The pin is what keeps that chunk off pages that do not need
+it. The second reason is the palettes: their colours were tuned on dagre layouts.
+
+**Where this is going.** ELK stays opt-in and the default stays `dagre`. The download is paid per
+page, and only where a diagram is drawn with ELK, so a site can use it for the one diagram that
+needs it and pay nothing elsewhere. Nothing is installed to turn it on: Mermaid 12 ships ELK and
+loads it on demand.
 
 For every diagram on the site:
 
@@ -826,9 +836,12 @@ Its options map like this:
   that imports a package becomes `{ name, icons }`, with the JSON imported in `astro.config.ts`.
   Other `loader` functions have no equivalent: the kit sends packs to the browser as data, and
   refuses a function when the config loads. See [`iconPacks`](#icon-packs).
-- The ELK layout: set `mermaidConfig: { layout: 'elk' }`, or ask for it in one diagram's
-  frontmatter. No `@mermaid-js/layout-elk` package is needed. See
-  [The ELK layout](#the-elk-layout) for what it costs in download size.
+- The ELK layout: `astro-mermaid` turns it on when you install `@mermaid-js/layout-elk`. Here
+  nothing is installed, as Mermaid 12 ships ELK, and it is off by default: the kit pins `dagre`,
+  so no page downloads the ELK chunk (about 1.5 MB) unless you ask. Set
+  `mermaidConfig: { layout: 'elk' }` for the whole site, or ask for it in one diagram's
+  frontmatter and leave the rest on `dagre`. Remove `@mermaid-js/layout-elk` from your
+  dependencies. See [The ELK layout](#the-elk-layout) for the cost and the reasoning.
 - `enableLog`: no equivalent. The kit logs only errors.
 
 ## Diagram types

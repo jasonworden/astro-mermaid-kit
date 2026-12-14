@@ -384,7 +384,8 @@ stylesheet reads both, so a site can restyle them:
 The kit pins these Mermaid settings, because Mermaid 12 changed them and the palettes were tuned for
 the old ones:
 
-- `layout: 'dagre'` and `look: 'classic'`
+- `layout: 'dagre'` and `look: 'classic'`. Mermaid 12's default layout is ELK, a much larger
+  download: see [The ELK layout](#the-elk-layout).
 - `flowchart: { wrappingWidth: 200, minNodeWidth: 0, subGraphTitleMargin: { top: 4, bottom: 16 } }`
 - `theme: 'base'`
 - a system sans-serif font stack
@@ -395,9 +396,18 @@ any of them. `mermaidConfig.themeVariables` is merged over the palette's.
 
 ### The ELK layout
 
-The kit pins `layout: 'dagre'`, and ELK is supported as an opt-in. It can untangle a large or dense
-flowchart that dagre draws with crossing edges. It needs no extra package: Mermaid 12 ships ELK
-and loads it on demand.
+ELK is supported as an opt-in, for a site or for one diagram. It can untangle a large or dense
+flowchart that dagre draws with crossing edges.
+
+**Why the kit pins `dagre`.** Mermaid 12 made ELK its own default layout. ELK is a separate chunk
+of about 1.5 MB, 460 kB gzipped, against 47 kB for dagre, so with Mermaid's default every page
+with a flowchart would download it. The pin is what keeps that chunk off pages that do not need
+it. The second reason is the palettes: their colours were tuned on dagre layouts.
+
+**Where this is going.** ELK stays opt-in and the default stays `dagre`. The download is paid per
+page, and only where a diagram is drawn with ELK, so a site can use it for the one diagram that
+needs it and pay nothing elsewhere. Nothing is installed to turn it on: Mermaid 12 ships ELK and
+loads it on demand.
 
 For every diagram on the site:
 
