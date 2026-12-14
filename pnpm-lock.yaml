@@ -38,6 +38,9 @@ importers:
       '@mermaid-lint/core':
         specifier: '>=0.76.0'
         version: 0.76.0
+      shiki:
+        specifier: ^4.6.1
+        version: 4.6.1
     devDependencies:
       '@types/mdast':
         specifier: ^4.0.4

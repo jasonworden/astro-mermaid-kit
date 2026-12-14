@@ -83,5 +83,8 @@
     "unified": "^11.0.5",
     "vfile": "^6.0.3",
     "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "shiki": "^4.6.1"
   }
 }
