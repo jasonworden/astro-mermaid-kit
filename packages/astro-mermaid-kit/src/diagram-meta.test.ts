@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { accessibleText, captionText, diagramMeta } from './diagram-meta';
+
+describe('diagramMeta', () => {
+  it('resolves a mindmap', () => {
+    expect(diagramMeta('mindmap\n  root')).toEqual({
+      label: 'mindmap',
+      docUrl: 'https://mermaid.js.org/syntax/mindmap.html',
+      article: 'A',
+      before: '',
+      keyword: 'mindmap',
+      after: '',
+    });
+  });
+
+  it('resolves a sequence diagram', () => {
+    expect(diagramMeta('sequenceDiagram\n  A->>B: hi')).toEqual({
+      label: 'sequence diagram',
+      docUrl: 'https://mermaid.js.org/syntax/sequenceDiagram.html',
+      article: 'A',
+      before: '',
+      keyword: 'sequenceDiagram',
+      after: '',
+    });
+  });
+
+  it('keeps the exact keyword and adds descriptive words around it', () => {
+    expect(diagramMeta('kanban\n  todo')).toMatchObject({
+      label: 'kanban board',
+      keyword: 'kanban',
+      after: ' board',
+    });
+    expect(diagramMeta('journey\n  title J')).toMatchObject({
+      before: 'user ',
+      keyword: 'journey',
+    });
+  });
+
+  it('uses "An" before a vowel sound', () => {
+    expect(diagramMeta('erDiagram\n  A ||--o{ B : x').article).toBe('An');
+    expect(diagramMeta('journey\n  title J').article).toBe('A');
+  });
+
+  it('has no keyword for an unknown type', () => {
+    expect(diagramMeta('madeUp\n  x')).toMatchObject({ label: 'diagram', keyword: '' });
+  });
+
+  it('handles empty and comment-only source, and CRLF', () => {
+    expect(diagramMeta('').label).toBe('diagram');
+    expect(diagramMeta('%% just a comment').label).toBe('diagram');
+    expect(diagramMeta('flowchart LR\r\n  A-->B').keyword).toBe('flowchart');
+  });
+});
+
+describe('accessibleText', () => {
+  it('reads accTitle and accDescr', () => {
+    expect(
+      accessibleText('flowchart LR\n  accTitle: Login flow\n  accDescr: User signs in\n  A-->B'),
+    ).toBe('Login flow. User signs in');
+    expect(accessibleText('flowchart LR\n  accTitle: Login flow\n  A-->B')).toBe('Login flow');
+    expect(
+      accessibleText('flowchart LR\n  accDescr {\n    Two lines\n    of text\n  }\n  A-->B'),
+    ).toBe('Two lines of text');
+    expect(accessibleText('flowchart LR\n  A-->B')).toBeUndefined();
+  });
+});
+
+describe('captionText', () => {
+  it('gives caption text', () => {
+    expect(captionText(diagramMeta('kanban\n  todo'))).toBe('A kanban board');
+    expect(captionText(diagramMeta('journey\n  title x'))).toBe('A user journey');
+    expect(captionText(diagramMeta('flowchart LR'))).toBe('A flowchart');
+    expect(captionText(diagramMeta('madeUp'))).toBe('A diagram');
+  });
+});
