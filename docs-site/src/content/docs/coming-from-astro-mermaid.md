@@ -30,7 +30,9 @@ export default defineConfig({
   that imports a package becomes `{ name, icons }`, with the JSON imported in `astro.config.ts`.
   Other `loader` functions have no equivalent: the kit sends packs to the browser as data, and
   refuses a function when the config loads. See [`iconPacks`](../options/#iconpacks).
-- The ELK layout: not supported yet.
+- The ELK layout: set `mermaidConfig: { layout: 'elk' }`, or ask for it in one diagram's
+  frontmatter. No `@mermaid-js/layout-elk` package is needed. See
+  [The ELK layout](../options/#the-elk-layout) for what it costs in download size.
 - `enableLog`: no equivalent. The kit logs only errors.
 
 See [Options](../options/) for every setting and [Palettes](../palettes/) for colours.

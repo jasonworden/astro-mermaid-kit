@@ -27,6 +27,14 @@ release may change options or markup.
   props. The keys share the fence line with `caption`, on both processors. A value the kit cannot
   read fails the build. (#6)
 
+### ELK layout
+
+- The ELK layout is supported as an opt-in, and now tested and documented:
+  `mermaidConfig: { layout: 'elk' }` for a site, or `config: { layout: elk }` in one diagram's
+  frontmatter. The palette applies as before and feed images use the same layout. ELK is a
+  separate chunk of about 1.5 MB (460 kB gzipped) that only pages drawing with it download; the
+  default stays `dagre`. (#8)
+
 ### Integration
 
 - `langs`: the fence languages that become figures, `['mermaid']` by default. `['mermaid', 'mmd']`

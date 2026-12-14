@@ -24,6 +24,8 @@ export default defineConfig({
         env.MERMAID_KIT_BROKEN_ICON_PACK === '1'
           ? [fixtureIconPacks()[0]!, { name: 'kitremote', url: '/icons/missing.json' }]
           : fixtureIconPacks(env.MERMAID_KIT_BASE),
+      // The ELK tests build with the layout set for the whole site.
+      ...(env.MERMAID_KIT_LAYOUT ? { mermaidConfig: { layout: env.MERMAID_KIT_LAYOUT } } : {}),
       feed: {
         ...(env.MERMAID_KIT_FEED_MODE ? { mode: env.MERMAID_KIT_FEED_MODE as FeedMode } : {}),
         ...(env.MERMAID_KIT_FEED_FORMAT

@@ -128,6 +128,42 @@ for the old ones: `layout: 'dagre'`, `look: 'classic'`,
 also pins `startOnLoad: false` and `suppressErrorRendering: true`. `mermaidConfig` can override any
 of them; `mermaidConfig.themeVariables` is merged over the palette's.
 
+### The ELK layout
+
+The kit pins `layout: 'dagre'`, and ELK is supported as an opt-in. It can untangle a large or dense
+flowchart that dagre draws with crossing edges. It needs no extra package: Mermaid 12 ships ELK
+and loads it on demand.
+
+For every diagram on the site:
+
+```ts
+mermaidKit({ mermaidConfig: { layout: 'elk' } });
+```
+
+For one diagram, in its own frontmatter, on a site that keeps `dagre`:
+
+````md
+```mermaid
+---
+config:
+  layout: elk
+---
+flowchart LR
+  Request --> Router --> Origin
+```
+````
+
+- **What it costs.** ELK is a separate chunk of about 1.5 MB, 460 kB gzipped (Mermaid 12.4). A
+  page downloads it only when one of its diagrams is drawn with ELK. With the site-wide setting
+  that is every page with a flowchart or another diagram type Mermaid lays out with it; a page
+  with only a sequence diagram, say, does not. Pages without it keep loading the 47 kB dagre
+  chunk.
+- **What stays the same.** The palette, the fonts and the kit's other pinned settings apply to an
+  ELK diagram as to any other, in both colour modes, and [feed images](#feeds) are drawn with
+  the layout the page uses.
+- **What changes.** Node positions and edge routes. The palettes' colours were tuned on dagre
+  layouts, so check a few of your diagrams in both modes.
+
 A diagram that fails to draw in the browser keeps its source visible, and the console logs an error
 starting with `[astro-mermaid-kit]`. The other diagrams on the page still draw.
 
@@ -790,7 +826,9 @@ Its options map like this:
   that imports a package becomes `{ name, icons }`, with the JSON imported in `astro.config.ts`.
   Other `loader` functions have no equivalent: the kit sends packs to the browser as data, and
   refuses a function when the config loads. See [`iconPacks`](#icon-packs).
-- The ELK layout: not supported yet.
+- The ELK layout: set `mermaidConfig: { layout: 'elk' }`, or ask for it in one diagram's
+  frontmatter. No `@mermaid-js/layout-elk` package is needed. See
+  [The ELK layout](#the-elk-layout) for what it costs in download size.
 - `enableLog`: no equivalent. The kit logs only errors.
 
 ## Diagram types
