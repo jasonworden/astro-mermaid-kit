@@ -53,6 +53,10 @@ pnpm build:fixtures && pnpm test:build-output && pnpm test:e2e
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/). Add changes to the
 "Unreleased" section of `CHANGELOG.md`.
 
+Releases are off until the repository variable `NPM_RELEASE_ENABLED` is set to `true` (Settings,
+Secrets and variables, Actions, Variables). Create the npm trusted publisher for this repository
+and `release.yml` on npmjs.com first; without it the publish fails.
+
 To release, bump `version` in `packages/astro-mermaid-kit/package.json` on `main`. When the `ci`
 workflow passes on that push, the release workflow publishes the version if it is not on npm yet,
 by npm trusted publishing, then tags the tested commit `v<version>`.
