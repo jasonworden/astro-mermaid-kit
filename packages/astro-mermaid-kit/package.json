@@ -1,6 +1,6 @@
 {
   "name": "astro-mermaid-kit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Mermaid diagrams for Astro sites: figures, captions, lightbox, palettes and feed images.",
   "keywords": [
     "astro-component",

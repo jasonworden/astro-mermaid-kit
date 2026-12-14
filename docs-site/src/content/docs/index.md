@@ -25,5 +25,5 @@ Each figure has a caption naming the diagram type, an Enlarge button that opens 
 dialog, and a button that shows the highlighted source. For RSS feeds, a helper swaps each figure
 for a PNG or SVG drawn at build time.
 
-The package is at 0.2.0 and stays on 0.x while its options and markup settle, so options may change
+The package is at 0.3.0 and stays on 0.x while its options and markup settle, so options may change
 in a minor release.

@@ -7,7 +7,7 @@ an Enlarge button that opens the diagram in a dialog; and a button that shows th
 source. A `<MermaidDiagram>` component does the same in `.astro` files. For RSS feeds, a helper
 swaps each figure for a PNG or SVG of the diagram, drawn at build time.
 
-> **Status:** 0.2.0. The package stays on 0.x while its options and markup settle,
+> **Status:** 0.3.0. The package stays on 0.x while its options and markup settle,
 > so options may change in a minor release.
 
 ## Install
