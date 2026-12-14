@@ -28,11 +28,25 @@ const CHECKS = [
   { page: 'component/index.html', needs: ['class="mermaid-figure"', 'astro-code'] },
 ];
 
-/** Settings pnpm sets for the script that runs this one; they would point at the workspace. */
+/** Credentials the freshly resolved dependencies installed here must never see. */
+const SECRETS = new Set(['GITHUB_TOKEN', 'GH_TOKEN', 'NODE_AUTH_TOKEN', 'NPM_TOKEN']);
+
+/**
+ * The environment for the install and build. Drops the settings pnpm sets for the script that
+ * runs this one (they would point at the workspace), and, as defence in depth, every
+ * `ACTIONS_*` variable (such as the OIDC token request URL and token) and token variable.
+ */
 function cleanEnv() {
   const env = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' };
   for (const key of Object.keys(env)) {
-    if (key.startsWith('npm_') || key.startsWith('PNPM_SCRIPT')) delete env[key];
+    if (
+      key.startsWith('npm_') ||
+      key.startsWith('PNPM_SCRIPT') ||
+      key.startsWith('ACTIONS_') ||
+      SECRETS.has(key)
+    ) {
+      delete env[key];
+    }
   }
   return env;
 }
