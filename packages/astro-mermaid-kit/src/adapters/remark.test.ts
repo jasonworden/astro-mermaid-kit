@@ -280,6 +280,34 @@ describe('remarkMermaid', () => {
         expect(onInvalid).toHaveBeenCalledWith({ file, line });
       });
 
+      it.each([
+        ['the file and the body both CRLF', true, true],
+        ['a CRLF file and an LF body', true, false],
+      ])('finds the line with %s', async (_name, fileCrlf, bodyCrlf) => {
+        const crlf = (text: string) => text.replace(/\n/g, '\r\n');
+        writeFileSync(file, fileCrlf ? crlf(frontmatter + markdown) : frontmatter + markdown);
+        const compiled = bodyCrlf ? crlf(markdown) : markdown;
+        const onInvalid = vi.fn();
+        await html(
+          compiled,
+          { validate: { onInvalid: 'code-block' }, isValid: async () => false, onInvalid },
+          file,
+        );
+        expect(onInvalid).toHaveBeenCalledWith({ file, line: 7 });
+      });
+
+      it('keeps the processor line when the body is not in the file', async () => {
+        writeFileSync(file, '---\ntitle: Other\n---\n\nSomething else entirely.\n');
+        const compiled = markdown;
+        const onInvalid = vi.fn();
+        await html(
+          compiled,
+          { validate: { onInvalid: 'code-block' }, isValid: async () => false, onInvalid },
+          file,
+        );
+        expect(onInvalid).toHaveBeenCalledWith({ file, line: 3 });
+      });
+
       it('keeps the processor line when the file cannot be read', async () => {
         const onInvalid = vi.fn();
         const missing = join(dir, 'missing.md');

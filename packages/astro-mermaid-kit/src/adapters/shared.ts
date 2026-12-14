@@ -105,7 +105,7 @@ export const isDiagramFence = (node: {
  * The line in the file on disk for a line the processor reported. Astro hands a content
  * collection's Markdown to the processor without its frontmatter, so the processor counts lines
  * from the start of the body. The compiled text is found in the file, and the lines before it
- * are added. When the file cannot be read, or the text is not in it as it is, the processor's
+ * are added. Line breaks are compared as LF, so a CRLF file works either way. When the file cannot be read, or the text is not in it as it is, the processor's
  * line is kept. Only called for invalid fences, so the file is read rarely.
  */
 export function lineInFile(file: string, compiled: string, line: number): number {
@@ -115,6 +115,10 @@ export function lineInFile(file: string, compiled: string, line: number): number
   } catch {
     return line;
   }
+  // Either may have CRLF line breaks; compare them as LF.
+  const lf = (value: string) => value.replace(/\r\n?/g, '\n');
+  text = lf(text);
+  compiled = lf(compiled);
   const start = compiled ? text.indexOf(compiled) : -1;
   if (start <= 0) return line;
   return line + (text.slice(0, start).match(/\n/g)?.length ?? 0);
