@@ -146,6 +146,25 @@ describe(`feed images on satteri-ec${NEEDS_CHROMIUM}`, () => {
     }
   });
 
+  it.skipIf(!chromium)(
+    'the README redirects example writes _redirects to images that exist',
+    () => {
+      // fixtures/satteri-ec/src/pages/[file].ts, from src/published-diagrams.json.
+      for (const [dist, base] of [
+        [join(fixture.dir, 'dist'), '/'],
+        [outDir('base'), '/docs/'],
+      ] as const) {
+        const lines = readFileSync(join(dist, '_redirects'), 'utf8').trim().split('\n');
+        expect(lines).toHaveLength(1);
+        const [from, to, status] = lines[0]!.split(' ');
+        expect(from).toBe('/blog/first-post/diagrams/0123456789abcdef.png');
+        expect(status).toBe('301');
+        expect(to).toMatch(new RegExp(`^${base}_mermaid/[0-9a-f]{16}\\.png$`));
+        expect(existsSync(join(dist, to!.slice(base.length)))).toBe(true);
+      }
+    },
+  );
+
   it.skipIf(!chromium)('writes SVG files when the format is svg', () => {
     const dist = outDir('svg');
     const files = imageFiles(dist);

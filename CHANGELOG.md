@@ -56,7 +56,8 @@ The first release, 0.1.0.
 - Alt text and `link`-mode text are the diagram's `accTitle` and `accDescr`, or its type in words
   with the right article ("A sequence diagram", "An XY chart").
 - `feedImagePath(source, { format? })` gives the path a diagram's feed image is served at, under the
-  site's base. It throws with `feed: false`.
+  site's base. It throws with `feed: false`. The README shows a `[file].ts` route that uses it to write `_redirects`
+  from older image URLs.
 
 ### Default look
 

@@ -92,21 +92,27 @@ site's base and without the origin: `/_mermaid/<hash>.png`, or `/docs/_mermaid/<
   because no image is drawn.
 
 The hash changes with the palette and the Mermaid config, so image URLs a feed reader has cached go
-stale when either changes. To keep older URLs working, redirect them. This prerendered route writes
-a `_redirects` file (Cloudflare and Netlify read it) from a list the site keeps of its published
-diagrams and their older URLs:
+stale when either changes. To keep older URLs working, redirect them. This route writes a
+`_redirects` file (Cloudflare and Netlify read it) from a list the site keeps of its published
+diagrams and their older URLs. Astro skips page files whose names start with `_`, so the route is
+`[file].ts` and its parameter names the output:
 
 ```ts
-// src/pages/_redirects.ts
+// src/pages/[file].ts
 import { feedImagePath } from 'astro-mermaid-kit/feed';
-// [{ "from": "/blog/first-post/diagrams/3f2a9c0b1d4e5f60.png", "source": "flowchart LR\n  A --> B" }]
+// [{ "from": "/blog/first-post/diagrams/0123456789abcdef.png", "source": "flowchart LR\n  A --> B" }]
 import published from '../published-diagrams.json';
 
-export function GET() {
-  const lines = published.map(({ from, source }) => `${from} ${feedImagePath(source)} 301`);
-  return new Response(`${lines.join('\n')}\n`);
-}
+export const getStaticPaths = () => [{ params: { file: '_redirects' } }];
+
+export const GET = () =>
+  new Response(
+    published.map(({ from, source }) => `${from} ${feedImagePath(source)} 301\n`).join(''),
+  );
 ```
+
+The kit's tests build this exact route. If your site already has a `public/_redirects`, move its
+lines into the route, as both would write the same file.
 
 ## Playwright
 

@@ -1,0 +1,6 @@
+[
+  {
+    "from": "/blog/first-post/diagrams/0123456789abcdef.png",
+    "source": "flowchart LR\n  A[Write] --> B[Review] --> C[Ship]"
+  }
+]

@@ -67,10 +67,30 @@ any of them off, for two reasons:
   mermaidKit({ inject: { styles: false } });
   ```
 
+  Mind which layer. On a site with Tailwind Typography, the `prose` rules for `pre` sit in the
+  `utilities` layer, after `components`. Imported into `components`, the kit's `pre.mermaid` rules
+  lose to `.prose pre`, and every diagram gets a dark code-block box. Either keep the figures out
+  of `prose`:
+
+  ```ts
+  mermaidKit({ inject: { styles: false }, figureClass: 'not-prose' });
+  ```
+
   ```css
-  /* your global stylesheet */
+  @import 'tailwindcss';
   @import 'astro-mermaid-kit/styles.css' layer(components);
   ```
+
+  or import the stylesheet in a layer that comes after the typography rules, where the kit's
+  `pre.mermaid` (one class and one element) beats `.prose :where(pre)` (one class):
+
+  ```css
+  @import 'tailwindcss';
+  @import 'astro-mermaid-kit/styles.css' layer(utilities);
+  ```
+
+  The caption keyword's box has no specificity, so the prose's inline code style, where it
+  applies, wins over it in either layer.
 
 - **Keep diagram assets off pages without diagrams**, such as a home page with its own CSS budget.
   Turn everything off, import the stylesheet in the layouts of pages with diagrams (or in a

@@ -253,10 +253,30 @@ any of them off, for two reasons:
   mermaidKit({ inject: { styles: false } });
   ```
 
+  Mind which layer. On a site with Tailwind Typography, the `prose` rules for `pre` sit in the
+  `utilities` layer, after `components`. Imported into `components`, the kit's `pre.mermaid` rules
+  lose to `.prose pre`, and every diagram gets a dark code-block box. Either keep the figures out
+  of `prose`:
+
+  ```ts
+  mermaidKit({ inject: { styles: false }, figureClass: 'not-prose' });
+  ```
+
   ```css
-  /* your global stylesheet */
+  @import 'tailwindcss';
   @import 'astro-mermaid-kit/styles.css' layer(components);
   ```
+
+  or import the stylesheet in a layer that comes after the typography rules, where the kit's
+  `pre.mermaid` (one class and one element) beats `.prose :where(pre)` (one class):
+
+  ```css
+  @import 'tailwindcss';
+  @import 'astro-mermaid-kit/styles.css' layer(utilities);
+  ```
+
+  The caption keyword's box has no specificity, so the prose's inline code style, where it
+  applies, wins over it in either layer.
 
 - **Keep diagram assets off pages without diagrams**, such as a home page with its own CSS budget.
   Turn everything off, import the stylesheet in the layouts of pages with diagrams (or in a
@@ -385,21 +405,27 @@ site's base and without the origin: `/_mermaid/<hash>.png`, or `/docs/_mermaid/<
   because no image is drawn.
 
 The hash changes with the palette and the Mermaid config, so image URLs a feed reader has cached go
-stale when either changes. To keep older URLs working, redirect them. This prerendered route writes
-a `_redirects` file (Cloudflare and Netlify read it) from a list the site keeps of its published
-diagrams and their older URLs:
+stale when either changes. To keep older URLs working, redirect them. This route writes a
+`_redirects` file (Cloudflare and Netlify read it) from a list the site keeps of its published
+diagrams and their older URLs. Astro skips page files whose names start with `_`, so the route is
+`[file].ts` and its parameter names the output:
 
 ```ts
-// src/pages/_redirects.ts
+// src/pages/[file].ts
 import { feedImagePath } from 'astro-mermaid-kit/feed';
-// [{ "from": "/blog/first-post/diagrams/3f2a9c0b1d4e5f60.png", "source": "flowchart LR\n  A --> B" }]
+// [{ "from": "/blog/first-post/diagrams/0123456789abcdef.png", "source": "flowchart LR\n  A --> B" }]
 import published from '../published-diagrams.json';
 
-export function GET() {
-  const lines = published.map(({ from, source }) => `${from} ${feedImagePath(source)} 301`);
-  return new Response(`${lines.join('\n')}\n`);
-}
+export const getStaticPaths = () => [{ params: { file: '_redirects' } }];
+
+export const GET = () =>
+  new Response(
+    published.map(({ from, source }) => `${from} ${feedImagePath(source)} 301\n`).join(''),
+  );
 ```
+
+The kit's tests build this exact route. If your site already has a `public/_redirects`, move its
+lines into the route, as both would write the same file.
 
 ## Validation
 
