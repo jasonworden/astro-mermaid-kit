@@ -12,8 +12,9 @@ The first release, 0.1.0.
 - `mermaidKit()`, an Astro 7 integration that turns each `mermaid` fence in Markdown and MDX into a
   figure with a caption, an Enlarge button and a source view. It works on the Sätteri and unified
   processors, before Shiki or Expressive Code, whatever the order of `integrations`.
-- Two palettes, `neutral` (default) and `rose-teal`, with per-role overrides for light and dark,
-  checked at config time, and written as `--mermaid-*` CSS custom properties.
+- Two palettes, `neutral` (default) and `rose-teal`, both passing every contrast check of
+  `checkPalette()` in both modes, with per-role overrides for light and dark, checked at config
+  time, and written as `--mermaid-*` CSS custom properties.
 - `darkSelector`: diagrams are drawn again when the page switches between light and dark.
 - `lightbox: false` turns off the Enlarge button and the dialog, and with them the source view,
   which only the lightbox's `</>` button shows.

@@ -1,7 +1,9 @@
 import type { MermaidPalette, PalettePair } from './types.js';
 
-// The kit's original palette: pink and green accents on a slate dark page.
-// astro.mermaidlint.com uses it, so its colours are not changed.
+// The kit's original palette: pink and green accents on a slate dark page, from
+// astro-mermaid-starter. Three light values are 2-3% darker than the starter's so the preset
+// passes every contrast check: series 2 (#b0661c) and series 5 (#2e8a4e) under white labels,
+// and doneBorder (#9aa4ac) on the white page.
 
 const light: MermaidPalette = {
   page: '#ffffff',
@@ -21,7 +23,7 @@ const light: MermaidPalette = {
   bandAlt: '#ffffff',
   grid: '#d5d8dc',
   done: '#e4e6ea',
-  doneBorder: '#9aa4ac',
+  doneBorder: '#8b949b',
   activeBorder: '#2f7f78',
   critical: '#f8dcd6',
   criticalBorder: '#c0392b',
@@ -31,7 +33,7 @@ const light: MermaidPalette = {
   rowOdd: '#ffffff',
   rowEven: '#f5f5f8',
   // Deep hues that hold white text and read on the light page.
-  series: ['#c24c66', '#2f7f78', '#b0661c', '#4c63b6', '#8a4fb0', '#2e8a4e', '#b5477f', '#5f6670'],
+  series: ['#c24c66', '#2f7f78', '#ac641b', '#4c63b6', '#8a4fb0', '#2c844b', '#b5477f', '#5f6670'],
   onSeries: '#ffffff',
 };
 

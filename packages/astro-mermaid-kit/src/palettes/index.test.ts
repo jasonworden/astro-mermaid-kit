@@ -16,11 +16,8 @@ describe.each(Object.entries(PRESETS))('%s', (_name, pair) => {
     expect(new Set(pair[mode].series).size).toBe(8);
   });
 
-  it.each(['light', 'dark'] as const)('%s passes the starter checks', (mode) => {
-    const failures = checkPalette(pair[mode]).filter(
-      (f) => f.check.startsWith('text on') || f.check === 'clusterTitle on cluster',
-    );
-    expect(failures).toEqual([]);
+  it.each(['light', 'dark'] as const)('%s passes every contrast check', (mode) => {
+    expect(checkPalette(pair[mode])).toEqual([]);
   });
 });
 
@@ -29,11 +26,6 @@ it('keeps rose-teal dark surfaces dark, under the light text', () => {
   for (const colour of [node, done, critical, note, rowOdd, rowEven, band, bandAlt]) {
     expect(colour).toMatch(/^#[1-4][0-9a-f]{5}$/);
   }
-});
-
-it('neutral passes every check', () => {
-  expect(checkPalette(neutral.light)).toEqual([]);
-  expect(checkPalette(neutral.dark)).toEqual([]);
 });
 
 it('reports failing checks with their ratios', () => {
@@ -66,17 +58,6 @@ it('rejects bad palettes', () => {
 
 it('prefixes errors with the package name', () => {
   expect(() => resolvePalette({ dark: { line: 'red' } })).toThrow(/^astro-mermaid-kit: palette/);
-});
-
-// rose-teal's colours are fixed (astro.mermaidlint.com uses them), so the
-// checks added after it was written record what it fails instead of changing it.
-it('rose-teal known exceptions', () => {
-  expect(checkPalette(roseTeal.light).map((f) => f.check)).toEqual([
-    'onSeries on series 2',
-    'onSeries on series 5',
-    'doneBorder on page',
-  ]);
-  expect(checkPalette(roseTeal.dark)).toEqual([]);
 });
 
 it('exports themeVariables, the theme variables the kit gives Mermaid', () => {

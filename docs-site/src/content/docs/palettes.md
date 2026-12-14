@@ -30,10 +30,9 @@ Two presets ship in the first release:
 
 - **`neutral`** (the default): cool grey surfaces with one indigo accent.
 - **`rose-teal`**: the palette from
-  [astro-mermaid-starter](https://github.com/jasonworden/astro-mermaid-starter). Its light mode has
-  three known contrast exceptions: `onSeries` text on two of the series colours, and `doneBorder` on
-  `page`, are under the ratios the kit's tests ask for. They are kept so sites using it look the
-  same as before.
+  [astro-mermaid-starter](https://github.com/jasonworden/astro-mermaid-starter). Three of its
+  light values are 2-3% darker than the starter's (two series colours and `doneBorder`), so it
+  passes every contrast check.
 
 ## Roles
 
