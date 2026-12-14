@@ -25,7 +25,7 @@ Run these from the repository root.
 | `pnpm test:build-output` | Checks each fixture's `dist/`. Some tests build fixtures again with other settings.                                                                                                                                                                       |
 | `pnpm test:e2e`          | Browser tests (Playwright) on `astro preview` of each fixture: every spec in Chromium, the smoke spec in Firefox and WebKit on two fixtures. Then `pnpm test:dev`.                                                                                        |
 | `pnpm test:dev`          | Packs the package, installs it into two copies of satteri-shiki outside the workspace, and checks in Chromium that a diagram draws in `astro dev`, with the injected runtime and with `<MermaidAssets />`. A workspace link would hide dev-only failures. |
-| `pnpm test:packed`       | Packs the package, installs the tarball into a copy of a fixture outside the workspace, and builds it.                                                                                                                                                    |
+| `pnpm test:packed`       | Packs the package, installs the tarball into copies of satteri-shiki, satteri-ec and starlight-satteri outside the workspace, each with its own install, and builds them.                                                                                 |
 | `pnpm format:check`      | Prettier. `pnpm format` rewrites the files.                                                                                                                                                                                                               |
 
 A full local check, in the order CI runs it:
@@ -45,6 +45,7 @@ pnpm build:fixtures && pnpm test:build-output && pnpm test:e2e
   - `satteri-ec`: Sätteri with Expressive Code, and an RSS feed for the feed tests.
   - `unified-shiki`: the unified processor with Shiki.
   - `starlight-satteri` and `starlight-unified`: Starlight on each processor, with validation on.
+    Their `/starlight-component/` page is `<MermaidDiagram>` in a Starlight page.
   - `shared/`: the Markdown pages, layout and `<MermaidDiagram>` page every fixture builds.
 - `tests/build-output/`: Vitest suites that read the fixtures' `dist/`. `fixtures.ts` lists the
   fixtures.

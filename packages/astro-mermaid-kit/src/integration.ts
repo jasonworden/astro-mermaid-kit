@@ -1,8 +1,10 @@
+import { fileURLToPath } from 'node:url';
 import type { AstroConfig, AstroIntegration, AstroIntegrationLogger } from 'astro';
 import { remarkMermaid } from './adapters/remark.js';
 import { satteriMermaid } from './adapters/satteri.js';
 import { describeFence } from './adapters/shared.js';
 import type { ResolvedAdapterInput } from './adapters/shared.js';
+import { expressiveCodeModule } from './expressive-code.js';
 import { renderFeedImages } from './feed/render.js';
 import { mermaidGrammar } from './grammar.js';
 import { clientConfig, resolveOptions } from './options.js';
@@ -90,8 +92,16 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
         // - mermaid-lightbox through the kit, whose dependency it is: under pnpm the site
         //   cannot resolve it directly.
         // A build ignores optimizeDeps.
+        // <MermaidDiagram> imports Expressive Code's <Code> through this plugin's virtual module,
+        // which names the package only when the source view is `expressive-code`.
         updateConfig({
           vite: {
+            plugins: [
+              expressiveCodeModule({
+                enabled: resolved.sourceView === 'expressive-code',
+                root: fileURLToPath(config.root),
+              }),
+            ],
             optimizeDeps: {
               include: [
                 'astro-mermaid-kit/client',

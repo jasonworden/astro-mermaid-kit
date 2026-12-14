@@ -7,6 +7,8 @@ import type { MdastPluginDefinition, MdastPluginEntry, PluginFactoryContext } fr
 import { VFile } from 'vfile';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { remarkMermaid } from './adapters/remark.js';
+import { EXPRESSIVE_CODE_MODULE } from './expressive-code.js';
+import type { ExpressiveCodeModulePlugin } from './expressive-code.js';
 import { mermaidGrammar } from './grammar.js';
 import { mermaidKit } from './integration.js';
 import { isResolvedWording } from './captions.js';
@@ -43,6 +45,7 @@ async function setup(options: MermaidKitOptions = {}, site: FakeSite = {}) {
   const processor = site.processor ?? { name: 'satteri', options: { mdastPlugins: [] } };
   const config = {
     base: '/',
+    root: pathToFileURL(`${cacheRoot}/`),
     cacheDir: pathToFileURL(`${cacheRoot}/`),
     compressHTML: true,
     integrations: (site.integrations ?? []).map((name) => ({ name, hooks: {} })),
@@ -228,6 +231,62 @@ describe('injecting the runtime and the stylesheet', () => {
   });
 });
 
+describe("the module <MermaidDiagram> gets Expressive Code's <Code> from", () => {
+  /** What the kit's Vite plugin serves as the virtual module, without resolving anything. */
+  async function moduleFor(site: FakeSite, options: MermaidKitOptions = {}) {
+    const { updateConfig } = await setup(options, site);
+    const plugins = updateConfig.mock.calls.flatMap(
+      ([update]) =>
+        (update as { vite?: { plugins?: ExpressiveCodeModulePlugin[] } }).vite?.plugins ?? [],
+    );
+    expect(plugins).toHaveLength(1);
+    const plugin = plugins[0]!;
+    const resolve = vi.fn(async (source: string) => ({ id: `/resolved/${source}` }));
+    const code = await plugin.load.call({ resolve }, plugin.resolveId(EXPRESSIVE_CODE_MODULE)!);
+    return { code, resolve };
+  }
+
+  it.each(['astro-expressive-code', '@astrojs/starlight'])(
+    'is the component on a site with %s',
+    async (name) => {
+      const { code, resolve } = await moduleFor({ integrations: [name] });
+      expect(code).toBe('export { Code } from "/resolved/astro-expressive-code/components";');
+      // Resolved from the site's root, not from the kit.
+      expect(resolve).toHaveBeenCalledWith(
+        'astro-expressive-code/components',
+        join(cacheRoot, 'astro.config.mjs'),
+      );
+    },
+  );
+
+  it.each([
+    ['a Shiki site', {}, {}],
+    ['a site with syntaxHighlight: false', { syntaxHighlight: false }, {}],
+    [
+      'an Expressive Code site with sourceView: false',
+      { integrations: ['astro-expressive-code'] },
+      { sourceView: false },
+    ],
+    [
+      'an Expressive Code site with lightbox: false',
+      { integrations: ['astro-expressive-code'] },
+      { lightbox: false },
+    ],
+    [
+      "an Expressive Code site with sourceView: 'shiki'",
+      { integrations: ['astro-expressive-code'] },
+      { sourceView: 'shiki' },
+    ],
+  ] as [string, FakeSite, MermaidKitOptions][])(
+    'names no package on %s',
+    async (_name, site, options) => {
+      const { code, resolve } = await moduleFor(site, options);
+      expect(code).toBe('export const Code = undefined;');
+      expect(resolve).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe("Vite's dependency optimiser in astro dev", () => {
   // Astro keeps the kit, a package with .astro files, out of the optimiser. The runtime that
   // <MermaidAssets> loads starts inside the kit, so without these entries Mermaid's CommonJS
@@ -364,6 +423,7 @@ describe('validation', () => {
       hook({
         config: {
           base: '/',
+          root: pathToFileURL(`${cacheRoot}/`),
           cacheDir: pathToFileURL(`${cacheRoot}/`),
           compressHTML: true,
           integrations: [],
@@ -390,6 +450,7 @@ describe('validation', () => {
     await freshKit({ validate: 'mermaid-lint' }).hooks['astro:config:setup']!({
       config: {
         base: '/',
+        root: pathToFileURL(`${cacheRoot}/`),
         cacheDir: pathToFileURL(`${cacheRoot}/`),
         compressHTML: true,
         integrations: [],

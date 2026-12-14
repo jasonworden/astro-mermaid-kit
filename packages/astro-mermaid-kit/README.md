@@ -341,10 +341,20 @@ import { MermaidDiagram } from 'astro-mermaid-kit/components';
 
 It emits the same figure as a Markdown fence. These options apply to it: `palette`, `darkSelector`,
 `captions`, `lightbox`, `figureClass`, `mermaidConfig` and `sourceView`. `validate` does not: the
-component does not check its diagram, so a broken one fails in the browser. Its source view uses
-Astro's `<Code>` with the kit's grammar and the `github-dark` theme, on Expressive Code sites too,
-because a component cannot hand its code to Expressive Code. With `syntaxHighlight: false` the
-source is plain `pre > code`, as in the Markdown figure, and `sourceView: false` leaves it out.
+component does not check its diagram, so a broken one fails in the browser.
+
+Its source view is rendered by the highlighter the site's `sourceView` resolves to, as a fence's
+is:
+
+- On an Expressive Code site, Starlight included, it is Expressive Code's `<Code>` component. It
+  has the site's themes, frame and copy button, and it uses the grammar you registered with
+  Expressive Code. The kit takes the component from the site's own `astro-expressive-code`, or
+  from the one Starlight depends on, so there is nothing more to install.
+- On a Shiki site it is Astro's `<Code>` with the kit's grammar and the fixed `github-dark` theme.
+  `astro-expressive-code` is not needed and is not loaded. `sourceView: 'shiki'` gives this on
+  an Expressive Code site too.
+- With `syntaxHighlight: false` the source is plain `pre > code`, as in the Markdown figure.
+- `sourceView: false` leaves it out.
 
 ### Leaving a part out
 

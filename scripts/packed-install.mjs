@@ -1,20 +1,134 @@
-// Checks the packed tarball's file list, then installs it into a copy of the satteri-shiki
-// fixture outside the workspace and builds it. This proves what a site installing from npm
-// gets: the `files` and `exports` fields, the licence and README, and that `<MermaidDiagram>`, which ships as source and imports
-// `astro-mermaid-kit/internal` and `astro-mermaid-kit/grammar`, resolves from a real
-// node_modules. Run `pnpm build` first. Set KEEP_PACKED_INSTALL=1 to keep the temp dir.
+// Checks the packed tarball's file list, then installs it into copies of three fixtures outside
+// the workspace, each with its own install, and builds them. This proves what a site installing
+// from npm gets: the `files` and `exports` fields, the licence and README, and that
+// `<MermaidDiagram>`, which ships as source and imports `astro-mermaid-kit/internal` and
+// `astro-mermaid-kit/grammar`, resolves from a real node_modules. The three sites are the three
+// ways the component's source view is rendered:
+// - satteri-shiki: Shiki. `astro-expressive-code` is not installed, and the build must not need it.
+// - satteri-ec: Expressive Code, which the site depends on.
+// - starlight-satteri: Expressive Code through Starlight. The site does not depend on
+//   `astro-expressive-code`, so under pnpm neither the site nor the kit can import it by name.
+// Run `pnpm build` first. Set KEEP_PACKED_INSTALL=1 to keep the temp dir.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { FIXTURE as fixture, cleanEnv, packAndInstall, run } from './packed-copy.mjs';
+import { FIXTURE as fixture, cleanEnv, installCopy, pack } from './packed-copy.mjs';
 
-/** Pages to check, and what each must contain. */
-const CHECKS = [
-  { page: 'flowchart/index.html', needs: ['class="mermaid-figure"', 'class="mermaid-source"'] },
-  // The <MermaidDiagram> page. Its source view is highlighted by Shiki (`astro-code`).
-  { page: 'component/index.html', needs: ['class="mermaid-figure"', 'astro-code'] },
+// The figure's class list is left open: Starlight sites add `not-content` to it.
+const FIGURE = ['class="mermaid-figure', 'class="mermaid-source"'];
+
+/**
+ * The sites to build. `checks` are pages and what each must contain (`needs`) or must not
+ * (`lacks`). `expressiveCode` says whether `astro-expressive-code` resolves from the site's root.
+ */
+const SITES = [
+  {
+    fixture,
+    expressiveCode: false,
+    checks: [
+      { page: 'flowchart/index.html', needs: FIGURE },
+      // The <MermaidDiagram> page. Its source view is highlighted by Shiki (`astro-code`).
+      {
+        page: 'component/index.html',
+        needs: [...FIGURE, 'astro-code'],
+        lacks: ['expressive-code'],
+      },
+    ],
+  },
+  {
+    fixture: 'satteri-ec',
+    expressiveCode: true,
+    checks: [
+      { page: 'flowchart/index.html', needs: [...FIGURE, 'class="expressive-code"'] },
+      // Its source view is rendered by Expressive Code's <Code>.
+      {
+        page: 'component/index.html',
+        needs: [...FIGURE, 'class="expressive-code"', 'class="copy"'],
+        lacks: ['astro-code'],
+      },
+    ],
+  },
+  {
+    fixture: 'starlight-satteri',
+    expressiveCode: false,
+    checks: [
+      { page: 'flowchart/index.html', needs: [...FIGURE, 'class="expressive-code"'] },
+      {
+        page: 'component/index.html',
+        needs: [...FIGURE, 'class="expressive-code"', 'class="copy"'],
+        lacks: ['astro-code'],
+      },
+      {
+        page: 'starlight-component/index.html',
+        needs: [...FIGURE, 'class="expressive-code"', 'class="copy"'],
+        lacks: ['astro-code'],
+      },
+    ],
+  },
 ];
+
+/** Whether `astro-expressive-code` resolves from the site's root in `dir`. */
+function resolvesExpressiveCode(dir) {
+  try {
+    execFileSync(
+      'node',
+      ['--input-type=module', '-e', "import.meta.resolve('astro-expressive-code');"],
+      { cwd: dir, stdio: 'ignore', env: cleanEnv() },
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Installs the tarball into a copy of the site's fixture in `dir`, builds it and checks it. */
+function buildSite(site, dir, tarball) {
+  let ok = true;
+  const fail = (message) => {
+    console.error(`packed-install: ${site.fixture}: ${message}`);
+    ok = false;
+  };
+  mkdirSync(dir);
+  installCopy(dir, tarball, site.fixture);
+
+  // The install is what the site's kind says: the Shiki and Starlight builds below pass
+  // without `astro-expressive-code` in the site's own dependencies.
+  if (resolvesExpressiveCode(dir) !== site.expressiveCode) {
+    fail(
+      `astro-expressive-code ${site.expressiveCode ? 'does not resolve' : 'resolves'} from the site`,
+    );
+  }
+
+  console.log(`\n$ pnpm exec astro build --root ${site.fixture}   (in ${dir})`);
+  execFileSync('pnpm', ['exec', 'astro', 'build', '--root', site.fixture], {
+    cwd: dir,
+    stdio: 'inherit',
+    env: cleanEnv(),
+  });
+
+  const dist = join(dir, site.fixture, 'dist');
+  for (const { page, needs, lacks = [] } of site.checks) {
+    const file = join(dist, page);
+    const html = existsSync(file) ? readFileSync(file, 'utf8') : '';
+    const missing = needs.filter((text) => !html.includes(text));
+    // Looked for in the source views only: the rest of the page is not the kit's.
+    const unwanted = lacks.filter((text) => sourceViews(html).some((view) => view.includes(text)));
+    if (!html) fail(`${page} was not built`);
+    else if (missing.length) fail(`${page} lacks ${missing.join(', ')}`);
+    else if (unwanted.length) fail(`${page} has ${unwanted.join(', ')} in a source view`);
+    else console.log(`packed-install: ${site.fixture}: ${page} ok`);
+  }
+  return ok;
+}
+
+/** The source views in a page: the text from each `mermaid-source` to the next figure or the end. */
+function sourceViews(html) {
+  return html
+    .split('class="mermaid-source"')
+    .slice(1)
+    .map((rest) => rest.split('class="mermaid-figure')[0]);
+}
 
 /** Files the tarball must hold, under its `package/` folder. */
 const REQUIRED_FILES = ['LICENSE', 'README.md', 'package.json'];
@@ -40,28 +154,17 @@ function checkTarball(files) {
 const temp = mkdtempSync(join(tmpdir(), 'astro-mermaid-kit-packed-'));
 let failed = false;
 try {
-  const tarball = packAndInstall(temp);
-  const problems = checkTarball(tarballFiles(join(temp, tarball)));
+  const tarball = pack(temp);
+  const problems = checkTarball(tarballFiles(tarball));
   if (problems.length) throw new Error(`the tarball ${problems.join('; ')}`);
   console.log(`packed-install: the tarball holds ${REQUIRED_FILES.join(', ')} and no test files`);
 
-  run('pnpm', ['exec', 'astro', 'build', '--root', fixture], temp);
-
-  const dist = join(temp, fixture, 'dist');
-  for (const { page, needs } of CHECKS) {
-    const file = join(dist, page);
-    const html = existsSync(file) ? readFileSync(file, 'utf8') : '';
-    const missing = needs.filter((text) => !html.includes(text));
-    if (!html) {
-      console.error(`packed-install: ${page} was not built`);
-      failed = true;
-    } else if (missing.length) {
-      console.error(`packed-install: ${page} lacks ${missing.join(', ')}`);
-      failed = true;
-    } else {
-      console.log(`packed-install: ${page} ok`);
-    }
+  const dirOf = (site) => join(temp, `${site.fixture}-site`);
+  for (const site of SITES) {
+    if (!buildSite(site, dirOf(site), tarball)) failed = true;
   }
+  // The package-level checks below run in the first site's install.
+  const install = dirOf(SITES[0]);
 
   // The stylesheet a site imports through its own CSS pipeline is self-contained: it has
   // mermaid-lightbox's rules inlined and no @import to resolve from the site's folders.
@@ -73,7 +176,7 @@ try {
         '-e',
         "console.log(new URL(import.meta.resolve('astro-mermaid-kit/styles.css')).pathname);",
       ],
-      { cwd: temp, encoding: 'utf8', env: cleanEnv() },
+      { cwd: install, encoding: 'utf8', env: cleanEnv() },
     ).trim(),
     'utf8',
   );
@@ -98,7 +201,7 @@ try {
       "const m = await import('astro-mermaid-kit/mermaid-config'); " +
         "console.log(m.resolveMermaidConfig({ palette: 'rose-teal' }, 'dark').theme);",
     ],
-    { cwd: temp, encoding: 'utf8', env: cleanEnv() },
+    { cwd: install, encoding: 'utf8', env: cleanEnv() },
   ).trim();
   if (config === 'base') {
     console.log('packed-install: astro-mermaid-kit/mermaid-config ok');
@@ -115,4 +218,6 @@ try {
 }
 
 if (failed) process.exit(1);
-console.log('packed-install: the packed package installs and builds');
+console.log(
+  `packed-install: the packed package installs and builds on ${SITES.map((site) => site.fixture).join(', ')}`,
+);
