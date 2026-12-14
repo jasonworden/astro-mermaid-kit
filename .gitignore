@@ -6,3 +6,6 @@ dist/
 test-results/
 playwright-report/
 dist-inject-off/
+
+# Design and planning notes, kept locally
+docs/superpowers/
