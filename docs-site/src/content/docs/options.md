@@ -15,6 +15,7 @@ mermaidKit({
   lightbox: true,
   sourceView: 'auto',
   figureClass: undefined,
+  langs: ['mermaid'],
   validate: false,
   feed: { mode: 'image', format: 'png', scale: 2 },
   mermaidConfig: {},
@@ -122,6 +123,31 @@ Type: `string`. Default: none.
 
 Extra classes for the figure and the caption, such as `not-prose` on a Tailwind Typography site.
 Under Starlight the kit adds `not-content` itself.
+
+## `langs`
+
+Type: `string[]`. Default: `['mermaid']`.
+
+The fence languages that become figures. The list replaces the default, so keep `'mermaid'` in it
+unless you want those fences left alone:
+
+```ts
+mermaidKit({ langs: ['mermaid', 'mmd'] });
+```
+
+- `['mermaid', 'mmd']` draws a fence in either language.
+- `['mmd']` draws only `mmd` fences. A `mermaid` fence stays a highlighted code block, which is a
+  way to show a diagram's source without drawing it.
+
+A name is matched exactly, case included, against the first word after the backticks. The list
+needs at least one name, and each must be a non-empty string without whitespace; anything else
+fails when the config loads. Whatever the fence's language, the figure is the same, and its source
+view is highlighted as Mermaid.
+
+On a Shiki site the kit registers the other names as aliases of its Mermaid grammar, so a fence
+that [validation](../validation/) leaves as a code block is still highlighted. On an Expressive
+Code site, add them as aliases where you register the grammar:
+`{ ...mermaidGrammar, aliases: ['mmd', 'diagram'] }`. Shiki already knows `mmd`.
 
 ## `validate`
 

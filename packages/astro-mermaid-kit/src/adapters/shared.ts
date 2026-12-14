@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import type { FigureNode, FigureOptions, FigureSlots } from '../figure.js';
 import { isResolvedWording, resolveCaptions } from '../captions.js';
 import type { CaptionOptions, CaptionWording } from '../captions.js';
+import { resolveLangs } from '../langs.js';
 import type { ResolvedOptions } from '../options.js';
 
 /**
@@ -20,6 +21,8 @@ export interface InvalidFenceInfo {
 }
 
 export type AdapterOptions = FigureOptions & {
+  /** The fence languages that become figures. Default: `['mermaid']`. */
+  langs: string[];
   validate: ResolvedOptions['validate'];
   /** Asked about each fence when `validate` is on. */
   isValid?: (source: string) => Promise<boolean>;
@@ -49,6 +52,7 @@ export const DEFAULTS: AdapterOptions = {
   lightbox: true,
   sourceView: 'shiki',
   figureClasses: [],
+  langs: ['mermaid'],
   validate: false,
 };
 
@@ -71,6 +75,7 @@ export function adapterOptions(
     wording = resolveCaptions(captions);
   }
   const o: AdapterOptions = { ...DEFAULTS, ...rest, ...wording };
+  o.langs = resolveLangs(rest.langs);
   if (o.validate !== false && o.isValid === undefined) {
     throw new Error(`astro-mermaid-kit: ${pluginName} needs isValid when validate is on`);
   }
@@ -128,11 +133,15 @@ export function slotsFor(sourceView: FigureOptions['sourceView']): FigureSlots {
   };
 }
 
-/** A diagram fence: a `mermaid` fence that is not the source view's own copy. */
-export const isDiagramFence = (node: {
-  lang?: string | null | undefined;
-  meta?: string | null | undefined;
-}): boolean => node.lang === 'mermaid' && node.meta !== SOURCE_COPY_META;
+/**
+ * A diagram fence: a fence in one of `langs` that is not the source view's own copy. The copy is
+ * left alone whatever its language.
+ */
+export const isDiagramFence = (
+  node: { lang?: string | null | undefined; meta?: string | null | undefined },
+  langs: readonly string[],
+): boolean =>
+  typeof node.lang === 'string' && langs.includes(node.lang) && node.meta !== SOURCE_COPY_META;
 
 /**
  * The line in the file on disk for a line the processor reported. Astro hands a content

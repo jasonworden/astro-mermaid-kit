@@ -5,6 +5,13 @@ release may change options or markup.
 
 ## Unreleased
 
+### Integration
+
+- `langs`: the fence languages that become figures, `['mermaid']` by default. `['mermaid', 'mmd']`
+  draws both; `['mmd']` leaves a `mermaid` fence a code block. `satteriMermaid()` and
+  `remarkMermaid` take it too. On a Shiki site the other names are registered as aliases of the
+  Mermaid grammar. (#9)
+
 ## 0.2.0
 
 ### Integration

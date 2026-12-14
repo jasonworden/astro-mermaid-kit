@@ -208,6 +208,42 @@ describe('remarkMermaid', () => {
     expect(out).toContain('<code class="language-js">');
   });
 
+  describe('langs', () => {
+    const source = 'flowchart LR\n  A --> B';
+
+    it('turns a fence in a configured language into the same figure as a mermaid fence', async () => {
+      const mmd = await hast(fence('mmd', source), { langs: ['mermaid', 'mmd'] });
+      const mermaid = await hast(fence('mermaid', source), { langs: ['mermaid', 'mmd'] });
+      expect(elements(mmd, 'div', 'mermaid-figure')).toHaveLength(1);
+      expect(textOf(elements(mmd, 'pre', 'mermaid')[0]!)).toBe(source);
+      expect(JSON.stringify(mmd.children)).toBe(JSON.stringify(mermaid.children));
+    });
+
+    it('leaves an mmd fence alone by default', async () => {
+      const tree = await hast(fence('mmd', source));
+      expect(elements(tree, 'div', 'mermaid-figure')).toHaveLength(0);
+    });
+
+    it('replaces the default: a mermaid fence stays a code block when langs leaves it out', async () => {
+      const tree = await hast(`${fence('mermaid', source)}\n\n${fence('mmd', source)}`, {
+        langs: ['mmd'],
+      });
+      expect(elements(tree, 'div', 'mermaid-figure')).toHaveLength(1);
+      expect(
+        elements(tree, 'code').some((code) => classes(code).includes('language-mermaid')),
+      ).toBe(true);
+    });
+
+    it('matches the language exactly', async () => {
+      const tree = await hast(fence('Mermaid', source));
+      expect(elements(tree, 'div', 'mermaid-figure')).toHaveLength(0);
+    });
+
+    it('throws on a bad list', () => {
+      expect(() => remarkMermaid({ langs: [] })).toThrow(/langs must be an array/);
+    });
+  });
+
   it('applies the figure classes and turns off captions and the lightbox', async () => {
     const tree = await hast(fence('mermaid', 'flowchart LR\n  A --> B'), {
       captions: false,

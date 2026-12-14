@@ -53,6 +53,7 @@ mermaidKit({
   lightbox: true,
   sourceView: 'auto',
   figureClass: undefined,
+  langs: ['mermaid'],
   validate: false,
   feed: { mode: 'image', format: 'png', scale: 2 },
   mermaidConfig: {},
@@ -70,6 +71,7 @@ mermaidKit({
 | `lightbox`      | `boolean`                                                           | `true`                                                                | The Enlarge button and dialog, from [`mermaid-lightbox`](https://www.npmjs.com/package/mermaid-lightbox). `false` also turns off the source view, which only the lightbox's `</>` button shows.                                                                                                                                    |
 | `sourceView`    | `'auto' \| 'shiki' \| 'expressive-code' \| false`                   | `'auto'`                                                              | The highlighted source behind the `</>` button. `'auto'` picks Expressive Code when `astro-expressive-code` or Starlight is listed in `integrations`, otherwise Shiki, or plain text with `syntaxHighlight: false`. Always off with `lightbox: false`.                                                                             |
 | `figureClass`   | `string`                                                            | none                                                                  | Extra classes for the figure and the caption, such as `not-prose` on a Tailwind Typography site. Under Starlight the kit adds `not-content` itself.                                                                                                                                                                                |
+| `langs`         | `string[]`                                                          | `['mermaid']`                                                         | The fence languages that become figures. The list replaces the default: `['mermaid', 'mmd']` draws both, `['mmd']` leaves a `mermaid` fence a code block. Names match exactly. On a Shiki site the other names become aliases of the Mermaid grammar.                                                                              |
 | `validate`      | `false \| 'mermaid-lint' \| { onInvalid: 'code-block' \| 'error' }` | `false`                                                               | See [Validation](#validation).                                                                                                                                                                                                                                                                                                     |
 | `feed`          | `false \| { mode?, format?, scale?, onUnavailable? }`               | `{ mode: 'image', format: 'png', scale: 2, onUnavailable: 'source' }` | See [Feeds](#feeds). `scale` is the device pixel ratio PNGs are drawn at. `onUnavailable` is `'source'` or `'error'`: what image modes do without Playwright's Chromium.                                                                                                                                                           |
 | `mermaidConfig` | Mermaid config object                                               | `{}`                                                                  | Deep-merged over the kit's pinned defaults (below). Objects merge; arrays and other values replace.                                                                                                                                                                                                                                |
@@ -620,8 +622,8 @@ export default defineConfig({
 On Sätteri, add `satteriMermaid(options)` from `astro-mermaid-kit/satteri` to the processor's
 `mdastPlugins`. Both take `captions` (a boolean or the wording object, as
 `mermaidKit()` takes it), `lightbox`, `sourceView` (`'shiki'`, `'expressive-code'`,
-`'plain'` or `false`) and `figureClasses` (an array). As with the integration, `lightbox: false`
-leaves out the source view too.
+`'plain'` or `false`), `figureClasses` (an array) and `langs`. As with the integration,
+`lightbox: false` leaves out the source view too.
 
 With `autoRegister: false`, the `validate` option on `mermaidKit()` does nothing: validation runs in
 the Markdown plugin. Pass it to the plugin instead, as `validate: { onInvalid: 'code-block' }` (or

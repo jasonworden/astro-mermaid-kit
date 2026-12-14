@@ -30,19 +30,20 @@ interface Fence {
 }
 
 /** Every diagram fence under `node`, with the parent that holds it, in document order. */
-function collect(node: Root | Parent, found: Fence[] = []): Fence[] {
+function collect(node: Root | Parent, langs: readonly string[], found: Fence[] = []): Fence[] {
   for (const child of node.children) {
     if (child.type === 'code') {
-      if (isDiagramFence(child)) found.push({ parent: node, code: child });
+      if (isDiagramFence(child, langs)) found.push({ parent: node, code: child });
     } else if ('children' in child) {
-      collect(child as Parent, found);
+      collect(child as Parent, langs, found);
     }
   }
   return found;
 }
 
 /**
- * The remark plugin: turns each ```mermaid fence into the kit's figure. The transformer is
+ * The remark plugin: turns each ```mermaid fence, or a fence in another of `langs`, into the
+ * kit's figure. The transformer is
  * async, to ask `isValid` about each fence when `validate` is on.
  */
 export function remarkMermaid(
@@ -54,7 +55,7 @@ export function remarkMermaid(
   const onInvalid = o.onInvalid ?? warnInvalid;
 
   return async (tree, file) => {
-    const found = collect(tree);
+    const found = collect(tree, o.langs);
     const keep: boolean[] = [];
     // One at a time: each check can load mermaid.js's parser for the diagram's type.
     for (const { code } of found) {

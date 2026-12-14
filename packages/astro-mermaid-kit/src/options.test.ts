@@ -21,6 +21,7 @@ describe('resolveOptions', () => {
       lightbox: true,
       sourceView: 'plain',
       figureClasses: [],
+      langs: ['mermaid'],
       validate: false,
       feed: { mode: 'image', format: 'png', scale: 2, onUnavailable: 'source' },
       mermaidConfig: {},
@@ -132,6 +133,11 @@ describe('resolveOptions', () => {
       );
     },
   );
+
+  it('keeps langs, and throws on a bad list at config time', () => {
+    expect(resolveOptions({ langs: ['mermaid', 'mmd'] }, plain).langs).toEqual(['mermaid', 'mmd']);
+    expect(() => resolveOptions({ langs: [] }, plain)).toThrow(/langs must be an array/);
+  });
 
   it('keeps autoRegister false', () => {
     expect(resolveOptions({ autoRegister: false }, plain).autoRegister).toBe(false);
