@@ -48,3 +48,6 @@ Changes after the trial migrations of three sites:
   and leaves the caption keyword's box and the caption link's hover underline to the site.
 - Validation warnings give the fence's line in the file, frontmatter included, for `.md` and `.mdx`
   on both processors. A content collection's `.md` file used to give the line in its body.
+- `astro-mermaid-kit/mermaid-config`, a browser-safe entry with `resolveMermaidConfig()`,
+  `themeVariables()` and the palette helpers, for a playground's client code. It loads nothing from
+  Node and none of the integration. The main entry keeps `resolveMermaidConfig()` for Node.

@@ -136,6 +136,24 @@ try {
       console.log(`packed-install: ${page} ok`);
     }
   }
+
+  // The browser-safe entry resolves from a real install and runs without the integration.
+  const config = execFileSync(
+    'node',
+    [
+      '--input-type=module',
+      '-e',
+      "const m = await import('astro-mermaid-kit/mermaid-config'); " +
+        "console.log(m.resolveMermaidConfig({ palette: 'rose-teal' }, 'dark').theme);",
+    ],
+    { cwd: temp, encoding: 'utf8', env: cleanEnv() },
+  ).trim();
+  if (config === 'base') {
+    console.log('packed-install: astro-mermaid-kit/mermaid-config ok');
+  } else {
+    console.error(`packed-install: astro-mermaid-kit/mermaid-config gave ${config}`);
+    failed = true;
+  }
 } catch (error) {
   console.error(`packed-install: ${error instanceof Error ? error.message : String(error)}`);
   failed = true;

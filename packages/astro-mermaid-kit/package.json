@@ -48,6 +48,10 @@
       "types": "./dist/palettes/index.d.ts",
       "default": "./dist/palettes/index.js"
     },
+    "./mermaid-config": {
+      "types": "./dist/mermaid-config.d.ts",
+      "default": "./dist/mermaid-config.js"
+    },
     "./client": {
       "types": "./dist/client/index.d.ts",
       "default": "./dist/client/index.js"

@@ -1,0 +1,77 @@
+import { readFileSync } from 'node:fs';
+import { builtinModules } from 'node:module';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import * as entry from './mermaid-config.js';
+import { resolveMermaidConfig as fromMain } from './index.js';
+import { roseTeal } from './palettes/index.js';
+import { themeVariables } from './palettes/theme-variables.js';
+
+const SRC = dirname(fileURLToPath(import.meta.url));
+
+/** Every module `file` loads at run time, following relative imports; type-only ones are erased. */
+function importGraph(file: string, seen = new Map<string, string[]>()): Map<string, string[]> {
+  if (seen.has(file)) return seen;
+  const specifiers = [
+    ...readFileSync(file, 'utf8').matchAll(
+      /^\s*(?:(?:import|export)\s(?!type\s)[^;]*?\sfrom\s+|import\s+)['"]([^'"]+)['"]/gm,
+    ),
+  ].map((match) => match[1]!);
+  seen.set(file, specifiers);
+  for (const specifier of specifiers) {
+    if (specifier.startsWith('.')) {
+      importGraph(join(dirname(file), specifier.replace(/\.js$/, '.ts')), seen);
+    }
+  }
+  return seen;
+}
+
+// A playground imports this entry in the browser.
+describe('astro-mermaid-kit/mermaid-config', () => {
+  const graph = importGraph(join(SRC, 'mermaid-config.ts'));
+  const files = [...graph.keys()].map((file) => relative(SRC, file));
+
+  it('loads no Node builtin', () => {
+    for (const [file, specifiers] of graph) {
+      for (const specifier of specifiers) {
+        const name = specifier.replace(/^node:/, '').split('/')[0]!;
+        expect(builtinModules, `${relative(SRC, file)} imports ${specifier}`).not.toContain(name);
+      }
+    }
+  });
+
+  it('loads no other package', () => {
+    const bare = [...graph.values()].flat().filter((specifier) => !specifier.startsWith('.'));
+    expect(bare).toEqual([]);
+  });
+
+  it('does not reach the integration, the build state, the feed code or the adapters', () => {
+    expect(files).toContain('options.ts');
+    for (const file of files) {
+      expect(file).not.toMatch(
+        /^(integration|state|index|validate|assets)\.ts$|^(feed|adapters)\//,
+      );
+    }
+  });
+
+  it('exports the config, the theme variables and the palette helpers', () => {
+    expect(Object.keys(entry).sort()).toEqual([
+      'PRESETS',
+      'definePalette',
+      'neutral',
+      'resolveMermaidConfig',
+      'resolvePalette',
+      'roseTeal',
+      'themeVariables',
+    ]);
+    expect(entry.themeVariables).toBe(themeVariables);
+    expect(entry.roseTeal).toBe(roseTeal);
+  });
+
+  it('gives the same config as the main entry', () => {
+    const options = { palette: 'rose-teal' } as const;
+    expect(entry.resolveMermaidConfig).toBe(fromMain);
+    expect(entry.resolveMermaidConfig(options, 'dark')).toEqual(fromMain(options, 'dark'));
+  });
+});

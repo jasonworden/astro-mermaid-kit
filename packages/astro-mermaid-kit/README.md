@@ -153,7 +153,7 @@ export const mermaidOptions: MermaidKitOptions = { palette: 'rose-teal' };
 ```ts
 // in the playground's <script>
 import mermaid from 'mermaid';
-import { resolveMermaidConfig } from 'astro-mermaid-kit';
+import { resolveMermaidConfig } from 'astro-mermaid-kit/mermaid-config';
 import { mermaidOptions } from '../mermaid-options';
 
 const dark = document.documentElement.matches("html[data-theme='dark']");
@@ -161,16 +161,16 @@ mermaid.initialize(resolveMermaidConfig(mermaidOptions, dark ? 'dark' : 'light')
 const { svg } = await mermaid.render('preview', source);
 ```
 
-`resolveMermaidConfig()` and the modules it loads import nothing from Node, so it runs in the
-browser. The main entry also holds the integration, so a browser bundle that imports from it makes
-Vite log that some Node modules were externalized for the browser; the playground never calls
-them.
+In browser code, import it from `astro-mermaid-kit/mermaid-config`, as above. That entry loads
+nothing from Node and none of the integration, and also exports `themeVariables()`,
+`resolvePalette()`, `definePalette()`, the presets and the palette types. The main entry exports
+`resolveMermaidConfig()` too, for code that runs in Node, such as `astro.config.ts`.
 
-For the theme variables alone, `astro-mermaid-kit/palettes` exports `themeVariables(palette, mode)`,
-which turns one mode of a resolved palette into Mermaid's `themeVariables` for the `base` theme:
+For the theme variables alone, `themeVariables(palette, mode)`, from either entry above or from
+`astro-mermaid-kit/palettes`, turns one mode of a resolved palette into Mermaid's `themeVariables` for the `base` theme:
 
 ```ts
-import { resolvePalette, themeVariables } from 'astro-mermaid-kit/palettes';
+import { resolvePalette, themeVariables } from 'astro-mermaid-kit/mermaid-config';
 
 const variables = themeVariables(resolvePalette('rose-teal').dark, 'dark');
 ```
