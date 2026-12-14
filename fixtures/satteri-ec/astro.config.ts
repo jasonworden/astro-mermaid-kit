@@ -5,6 +5,7 @@ import mermaidKit from 'astro-mermaid-kit';
 import type { FeedMode } from 'astro-mermaid-kit';
 import { mermaidGrammar } from 'astro-mermaid-kit/grammar';
 import { placeKit, shared } from '../shared/fixture-config';
+import { fixtureIconPacks } from '../shared/icon-packs';
 
 // The feed tests build this fixture with these switches.
 const env = process.env;
@@ -19,6 +20,10 @@ export default defineConfig({
   ...(env.MERMAID_KIT_BASE ? { base: env.MERMAID_KIT_BASE } : {}),
   integrations: placeKit(
     mermaidKit({
+      iconPacks:
+        env.MERMAID_KIT_BROKEN_ICON_PACK === '1'
+          ? [fixtureIconPacks()[0]!, { name: 'kitremote', url: '/icons/missing.json' }]
+          : fixtureIconPacks(env.MERMAID_KIT_BASE),
       feed: {
         ...(env.MERMAID_KIT_FEED_MODE ? { mode: env.MERMAID_KIT_FEED_MODE as FeedMode } : {}),
         ...(env.MERMAID_KIT_FEED_FORMAT

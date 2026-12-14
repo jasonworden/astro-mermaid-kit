@@ -72,6 +72,23 @@ describe('mermaidAssets', () => {
     expect(clientConfigJson).not.toContain('<');
     expect(JSON.parse(clientConfigJson!).light.themeCSS).toBe('</script><b>');
   });
+
+  it('carries inline icon packs, with their SVG markup escaped', () => {
+    const icons = { icons: { box: { body: '<rect/></script>' } } };
+    init({
+      inject: false,
+      iconPacks: [
+        { name: 'kit', icons },
+        { name: 'web', url: '/w.json' },
+      ],
+    });
+    const { clientConfigJson } = mermaidAssets();
+    expect(clientConfigJson).not.toContain('<');
+    expect(JSON.parse(clientConfigJson!).iconPacks).toEqual([
+      { name: 'kit', icons },
+      { name: 'web', url: '/w.json' },
+    ]);
+  });
 });
 
 describe('mermaidAssets without the build state', () => {

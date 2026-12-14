@@ -25,7 +25,12 @@ export default defineConfig({
 - `theme` and `autoTheme`: use `palette` and `darkSelector`. The kit always draws with Mermaid's
   `base` theme and colours it from the palette, in both modes.
 - `mermaidConfig`: same name. It is merged over the kit's pinned defaults.
-- `iconPacks` and the ELK layout: not supported in the first release.
+- `iconPacks`: same name, with each pack given as data. A loader that fetches JSON,
+  `{ name, loader: () => fetch(url).then((res) => res.json()) }`, becomes `{ name, url }`. A loader
+  that imports a package becomes `{ name, icons }`, with the JSON imported in `astro.config.ts`.
+  Other `loader` functions have no equivalent: the kit sends packs to the browser as data, and
+  refuses a function when the config loads. See [`iconPacks`](../options/#iconpacks).
+- The ELK layout: not supported yet.
 - `enableLog`: no equivalent. The kit logs only errors.
 
 See [Options](../options/) for every setting and [Palettes](../palettes/) for colours.
