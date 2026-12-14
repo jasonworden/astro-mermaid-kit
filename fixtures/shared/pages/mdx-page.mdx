@@ -6,3 +6,24 @@ A fence in MDX goes through the same Markdown processor.
 flowchart TD
   Markdown --> MDX
 ```
+
+Braces are Mermaid syntax, and MDX reads `{...}` as a JavaScript expression outside a fence.
+
+```mermaid
+flowchart TD
+  A[Start] --> B{Decision}
+  B -->|Yes| C{{Prepare}}
+  B -->|No| D[Stop]
+```
+
+Indentation is mindmap syntax, and JSX trims leading whitespace from text lines.
+
+```mermaid
+mindmap
+  root((MDX))
+    Braces
+      choice{{Decision}}
+    Indentation
+      Mindmaps
+        Four levels
+```
