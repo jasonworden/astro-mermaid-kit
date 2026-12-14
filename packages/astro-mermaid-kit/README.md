@@ -565,6 +565,9 @@ exception: it needs Mermaid's separate ZenUML plugin, which the kit does not loa
 - Astro 7 (`astro` `^7.0.0`)
 - Mermaid 12 (`mermaid` `^12.4.0`), installed by the site
 - Node 22.12 or later
+- Browsers: the stylesheet is prefixed for Chrome and Edge 107, Firefox 104 and Safari 15.4 or
+  later, and where CSS `:has()` is missing (Firefox before 121) every figure is styled as one with
+  a caption and an Enlarge button.
 
 ## Licence
 

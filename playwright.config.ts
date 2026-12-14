@@ -12,9 +12,17 @@ const port = (index: number) => 4401 + index;
 const INJECT_OFF_PORT = port(FIXTURES.length);
 /** Runs only against the inject-off build, which no other project serves. */
 const INJECT_OFF_SPEC = 'inject-off.spec.ts';
+/**
+ * The spec the Firefox and WebKit projects run, on one Shiki and one Expressive Code fixture. The
+ * Chromium projects run it with every other spec.
+ */
+const SMOKE_SPEC = 'smoke.spec.ts';
+const SMOKE_FIXTURES = ['satteri-shiki', 'satteri-ec'];
+const SMOKE_BROWSERS = { firefox: devices['Desktop Firefox'], webkit: devices['Desktop Safari'] };
 
 // Browser tests for the kit's runtime on every fixture site: rendering, colour modes, the
-// lightbox and view transitions. They run against `astro preview`, so run `pnpm build` and
+// lightbox and view transitions. Every spec runs in Chromium; Firefox and WebKit run the smoke
+// spec on two fixtures. They run against `astro preview`, so run `pnpm build` and
 // `pnpm build:fixtures` first.
 export default defineConfig<FixtureOptions>({
   testDir: 'tests/e2e',
@@ -66,5 +74,15 @@ export default defineConfig<FixtureOptions>({
         fixture: INJECT_OFF.fixture,
       },
     },
+    ...Object.entries(SMOKE_BROWSERS).flatMap(([browser, device]) =>
+      SMOKE_FIXTURES.map((name) => {
+        const index = FIXTURES.findIndex((fixture) => fixture.name === name);
+        return {
+          name: `${browser}-${name}`,
+          testMatch: SMOKE_SPEC,
+          use: { ...device, baseURL: `http://localhost:${port(index)}`, fixture: FIXTURES[index]! },
+        };
+      }),
+    ),
   ],
 });

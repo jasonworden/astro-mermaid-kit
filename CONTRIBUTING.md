@@ -6,10 +6,11 @@ You need Node 22.12 or later (`.nvmrc` has the version CI uses) and pnpm 10.
 
 ```bash
 pnpm install
-pnpm exec playwright install chromium
+pnpm exec playwright install chromium firefox webkit
 ```
 
-Chromium is needed by the browser tests and by the feed tests in the build-output suite.
+Chromium is needed by the browser tests and by the feed tests in the build-output suite. Firefox
+and WebKit are needed by the browser tests only.
 
 ## Scripts
 
@@ -22,7 +23,7 @@ Run these from the repository root.
 | `pnpm test`              | The package's unit tests (Vitest).                                                                                                                                                                                                                        |
 | `pnpm build:fixtures`    | Builds every fixture site, and satteri-shiki again with `inject: false` into `dist-inject-off/`. Run `pnpm build` first.                                                                                                                                  |
 | `pnpm test:build-output` | Checks each fixture's `dist/`. Some tests build fixtures again with other settings.                                                                                                                                                                       |
-| `pnpm test:e2e`          | Browser tests (Playwright, Chromium) against `astro preview` of each fixture, then `pnpm test:dev`.                                                                                                                                                       |
+| `pnpm test:e2e`          | Browser tests (Playwright) on `astro preview` of each fixture, in Chromium, then `pnpm test:dev`.                                                                                                                                                         |
 | `pnpm test:dev`          | Packs the package, installs it into two copies of satteri-shiki outside the workspace, and checks in Chromium that a diagram draws in `astro dev`, with the injected runtime and with `<MermaidAssets />`. A workspace link would hide dev-only failures. |
 | `pnpm test:packed`       | Packs the package, installs the tarball into a copy of a fixture outside the workspace, and builds it.                                                                                                                                                    |
 | `pnpm format:check`      | Prettier. `pnpm format` rewrites the files.                                                                                                                                                                                                               |
@@ -48,7 +49,8 @@ pnpm build:fixtures && pnpm test:build-output && pnpm test:e2e
 - `tests/build-output/`: Vitest suites that read the fixtures' `dist/`. `fixtures.ts` lists the
   fixtures.
 - `tests/e2e/`: Playwright specs, one project per fixture, and one for the inject-off build that
-  runs only `inject-off.spec.ts`.
+  runs only `inject-off.spec.ts`. Those run in Chromium. Four more projects run only
+  `smoke.spec.ts`, in Firefox and WebKit, on satteri-shiki and satteri-ec.
 - `scripts/packed-install.mjs`: the packed-install check. `scripts/packed-copy.mjs` packs and installs
   the copy it and `scripts/dev-check.mjs` use; `tests/e2e-dev/` and `playwright.dev.config.ts` are
   the dev-mode checks.
