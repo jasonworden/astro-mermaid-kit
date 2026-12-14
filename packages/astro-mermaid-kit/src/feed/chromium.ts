@@ -16,7 +16,14 @@ export interface FeedLocator {
   waitFor(options: { state: 'visible'; timeout: number }): Promise<void>;
   getAttribute(name: string): Promise<string | null>;
   evaluate<R>(fn: (element: Element) => R): Promise<R>;
-  screenshot(options: { path: string; animations: 'disabled' }): Promise<unknown>;
+}
+
+/** A region of the page, in CSS pixels from its top left corner. */
+export interface PageRegion {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 /** A Playwright `Page`. */
@@ -26,6 +33,12 @@ export interface FeedPage {
   goto(url: string): Promise<{ ok(): boolean; status(): number } | null>;
   locator(selector: string): FeedLocator;
   evaluate<R, A>(fn: (arg: A) => R, arg: A): Promise<R>;
+  screenshot(options: {
+    path: string;
+    clip: PageRegion;
+    fullPage: true;
+    animations: 'disabled';
+  }): Promise<unknown>;
 }
 
 /** A Playwright `Browser`. */

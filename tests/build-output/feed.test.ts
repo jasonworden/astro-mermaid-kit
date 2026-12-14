@@ -115,6 +115,8 @@ describe(`feed images on satteri-ec${NEEDS_CHROMIUM}`, () => {
       const bytes = readFileSync(join(dist, '_mermaid', file));
       expect(bytes.length).toBeGreaterThan(1024);
       expect(bytes.subarray(0, 8).equals(PNG_SIGNATURE)).toBe(true);
+      // Cropped to the diagram: the page's full width would be 2528 px at scale 2.
+      expect(bytes.readUInt32BE(16)).toBeLessThan(2000);
     }
   });
 
@@ -142,7 +144,13 @@ describe(`feed images on satteri-ec${NEEDS_CHROMIUM}`, () => {
     expect(files).toHaveLength(2);
     for (const file of files) {
       expect(file).toMatch(/\.svg$/);
-      expect(readFileSync(join(dist, '_mermaid', file), 'utf8')).toMatch(/^<svg/);
+      const svg = readFileSync(join(dist, '_mermaid', file), 'utf8');
+      expect(svg).toMatch(/^<svg/);
+      // A size of its own, in px, so it shows at that size as an <img>.
+      const root = new JSDOM(svg, { contentType: 'image/svg+xml' }).window.document.documentElement;
+      expect(root.getAttribute('width')).toMatch(/^\d+$/);
+      expect(root.getAttribute('height')).toMatch(/^\d+$/);
+      expect(root.getAttribute('viewBox')).toBeTruthy();
     }
     for (const src of images(feedItems(dist))) expect(src).toMatch(/\.svg$/);
   });

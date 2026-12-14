@@ -11,7 +11,7 @@ import type { AstroIntegrationLogger } from 'astro';
 import { readManifest, readState } from '../state.js';
 import type { FeedImageEntry } from '../state.js';
 import { findChromium } from './chromium.js';
-import type { FeedPage } from './chromium.js';
+import type { FeedBrowser, FeedPage } from './chromium.js';
 
 const TYPES: Record<string, string> = {
   '.css': 'text/css',
@@ -38,21 +38,45 @@ function normaliseBase(base: string): string {
  */
 async function serve(dist: string, base: string): Promise<{ server: Server; origin: string }> {
   const server = createServer((request, response) => {
-    const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
+    let pathname: string;
+    try {
+      pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
+    } catch {
+      return void response.writeHead(400).end();
+    }
     if (!pathname.startsWith(base)) return void response.writeHead(404).end();
     let file = join(dist, pathname.slice(base.length));
     if (file !== dist && !file.startsWith(dist + sep)) return void response.writeHead(403).end();
     if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
     if (!existsSync(file)) return void response.writeHead(404).end();
-    response.writeHead(200, {
-      'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
+    const stream = createReadStream(file);
+    stream.on('open', () => {
+      response.writeHead(200, {
+        'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
+      });
+      stream.pipe(response);
     });
-    createReadStream(file).pipe(response);
+    stream.on('error', () => {
+      if (response.headersSent) response.destroy();
+      else response.writeHead(500).end();
+    });
   });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      server.off('error', reject);
+      resolve();
+    });
+  });
   const address = server.address();
   const port = typeof address === 'object' && address ? address.port : 0;
   return { server, origin: `http://127.0.0.1:${port}` };
+}
+
+/** Stops the server and drops any connection a browser kept open. */
+function stop(server: Server): void {
+  server.closeAllConnections();
+  server.close();
 }
 
 /** The pages to open, each with the images it still needs, in manifest order. */
@@ -134,13 +158,51 @@ async function renderPage(
     }
     const file = join(dist, entry.path);
     mkdirSync(dirname(file), { recursive: true });
+    const svg = diagram.locator(':scope > svg');
     if (extname(file) === '.svg') {
-      const svg = await diagram
-        .locator(':scope > svg')
-        .evaluate((element) => new XMLSerializer().serializeToString(element));
-      writeFileSync(file, svg);
+      // Sized in px from the drawn diagram, in place of Mermaid's `width="100%"`, so the file
+      // has a size of its own when a reader shows it as an image.
+      const markup = await svg.evaluate((element) => {
+        const { width, height } = element.getBoundingClientRect();
+        const copy = element.cloneNode(true) as Element;
+        copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        copy.setAttribute('width', String(Math.ceil(width)));
+        copy.setAttribute('height', String(Math.ceil(height)));
+        return new XMLSerializer().serializeToString(copy);
+      });
+      writeFileSync(file, markup);
     } else {
-      await diagram.screenshot({ path: file, animations: 'disabled' });
+      // The drawn diagram and 16 px of the page around it, not the whole width of its box.
+      // Everything else is hidden while the picture is taken, so text near the diagram, such
+      // as its caption, does not show in the margin.
+      const clip = await svg.evaluate((element) => {
+        const padding = 16;
+        element.closest('pre')?.setAttribute('data-mermaid-kit-feed', '');
+        const style = document.createElement('style');
+        style.id = 'mermaid-kit-feed-style';
+        style.textContent =
+          'body * { visibility: hidden !important; } ' +
+          'pre[data-mermaid-kit-feed], pre[data-mermaid-kit-feed] * ' +
+          '{ visibility: visible !important; }';
+        document.head.append(style);
+        const rect = element.getBoundingClientRect();
+        const root = document.documentElement;
+        const left = Math.max(0, rect.left + window.scrollX - padding);
+        const top = Math.max(0, rect.top + window.scrollY - padding);
+        const right = Math.min(root.scrollWidth, rect.right + window.scrollX + padding);
+        const bottom = Math.min(root.scrollHeight, rect.bottom + window.scrollY + padding);
+        return { x: left, y: top, width: right - left, height: bottom - top };
+      });
+      try {
+        await page.screenshot({ path: file, clip, fullPage: true, animations: 'disabled' });
+      } finally {
+        await page.evaluate(() => {
+          document.getElementById('mermaid-kit-feed-style')?.remove();
+          document
+            .querySelector('[data-mermaid-kit-feed]')
+            ?.removeAttribute('data-mermaid-kit-feed');
+        }, null);
+      }
     }
     done.add(entry.path);
   }
@@ -152,6 +214,18 @@ async function renderPage(
     );
   }
   return done.size;
+}
+
+/**
+ * An error thrown while drawing a page, with the page's own errors added: a script error that
+ * stops Mermaid drawing otherwise shows up only as a timeout.
+ */
+function withPageErrors(error: unknown, pathname: string, errors: string[]): unknown {
+  if (!errors.length) return error;
+  const message = error instanceof Error ? error.message : String(error);
+  return new Error(`${message}\nErrors on ${pathname} while drawing:\n${errors.join('\n')}`, {
+    cause: error,
+  });
 }
 
 /**
@@ -181,9 +255,12 @@ export async function renderFeedImages(args: {
     const state = readState();
     const scale = state.options.feed ? state.options.feed.scale : 2;
     const base = normaliseBase(state.base);
-    const { server, origin } = await serve(dist, base);
-    const browser = await chromium.launch();
+    let server: Server | undefined;
+    let browser: FeedBrowser | undefined;
     try {
+      const served = await serve(dist, base);
+      server = served.server;
+      browser = await chromium.launch();
       const context = await browser.newContext({
         colorScheme: 'light',
         deviceScaleFactor: scale,
@@ -193,14 +270,19 @@ export async function renderFeedImages(args: {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       for (const [pathname, wanted] of pages) {
-        rendered += await renderPage(
-          page,
-          origin + pathname,
-          pathname,
-          wanted,
-          dist,
-          state.options.darkSelector,
-        );
+        errors.length = 0;
+        try {
+          rendered += await renderPage(
+            page,
+            served.origin + pathname,
+            pathname,
+            wanted,
+            dist,
+            state.options.darkSelector,
+          );
+        } catch (error) {
+          throw withPageErrors(error, pathname, errors);
+        }
         if (errors.length) {
           throw new Error(
             `astro-mermaid-kit: errors on ${pathname} while drawing feed images:\n` +
@@ -209,8 +291,13 @@ export async function renderFeedImages(args: {
         }
       }
     } finally {
-      await browser.close();
-      server.close();
+      try {
+        await browser?.close();
+      } catch (error) {
+        args.logger.warn(`could not close the browser that drew feed images: ${String(error)}`);
+      } finally {
+        if (server) stop(server);
+      }
     }
   }
   args.logger.info(`feed images: ${rendered} rendered, ${reused} reused`);
