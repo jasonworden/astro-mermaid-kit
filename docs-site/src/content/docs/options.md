@@ -104,7 +104,7 @@ What the integration adds to every page: `styles`, the stylesheet; `palette`, th
 properties; and `runtime`, the browser script. Each is `true` unless set, and `false` turns all
 three off. Turn off `styles` to import the stylesheet into your own cascade layer; turn off all
 three to keep diagram assets off pages without diagrams, and add the palette and the runtime back
-with `<MermaidAssets />`. Any other value throws. See
+with `<MermaidAssets />`. Any other value, or a sub-key that is not a boolean, throws. See
 [Where the assets go](../components/#where-the-assets-go).
 
 ## Pinned Mermaid settings

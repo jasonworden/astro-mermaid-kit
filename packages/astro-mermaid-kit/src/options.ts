@@ -88,12 +88,16 @@ function resolveInject(option: unknown): ResolvedOptions['inject'] {
   if (typeof option !== 'object' || option === null || Array.isArray(option)) {
     throw new Error('astro-mermaid-kit: inject must be a boolean or an object');
   }
-  const { styles, palette, runtime } = option as {
-    styles?: boolean;
-    palette?: boolean;
-    runtime?: boolean;
+  const values = option as Record<string, unknown>;
+  const key = (name: 'styles' | 'palette' | 'runtime'): boolean => {
+    const value = values[name];
+    if (value === undefined) return true;
+    if (typeof value !== 'boolean') {
+      throw new Error(`astro-mermaid-kit: inject.${name} must be a boolean`);
+    }
+    return value;
   };
-  return { styles: styles ?? true, palette: palette ?? true, runtime: runtime ?? true };
+  return { styles: key('styles'), palette: key('palette'), runtime: key('runtime') };
 }
 
 export function resolveOptions(user: MermaidKitOptions, env: SiteEnv): ResolvedOptions {

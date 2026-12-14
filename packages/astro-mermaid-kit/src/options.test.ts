@@ -221,6 +221,24 @@ describe('inject that is neither a boolean nor an object', () => {
   });
 });
 
+describe('inject sub-keys that are not booleans', () => {
+  it.each([
+    ['styles', null],
+    ['palette', 'false'],
+    ['runtime', 0],
+  ])('throws for inject.%s: %j', (key, value) => {
+    expect(() => resolveOptions({ inject: { [key]: value } } as never, plain)).toThrow(
+      `astro-mermaid-kit: inject.${key} must be a boolean`,
+    );
+  });
+
+  it('accepts a key left undefined', () => {
+    expect(resolveOptions({ inject: { styles: undefined } } as never, plain).inject.styles).toBe(
+      true,
+    );
+  });
+});
+
 describe('lightbox off', () => {
   it.each(['auto', 'shiki', 'expressive-code'] as const)(
     'turns the source view off too, whatever sourceView says (%s)',

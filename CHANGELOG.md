@@ -19,7 +19,7 @@ The first release, 0.1.0.
   which only the lightbox's `</>` button shows.
 - `inject`: `true` (the default), `false`, or `{ styles?, palette?, runtime? }`. It sets what the
   integration adds to every page: the stylesheet, the palette's custom properties and the browser
-  runtime. Any other value throws.
+  runtime. Any other value, or a non-boolean `styles`, `palette` or `runtime`, throws.
 - `<MermaidAssets />` adds the palette and the runtime where injection is off, as an inline
   `<style>` and the injected script's entry with its config in a JSON `<script>`. A page that
   includes it twice starts the runtime once. On a page rendered on demand it renders nothing and
