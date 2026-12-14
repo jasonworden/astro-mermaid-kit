@@ -253,6 +253,28 @@ describe('remarkMermaid', () => {
     });
   });
 
+  describe('a width and a side on the fence line', () => {
+    const source = 'flowchart LR\n  A --> B';
+    const withMeta = (meta: string) => `\`\`\`mermaid ${meta}\n${source}\n\`\`\``;
+
+    it('go on the figure and its caption, as a custom property and data-align', async () => {
+      const tree = await hast(withMeta('width="400" align="left"'));
+      for (const element of [
+        elements(tree, 'div', 'mermaid-figure')[0]!,
+        elements(tree, 'p', 'mermaid-caption')[0]!,
+      ]) {
+        expect(element.properties?.style).toBe('--mermaid-width:400px');
+        expect(element.properties?.dataAlign ?? element.properties?.['data-align']).toBe('left');
+      }
+      expect(textOf(elements(tree, 'pre', 'mermaid')[0]!)).toBe(source);
+    });
+
+    it('fail the page on a value that is not one', async () => {
+      await expect(hast(withMeta('width="wide"'))).rejects.toThrow(/width="wide" on a diagram/);
+      await expect(hast(withMeta('align="middle"'))).rejects.toThrow(/align="middle"/);
+    });
+  });
+
   describe('langs', () => {
     const source = 'flowchart LR\n  A --> B';
 

@@ -28,6 +28,15 @@ describe('parseFenceMeta', () => {
     expect(parseFenceMeta('title="diagram.mmd" {1,3}')).toEqual({});
   });
 
+  it('reads width and align beside a caption, in any order', () => {
+    expect(parseFenceMeta('align=left caption="Login flow" width="30rem"')).toEqual({
+      caption: 'Login flow',
+      width: '30rem',
+      align: 'left',
+    });
+    expect(parseFenceMeta('width=400')).toEqual({ width: '400' });
+  });
+
   it('takes the first of a repeated key', () => {
     expect(parseFenceMeta('caption="One" caption="Two"')).toEqual({ caption: 'One' });
   });

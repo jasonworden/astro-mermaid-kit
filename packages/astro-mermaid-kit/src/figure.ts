@@ -3,6 +3,7 @@ import { separatorAfter } from './captions.js';
 import type { CaptionWording } from './captions.js';
 import type { FenceMeta } from './fence-meta.js';
 import { inlineText, parseInline } from './inline-markdown.js';
+import { layoutAttributes } from './layout.js';
 import type { ResolvedOptions } from './options.js';
 
 /** A Markdown-tree node. `data.hName` / `data.hProperties` turn it into HTML. */
@@ -79,6 +80,7 @@ function buildCaption(
   figureClasses: string[],
   wording: CaptionWording,
   written: string | undefined,
+  layout: Record<string, string>,
 ): FigureNode | undefined {
   const authored = written?.trim() ? parseInline(written.trim()) : [];
   const showGenerated =
@@ -100,7 +102,7 @@ function buildCaption(
   }
   return {
     type: 'paragraph',
-    data: { hProperties: { className: ['mermaid-caption', ...figureClasses] } },
+    data: { hProperties: { className: ['mermaid-caption', ...figureClasses], ...layout } },
     children,
   };
 }
@@ -118,6 +120,8 @@ export function buildFigure(
   meta: FenceMeta = {},
 ): FigureNode[] {
   const { label } = diagramMeta(source, options.captionWording.types);
+  // The figure and its caption share the width and the side, so they stay together.
+  const layout = layoutAttributes(meta);
   const children: FigureNode[] = [
     element('pre', { className: ['mermaid'], 'data-diagram': source }, [
       slots.diagramSource(source),
@@ -132,11 +136,11 @@ export function buildFigure(
   }
   const figure = element(
     'div',
-    { className: ['mermaid-figure', ...options.figureClasses] },
+    { className: ['mermaid-figure', ...options.figureClasses], ...layout },
     children,
   );
   const caption = options.captions
-    ? buildCaption(source, options.figureClasses, options.captionWording, meta.caption)
+    ? buildCaption(source, options.figureClasses, options.captionWording, meta.caption, layout)
     : undefined;
   return caption ? [figure, caption] : [figure];
 }

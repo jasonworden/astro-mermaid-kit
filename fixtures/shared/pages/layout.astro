@@ -1,0 +1,20 @@
+---
+// One diagram's width and side: on a fence line (layout.md), and the same given to
+// <MermaidDiagram> as props.
+import { MermaidDiagram } from 'astro-mermaid-kit/components';
+import { Content } from './layout.md';
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Width and alignment">
+  <section id="markdown"><Content /></section>
+  <section id="component">
+    <MermaidDiagram code={'flowchart LR\n  Narrow --> Left'} width={240} align="left" />
+    <MermaidDiagram
+      code={'flowchart LR\n  Centred --> Diagram --> Caption'}
+      width="20rem"
+      caption="Twenty rem at most"
+    />
+    <MermaidDiagram code={'flowchart LR\n  On --> Right'} align="right" />
+  </section>
+</Base>
