@@ -11,7 +11,7 @@ const { entry } = Astro.props;
 const { Content } = await render(entry);
 ---
 
-<Base title={entry.data.title}>
+<Base title={entry.data.title} clientRouter>
   <h1>{entry.data.title}</h1>
   <Content />
 </Base>

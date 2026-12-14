@@ -3,3 +3,5 @@ dist/
 .astro/
 .superpowers/
 .worktrees/
+test-results/
+playwright-report/
