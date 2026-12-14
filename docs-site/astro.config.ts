@@ -47,6 +47,7 @@ export default defineConfig({
             'options',
             'palettes',
             'feeds',
+            'llms-txt',
             'validation',
             'components',
             'manual-setup',

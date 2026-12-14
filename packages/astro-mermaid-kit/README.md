@@ -647,8 +647,7 @@ on: injected assets are files.
 
 A feed route passes each post's rendered HTML to `feedHtml()`. Each figure and its caption become an
 image of the diagram, linked to the post. The example builds absolute links from `context.site`, so
-it needs Astro's `site` set in `astro.config`. For llms.txt files, which also turn pages back into
-text, see [llms.txt](#llmstxt).
+it needs Astro's `site` set in `astro.config`:
 
 ```ts
 // src/pages/rss.xml.ts
@@ -753,28 +752,6 @@ export const GET = () =>
 
 The kit's tests build this exact route. If your site already has a `public/_redirects`, move its
 lines into the route, as both would write the same file.
-
-## llms.txt
-
-Each diagram is in the page twice: drawn from `pre.mermaid`, and as highlighted source in the
-hidden source view (`.mermaid-source`). A tool that turns a page's HTML back into text sees both,
-so without a fix each diagram comes out twice: once as a fence with no language, once as a
-`mermaid` fence.
-
-With [starlight-llms-txt](https://delucis.github.io/starlight-llms-txt/), drop the drawn copy and
-keep the source view, which comes out as a `mermaid` fence:
-
-```ts
-// astro.config.mjs, in Starlight's plugins
-starlightLlmsTxt({ customSelectors: { all: ['pre.mermaid'] } });
-```
-
-- Use `pre.mermaid` alone. The plugin tests its selectors one element at a time, so
-  `.mermaid-figure > pre.mermaid` fails the build with "Expected selector without nesting".
-- With `lightbox: false` there is no source view, so this selector leaves the diagram out
-  altogether.
-
-For another HTML-to-text tool, do the same: remove `pre.mermaid` and keep `.mermaid-source`.
 
 ## Validation
 
