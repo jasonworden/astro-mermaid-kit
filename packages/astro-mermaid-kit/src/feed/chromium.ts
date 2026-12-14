@@ -29,6 +29,7 @@ export interface PageRegion {
 /** A Playwright `Page`. */
 export interface FeedPage {
   on(event: 'pageerror', listener: (error: Error) => void): unknown;
+  on(event: 'console', listener: (message: { type(): string; text(): string }) => void): unknown;
   /** `null` when the navigation stays in the same document. */
   goto(url: string): Promise<{ ok(): boolean; status(): number } | null>;
   locator(selector: string): FeedLocator;

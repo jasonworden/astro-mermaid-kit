@@ -1,6 +1,7 @@
 // Renders every `pre.mermaid` on the page for one colour mode. This file holds no colours
 // of its own: the client config carries the ready `mermaid.initialize()` object for each
 // mode.
+import { registerIconPacks } from './icons.js';
 import type { ClientConfig } from './index.js';
 
 export type Mode = 'light' | 'dark';
@@ -56,6 +57,8 @@ export function createRenderer(
       try {
         // Loaded on demand so pages without diagrams never download the library.
         const { default: mermaid } = await import('mermaid');
+        // Before the first run, so the first drawing already has its icons.
+        registerIconPacks(mermaid, config.iconPacks);
         mermaid.initialize(
           (mode === 'dark' ? config.dark : config.light) as Parameters<
             typeof mermaid.initialize

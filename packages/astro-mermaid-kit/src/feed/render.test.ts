@@ -48,6 +48,8 @@ interface FakeOptions {
   rects?: Record<string, Rect>;
   /** A script error the page reports, after which no diagram finishes drawing. */
   pageError?: string;
+  /** Console messages the page logs when it loads, as [type, text]. */
+  console?: Array<[string, string]>;
   launch?: 'reject';
   close?: 'reject';
 }
@@ -115,13 +117,18 @@ function fakeChromium(
     evaluate: async () => undefined as never,
   };
   let onError: ((error: Error) => void) | undefined;
+  let onConsole: ((message: { type(): string; text(): string }) => void) | undefined;
   const page: FeedPage = {
-    on: (_event, listener) => {
-      onError = listener;
-    },
+    on: ((event: string, listener: never) => {
+      if (event === 'console') onConsole = listener;
+      else onError = listener;
+    }) as FeedPage['on'],
     goto: async (url) => {
       seen.visited.push(url);
       if (options.pageError) onError?.(new Error(options.pageError));
+      for (const [type, text] of options.console ?? []) {
+        onConsole?.({ type: () => type, text: () => text });
+      }
       // The renderer's own server answers, so its status codes are real.
       const status = await statusOf(url);
       return { ok: () => status < 400, status: () => status };
@@ -346,6 +353,31 @@ describe('renderFeedImages', () => {
     )) as Error;
     expect(error.message).toMatch(/^astro-mermaid-kit: Timeout 15000ms exceeded/);
     expect(error.message).toMatch(/Errors on \/blog\/a\/ while drawing:\nmermaid is not defined/);
+  });
+
+  it('fails when an icon pack fails to load, so no image shows placeholder icons', async () => {
+    const { chromium } = fakeChromium([A], {
+      console: [
+        ['error', '[astro-mermaid-kit] Icon pack "logos" failed to load from /logos.json.'],
+      ],
+    });
+    vi.mocked(findChromium).mockResolvedValue(chromium);
+    record('https://x.test/blog/a/', A);
+    await expect(run()).rejects.toThrow(
+      /errors on \/blog\/a\/ while drawing feed images:\n\[astro-mermaid-kit\] Icon pack "logos"/,
+    );
+  });
+
+  it('ignores other console messages', async () => {
+    const { chromium } = fakeChromium([A], {
+      console: [
+        ['error', 'something unrelated'],
+        ['warning', '[astro-mermaid-kit] Icon pack "x" is a warning, not an error'],
+      ],
+    });
+    vi.mocked(findChromium).mockResolvedValue(chromium);
+    record('https://x.test/blog/a/', A);
+    expect(await run()).toEqual({ rendered: 1, reused: 0 });
   });
 
   it('closes the server when Chromium will not start', async () => {

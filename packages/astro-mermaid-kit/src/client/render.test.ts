@@ -7,6 +7,7 @@ import { createRenderer, currentMode } from './render.js';
 const mermaidApi = vi.hoisted(() => ({
   initialize: vi.fn(),
   run: vi.fn(),
+  registerIconPacks: vi.fn(),
 }));
 vi.mock('mermaid', () => ({ default: mermaidApi }));
 
@@ -234,5 +235,31 @@ describe('rendering with the kit init config', () => {
         }),
       }),
     );
+  });
+});
+
+describe('icon packs', () => {
+  const withPacks: ClientConfig = {
+    ...config,
+    iconPacks: [{ name: 'kit', icons: { icons: { box: { body: '<rect/>' } } } }],
+  };
+
+  it('does not register packs on a page without diagrams', async () => {
+    document.body.replaceChildren();
+    await createRenderer(withPacks).render('light');
+    expect(mermaidApi.registerIconPacks).not.toHaveBeenCalled();
+  });
+
+  it('registers the packs before the first run, and once for every later render', async () => {
+    const order: string[] = [];
+    mermaidApi.registerIconPacks.mockImplementation(() => order.push('register'));
+    mermaidApi.initialize.mockImplementation(() => order.push('initialize'));
+    const renderer = createRenderer(withPacks);
+    await renderer.render('light');
+    await renderer.render('dark');
+    expect(order).toEqual(['register', 'initialize', 'initialize']);
+    expect(mermaidApi.registerIconPacks).toHaveBeenCalledWith([
+      { name: 'kit', icons: { prefix: 'kit', icons: { box: { body: '<rect/>' } } } },
+    ]);
   });
 });

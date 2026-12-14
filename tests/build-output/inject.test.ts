@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FIXTURES, INJECT_OFF, page, parse } from './fixtures.js';
+import { FIXTURES, INJECT_OFF, page, pageScripts, parse } from './fixtures.js';
 import type { Doc } from './fixtures.js';
+import { fixtureIconPacks, KIT_ICON_COLOUR } from '../../fixtures/shared/icon-packs.js';
 
 const fixture = INJECT_OFF.fixture;
 const variant = join(fixture.dir, INJECT_OFF.outDir);
@@ -18,30 +19,6 @@ function pageCss(outDir: string, doc: Doc): string {
     read(outDir, link.getAttribute('href')!),
   );
   return [...inline, ...linked].join('\n');
-}
-
-/**
- * The code of every module script the page runs and the modules they import statically: what
- * loads with the page. Dynamic imports (Mermaid, the lightbox) are left out.
- */
-function pageScripts(outDir: string, doc: Doc): string[] {
-  const seen = new Set<string>();
-  const code: string[] = [];
-  const visit = (url: string) => {
-    if (seen.has(url)) return;
-    seen.add(url);
-    const js = read(outDir, url);
-    code.push(js);
-    for (const [, specifier] of js.matchAll(/(?:from|import)\s*["'`](\.\/[^"'`]+)["'`]/g)) {
-      visit(new URL(specifier!, `http://x${url}`).pathname);
-    }
-  };
-  for (const script of doc.querySelectorAll('script[type="module"]')) {
-    const src = script.getAttribute('src');
-    if (src) visit(src);
-    else code.push(script.textContent ?? '');
-  }
-  return code;
 }
 
 /** Only the kit's browser runtime logs with this prefix. */
@@ -67,6 +44,12 @@ describe(`inject: false on ${INJECT_OFF.name}`, () => {
     it('loads no kit script', () => {
       expect(pageScripts(variant, doc()).filter(isKitRuntime)).toEqual([]);
       expect(doc().querySelector('[data-astro-mermaid-kit-config]')).toBeNull();
+    });
+
+    it('carries no icon pack, inline or by URL', () => {
+      const all = page(fixture, route, variant) + pageScripts(variant, doc()).join('\n');
+      expect(all).not.toContain(KIT_ICON_COLOUR);
+      expect(all).not.toContain('kitremote.json');
     });
   });
 
@@ -106,6 +89,13 @@ describe(`inject: false on ${INJECT_OFF.name}`, () => {
       expect(config.darkSelector).toBe("html[data-theme='dark']");
       expect(config.light.theme).toBe('base');
       expect(config.dark.themeVariables.darkMode).toBe(true);
+    });
+
+    it('gives the runtime the icon packs, as data', () => {
+      const config = JSON.parse(
+        doc().querySelector('script[data-astro-mermaid-kit-config]')!.textContent!,
+      );
+      expect(config.iconPacks).toEqual(fixtureIconPacks());
     });
 
     it('does not load Mermaid or the lightbox with the page', () => {

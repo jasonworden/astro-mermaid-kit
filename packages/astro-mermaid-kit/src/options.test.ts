@@ -24,6 +24,7 @@ describe('resolveOptions', () => {
       validate: false,
       feed: { mode: 'image', format: 'png', scale: 2 },
       mermaidConfig: {},
+      iconPacks: [],
       autoRegister: true,
       inject: { styles: true, palette: true, runtime: true },
     });

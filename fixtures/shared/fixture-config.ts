@@ -1,5 +1,6 @@
 import type { AstroIntegration, AstroUserConfig } from 'astro';
 import type { MermaidKitOptions } from 'astro-mermaid-kit';
+import { fixtureIconPacks } from './icon-packs';
 
 /**
  * The integrations, with `mermaidKit()` first or last as `MERMAID_KIT_ORDER` says (`first`
@@ -17,6 +18,8 @@ export function placeKit(kit: AstroIntegration, others: AstroIntegration[]): Ast
  * on a fixture that sets no `markdown` options of its own.
  */
 export const shared: AstroUserConfig = {
+  // The URL icon pack is served from here.
+  publicDir: new URL('./public/', import.meta.url).pathname,
   compressHTML: process.env.MERMAID_KIT_COMPRESS_HTML === 'jsx' ? 'jsx' : true,
   ...(process.env.MERMAID_KIT_SYNTAX_HIGHLIGHT === 'false'
     ? { markdown: { syntaxHighlight: false } }
@@ -37,6 +40,7 @@ export const shared: AstroUserConfig = {
 export function kitOptions(): MermaidKitOptions {
   const parts = process.env.MERMAID_KIT_PARTS;
   return {
+    iconPacks: fixtureIconPacks(),
     ...(process.env.MERMAID_KIT_INJECT === 'false' ? { inject: false } : {}),
     ...(parts === 'off' ? { captions: false, lightbox: false, sourceView: false } : {}),
     ...(parts === 'no-lightbox' ? { lightbox: false } : {}),

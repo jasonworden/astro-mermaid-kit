@@ -1,6 +1,7 @@
 // The browser runtime: renders the page's Mermaid diagrams, re-renders them when the
 // colour mode changes, and adds the lightbox. It receives a ready config and runs in the
 // browser only, so it imports no Node module and none of the kit's palette code.
+import type { ResolvedIconPack } from '../icon-packs.js';
 import { createLightbox } from './lightbox.js';
 import { createRenderer, currentMode } from './render.js';
 
@@ -11,6 +12,8 @@ export interface ClientConfig {
   light: Record<string, unknown>;
   /** `mermaidInitConfig(o, 'dark')` */
   dark: Record<string, unknown>;
+  /** Registered with Mermaid before the first render. Absent when the site has none. */
+  iconPacks?: ResolvedIconPack[];
 }
 
 let started = false;

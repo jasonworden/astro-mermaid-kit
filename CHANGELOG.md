@@ -5,7 +5,19 @@ release may change options or markup.
 
 ## Unreleased
 
-The first release, 0.1.0.
+### Integration
+
+- `iconPacks`: Iconify icon sets for architecture diagrams and flowchart icon shapes, each a
+  `{ name, url }` the browser fetches on first use or a `{ name, icons }` with the JSON inline.
+  The runtime registers them with Mermaid before the first render, only on pages with a diagram,
+  and feed images show the same icons. Packs are checked at config time; a `loader` function is
+  refused, as it cannot be sent to the browser. A pack that fails to load logs one
+  `[astro-mermaid-kit]` error and leaves Mermaid's placeholder in place of its icons, and fails the
+  build while drawing feed images. (#7)
+
+## 0.1.0
+
+The first release.
 
 ### Integration
 

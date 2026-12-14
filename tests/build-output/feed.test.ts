@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import { JSDOM } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { findChromium } from '../../packages/astro-mermaid-kit/src/feed/chromium.js';
+import { KIT_ICON_COLOUR, KITREMOTE_ICON_COLOUR } from '../../fixtures/shared/icon-packs.js';
 import { FIXTURES, parse } from './fixtures.js';
 
 const run = promisify(execFile);
@@ -84,6 +85,58 @@ function feedItems(dist: string): Document[] {
   );
 }
 
+/** The third post's diagram is the one drawn with icons from both packs. */
+const iconImage = (dist: string) => {
+  const items = feedItems(dist);
+  const src = items[2]!.querySelector('img')!.src;
+  return join(dist, new URL(src).pathname.replace(/^\/docs\//, '/'));
+};
+
+/** How many pixels of each icon colour a PNG has, counted in Chromium. */
+async function iconPixels(file: string): Promise<{ inline: number; url: number }> {
+  const browser = await chromium!.launch();
+  try {
+    const page = await (
+      await browser.newContext({
+        colorScheme: 'light',
+        deviceScaleFactor: 1,
+        viewport: { width: 800, height: 600 },
+      })
+    ).newPage();
+    await page.goto('about:blank');
+    const data = `data:image/png;base64,${readFileSync(file).toString('base64')}`;
+    return await page.evaluate(
+      async ([src, colours]) => {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const context = canvas.getContext('2d')!;
+        context.drawImage(img, 0, 0);
+        const { data: px } = context.getImageData(0, 0, canvas.width, canvas.height);
+        const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+        const [a, b] = colours.map(rgb);
+        const near = (i: number, c: number[]) =>
+          Math.abs(px[i]! - c[0]!) < 8 &&
+          Math.abs(px[i + 1]! - c[1]!) < 8 &&
+          Math.abs(px[i + 2]! - c[2]!) < 8;
+        let inline = 0;
+        let url = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          if (near(i, a!)) inline++;
+          if (near(i, b!)) url++;
+        }
+        return { inline, url };
+      },
+      [data, [KIT_ICON_COLOUR, KITREMOTE_ICON_COLOUR]] as const,
+    );
+  } finally {
+    await browser.close();
+  }
+}
+
 const images = (items: Document[]) =>
   items.flatMap((doc) => [...doc.querySelectorAll('img')].map((img) => img.src));
 
@@ -119,6 +172,19 @@ describe(`feed images on satteri-ec${NEEDS_CHROMIUM}`, () => {
       expect(bytes.readUInt32BE(16)).toBeLessThan(2000);
     }
   });
+
+  it.skipIf(!chromium)(
+    'draws the icons from both packs, inline and by URL, into the image',
+    async () => {
+      for (const dist of [join(fixture.dir, 'dist'), outDir('base')]) {
+        const { inline, url } = await iconPixels(iconImage(dist));
+        // Each icon is about 80 px square at scale 2; a placeholder would have none of either.
+        expect(inline).toBeGreaterThan(1000);
+        expect(url).toBeGreaterThan(1000);
+      }
+    },
+    30_000,
+  );
 
   it.skipIf(!chromium)('names the images the same way in every build', () => {
     expect(imageFiles(outDir('again'))).toEqual(imageFiles(dist));
@@ -180,7 +246,34 @@ describe(`feed images on satteri-ec${NEEDS_CHROMIUM}`, () => {
       expect(root.getAttribute('viewBox')).toBeTruthy();
     }
     for (const src of images(feedItems(dist))) expect(src).toMatch(/\.svg$/);
+    const icons = readFileSync(iconImage(dist), 'utf8');
+    expect(icons).toContain(`fill="${KIT_ICON_COLOUR}"`);
+    expect(icons).toContain(`fill="${KITREMOTE_ICON_COLOUR}"`);
   });
+
+  it.skipIf(!chromium)(
+    'fails the build when an icon pack does not load',
+    async () => {
+      const failure = await run('pnpm', ['exec', 'astro', 'build', '--force'], {
+        cwd: fixture.dir,
+        env: {
+          ...buildEnv,
+          MERMAID_KIT_BROKEN_ICON_PACK: '1',
+          MERMAID_KIT_OUT: join(root, 'broken-pack', 'dist'),
+          MERMAID_KIT_CACHE: join(root, 'broken-pack', 'cache'),
+        },
+        maxBuffer: 64 * 1024 * 1024,
+      }).then(
+        () => undefined,
+        (error: { stdout: string; stderr: string }) => error.stdout + error.stderr,
+      );
+      expect(failure).toBeDefined();
+      expect(failure).toMatch(
+        /errors on \/blog\/third-post\/ while drawing feed images:\n\[astro-mermaid-kit\] Icon pack "kitremote" failed to load from \/icons\/missing\.json/,
+      );
+    },
+    120_000,
+  );
 });
 
 describe('feeds without images on satteri-ec', () => {

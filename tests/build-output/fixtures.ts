@@ -116,3 +116,27 @@ export function parse(html: string): Doc {
 export function asset(fixture: Fixture, url: string): string {
   return readFileSync(join(fixture.dir, 'dist', url), 'utf8');
 }
+
+/**
+ * The code of every module script the page runs and the modules they import statically: what
+ * loads with the page. Dynamic imports (Mermaid, the lightbox) are left out.
+ */
+export function pageScripts(outDir: string, doc: Doc): string[] {
+  const seen = new Set<string>();
+  const code: string[] = [];
+  const visit = (url: string) => {
+    if (seen.has(url)) return;
+    seen.add(url);
+    const js = readFileSync(join(outDir, url), 'utf8');
+    code.push(js);
+    for (const [, specifier] of js.matchAll(/(?:from|import)\s*["'`](\.\/[^"'`]+)["'`]/g)) {
+      visit(new URL(specifier!, `http://x${url}`).pathname);
+    }
+  };
+  for (const script of doc.querySelectorAll('script[type="module"]')) {
+    const src = script.getAttribute('src');
+    if (src) visit(src);
+    else code.push(script.textContent ?? '');
+  }
+  return code;
+}

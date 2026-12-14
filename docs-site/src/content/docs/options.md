@@ -18,6 +18,7 @@ mermaidKit({
   validate: false,
   feed: { mode: 'image', format: 'png', scale: 2 },
   mermaidConfig: {},
+  iconPacks: [],
   autoRegister: true,
   inject: true,
 });
@@ -139,6 +140,88 @@ See [Feeds](../feeds/). `scale` is the device pixel ratio PNGs are drawn at.
 Type: Mermaid config object. Default: `{}`.
 
 Deep-merged over the kit's pinned defaults (below). Objects merge. Arrays and other values replace.
+
+## `iconPacks`
+
+Type: `Array<{ name: string; url: string } | { name: string; icons: IconifyJSON }>`. Default: `[]`.
+
+Icon sets in [Iconify JSON](https://iconify.design/docs/types/iconify-json.html), for
+[architecture diagrams](https://mermaid.js.org/syntax/architecture.html) and
+[flowchart icon shapes](https://mermaid.js.org/syntax/flowchart.html#icon-shape). A pack's `name` is
+the prefix diagrams use: with a pack named `logos`, `service db(logos:postgresql)[Database]` draws
+the PostgreSQL logo. The runtime registers the packs with Mermaid before the first diagram on a page
+draws, and only on a page with a diagram. Feed images are drawn by the same runtime, so they show
+the same icons as the page.
+
+- `{ name, icons }`: the icon set itself. It needs no request. Use it for a site that shows a
+  handful of icons: take only those icons from an `@iconify-json/*` package at build time (below).
+- `{ name, url }`: the browser fetches the set's JSON the first time a diagram on the page uses one
+  of its icons, once per page. The URL is fetched as written, so a path from the domain root
+  includes the site's `base`. A whole set is large: `@iconify-json/logos` is 8.7 MB of JSON.
+
+Packs are sent to the browser as data, so a `loader` function is refused when the config loads.
+Each `name` must be an Iconify prefix (lowercase letters, digits and single hyphens) and appear
+once; each pack has exactly one of `url` (an http(s) URL or a path) and `icons` (with at least one
+icon); any other key throws.
+
+Inline icons travel in the runtime's config. With `inject: true` (the default) that config is part
+of the script every page loads, diagrams or not; with `<MermaidAssets />` it is only on the pages
+that include it. Keep an inline pack to the icons the site uses.
+
+### Taking a few icons from an icon set
+
+Install the set and Iconify's utilities as dev dependencies:
+
+```sh
+pnpm add -D @iconify-json/logos @iconify/utils
+```
+
+Then pick the icons in `astro.config.ts`. `getIcons()` leaves out a name the set does not have, so
+check that every one was found:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { getIcons } from '@iconify/utils';
+import { defineConfig } from 'astro/config';
+import mermaidKit from 'astro-mermaid-kit';
+
+// Read, not imported: Astro bundles its config, and an import would inline the whole set.
+const require = createRequire(import.meta.url);
+const logos = JSON.parse(readFileSync(require.resolve('@iconify-json/logos/icons.json'), 'utf8'));
+
+const names = ['astro-icon', 'cloudflare-icon', 'github-actions'];
+const icons = getIcons(logos, names);
+const missing = names.filter((name) => !icons?.icons[name]);
+if (!icons || missing.length) throw new Error(`not in @iconify-json/logos: ${missing.join(', ')}`);
+
+export default defineConfig({
+  integrations: [mermaidKit({ iconPacks: [{ name: 'logos', icons }] })],
+});
+```
+
+Only those icons reach the browser, in the runtime's config. [Icônes](https://icones.js.org/) lists
+every set and icon name.
+
+### When an icon does not draw
+
+A pack that fails to load logs one error starting with `[astro-mermaid-kit] Icon pack`, and its
+icons draw as Mermaid's blue "?" placeholder. Other icons and diagrams still draw. While drawing
+feed images, the same error fails the build, so a feed never shows placeholders. An icon name that
+is not in its pack also draws as the placeholder, without a kit error, so check names against the
+set.
+
+### Icons in light and dark mode
+
+The palette does not colour icons. Full-colour logo sets such as `logos` look the same in both
+modes, and a dark mark (Astro's rocket, GitHub's Octocat) can vanish on a dark page. Check each
+icon in both modes, and choose a variant that reads on both backgrounds. The kit does not recolour
+brand logos.
+
+Monochrome sets such as `simple-icons` draw with `currentColor`, which inside a figure is the
+colour of the text around the diagram, so they follow the mode. The [Gallery](../gallery/#architecture-with-icons) mixes the
+two: full-colour `logos` icons, and Astro's mark from `simple-icons`, because `logos:astro-icon` is
+a dark rocket that vanishes on a dark page.
 
 ## `autoRegister`
 
