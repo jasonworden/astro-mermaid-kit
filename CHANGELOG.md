@@ -43,3 +43,6 @@ Changes after the trial migrations of three sites:
 - `<MermaidDiagram>` takes optional `caption`, `sourceView` and `lightbox` props that leave that
   part out of one diagram. They cannot turn on a part the site config turned off. A diagram without
   an Enlarge button, from the prop or from `lightbox: false`, no longer shows the zoom-in cursor.
+- The stylesheet no longer restyles an Expressive Code source view (its rules apply only to the
+  kit's own plain or Shiki block), keeps mermaid-lightbox's gutter under a figure with no caption,
+  and leaves the caption keyword's box and the caption link's hover underline to the site.

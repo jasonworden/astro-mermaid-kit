@@ -44,7 +44,8 @@ uses the default.
 Type: `boolean`. Default: `true`.
 
 Adds "A flowchart in Mermaid" under each diagram, with links to the Mermaid docs. The links open in a
-new tab with `rel="noreferrer noopener"`.
+new tab with `rel="noreferrer noopener"`. The keyword is inline `code`, so it takes your site's own inline code style:
+style `.mermaid-caption code` to change it.
 
 ## `lightbox`
 
