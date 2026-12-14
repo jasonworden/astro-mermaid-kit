@@ -1,0 +1,15 @@
+{
+  "name": "fixture-satteri-ec",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "astro build --force"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "8.2.0",
+    "astro": "7.5.1",
+    "astro-expressive-code": "^0.44.4",
+    "astro-mermaid-kit": "workspace:*",
+    "mermaid": "^12.4.1"
+  }
+}

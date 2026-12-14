@@ -1,0 +1,28 @@
+---
+// The same sources as the Markdown pages of the same name, rendered by <MermaidDiagram>.
+import { MermaidDiagram } from 'astro-mermaid-kit/components';
+import flowchart from '../content/flowchart.md?raw';
+import htmlInSource from '../content/html-in-source.md?raw';
+import mindmapIndent from '../content/mindmap-indent.md?raw';
+import Base from '../layouts/Base.astro';
+
+/** The body of the page's only mermaid fence. */
+const fence = (markdown: string): string => /```mermaid\n([\s\S]*?)\n```/.exec(markdown)![1]!;
+
+const diagrams = {
+  flowchart: fence(flowchart),
+  'mindmap-indent': fence(mindmapIndent),
+  'html-in-source': fence(htmlInSource),
+};
+---
+
+<Base title="MermaidDiagram">
+  <h1>MermaidDiagram</h1>
+  {
+    Object.entries(diagrams).map(([id, code]) => (
+      <section id={id}>
+        <MermaidDiagram code={code} />
+      </section>
+    ))
+  }
+</Base>
