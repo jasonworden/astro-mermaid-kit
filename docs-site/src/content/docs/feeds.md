@@ -11,7 +11,8 @@ helper swaps each figure for an image of the diagram, drawn at build time.
 ## Use the helper
 
 A feed route passes each post's rendered HTML to `feedHtml()`. Each figure and its caption become an
-image of the diagram, linked to the post:
+image of the diagram, linked to the post. The example builds absolute links from `context.site`, so
+it needs Astro's `site` set in `astro.config`:
 
 ```ts
 // src/pages/rss.xml.ts
@@ -45,8 +46,10 @@ export const GET = async (context: APIContext) => {
 - `feedFigure(element, { url, mode?, format? })` swaps one `div.mermaid-figure` hast element and
   returns the nodes to put in its place. Its caption is a sibling, so removing it is up to you. Use
   it if you already walk the tree.
-- Both are async. `url` is the absolute URL of the post. `mode` and `format` default to the
-  integration's `feed` option.
+- Both are async. `url` is the absolute URL of the post; anything else throws. `mode` and `format`
+  default to the integration's `feed` option. `format` is `png` or `svg`.
+- Both need a prerendered feed route. Rendered on demand they throw, because the kit's build-time
+  state is not there.
 
 ## Modes
 
@@ -68,6 +71,12 @@ opens each page the feed links to in Playwright's Chromium in light mode, and sa
 the format and the scale, so the same diagram on two pages is one file. PNGs are cropped to the
 diagram plus 16px of padding. A diagram that overflows its box, or any render failure, fails the
 build, because the feed already links to the image. Only prerendered pages get images.
+
+Images are written under the site's `base`: with `base: '/docs/'`, to `dist/_mermaid/`, served at
+`/docs/_mermaid/`.
+
+`astro dev` does not draw feed images: the hook runs on build only, so in dev the feed's image links
+answer 404. Run `astro build` and `astro preview` to see them.
 
 ## Playwright
 

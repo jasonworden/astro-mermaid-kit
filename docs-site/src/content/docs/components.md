@@ -15,13 +15,22 @@ import { MermaidDiagram } from 'astro-mermaid-kit/components';
 <MermaidDiagram code={`flowchart TD\n  A --> B`} />
 ```
 
-It emits the same figure as a Markdown fence, with the same options: palette, captions, lightbox,
-and the rest.
+It emits the same figure as a Markdown fence. These options apply to it: `palette`, `darkSelector`,
+`captions`, `lightbox`, `figureClass`, `mermaidConfig` and `sourceView`. `validate` does not: the
+component does not check its diagram, so a broken one fails in the browser.
+
+The component needs a prerendered page. On a page rendered on demand it throws, because the kit's
+build-time state is not there.
 
 ## Source view
 
-Its source view always uses Astro's `<Code>` with the kit's grammar and the `github-dark` theme, on
-Expressive Code sites too, because a component cannot hand its code to Expressive Code.
+The source view follows `sourceView`:
+
+- Highlighted (the default): Astro's `<Code>` with the kit's grammar and the fixed `github-dark`
+  theme, on Expressive Code sites too, because a component cannot hand its code to Expressive Code.
+- `plain` (what `'auto'` picks with `syntaxHighlight: false`): an unhighlighted `pre > code`, as in
+  the Markdown figure.
+- `false`: no source view.
 
 ## `compressHTML`
 
@@ -34,4 +43,5 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({ compressHTML: true });
 ```
 
-The integration logs a warning while `compressHTML` is `'jsx'`.
+`<MermaidDiagram>` logs one warning per build, the first time it renders while `compressHTML` is
+`'jsx'`. Sites that never use it get no warning.

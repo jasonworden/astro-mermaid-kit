@@ -87,10 +87,11 @@ On a Shiki site the kit adds the grammar to `markdown.shikiConfig.langs` itself.
 
 Mermaid itself draws the diagrams, so the kit handles the types Mermaid 12 draws. ZenUML is the
 exception: it needs Mermaid's separate ZenUML plugin, which the kit does not load. The
-[Gallery](/gallery/) shows one diagram of each type.
+[Gallery](../gallery/) shows one diagram of each other type; `graph` is left out as an alias of
+`flowchart`.
 
 ## Next
 
-- [Options](/options/) lists every setting.
-- [Palettes](/palettes/) changes the colours.
-- [Feeds](/feeds/) puts diagrams in an RSS feed.
+- [Options](../options/) lists every setting.
+- [Palettes](../palettes/) changes the colours.
+- [Feeds](../feeds/) puts diagrams in an RSS feed.

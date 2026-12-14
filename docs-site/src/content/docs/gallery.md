@@ -1,12 +1,14 @@
 ---
 title: Gallery
-description: One diagram of every type the kit draws.
+description: One diagram of each type the kit draws, besides ZenUML.
 sidebar:
   order: 9
 ---
 
-One diagram of each type, each written as a plain `mermaid` fence. Each figure has its caption, the
-Enlarge button and the source view.
+One diagram of each type, each written as a plain `mermaid` fence: 26 diagrams. Two keywords are
+not shown: ZenUML, which needs Mermaid's separate ZenUML plugin that the kit does not load, and
+`graph`, an alias of `flowchart`. Each figure has its caption, the Enlarge button and the source
+view.
 
 ## Architecture
 

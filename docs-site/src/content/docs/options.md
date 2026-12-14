@@ -26,7 +26,7 @@ mermaidKit({
 
 Type: `'neutral' | 'rose-teal'`, or `{ preset?, light?, dark? }`. Default: `'neutral'`.
 
-See [Palettes](/palettes/). The palette is checked when the config loads: every colour must be
+See [Palettes](../palettes/). The palette is checked when the config loads: every colour must be
 six-digit hex, and `series` must hold eight distinct colours.
 
 ## `darkSelector`
@@ -71,13 +71,13 @@ Under Starlight the kit adds `not-content` itself.
 
 Type: `false | 'mermaid-lint' | { onInvalid: 'code-block' | 'error' }`. Default: `false`.
 
-See [Validation](/validation/).
+See [Validation](../validation/).
 
 ## `feed`
 
 Type: `false | { mode?, format?, scale? }`. Default: `{ mode: 'image', format: 'png', scale: 2 }`.
 
-See [Feeds](/feeds/). `scale` is the device pixel ratio PNGs are drawn at.
+See [Feeds](../feeds/). `scale` is the device pixel ratio PNGs are drawn at.
 
 ## `mermaidConfig`
 
@@ -89,7 +89,7 @@ Deep-merged over the kit's pinned defaults (below). Objects merge. Arrays and ot
 
 Type: `boolean`. Default: `true`.
 
-`false` leaves the Markdown plugin for you to add. See [Manual setup](/manual-setup/).
+`false` leaves the Markdown plugin for you to add. See [Manual setup](../manual-setup/).
 
 ## Pinned Mermaid settings
 

@@ -4,13 +4,14 @@ import mermaidKit from 'astro-mermaid-kit';
 import { mermaidGrammar } from 'astro-mermaid-kit/grammar';
 
 // The docs site is built with the kit: Starlight on Astro's default Sätteri processor, with the
-// kit's defaults. `site` is not set because the address is undecided.
+// kit's defaults and validation on, so the site exercises what it documents. `site` is not set
+// because the address is undecided.
 export default defineConfig({
   // The kit's `<MermaidDiagram>` needs lossless HTML; Markdown fences do not, but it keeps the
   // build free of the integration's warning.
   compressHTML: true,
   integrations: [
-    mermaidKit(),
+    mermaidKit({ validate: 'mermaid-lint' }),
     starlight({
       title: 'astro-mermaid-kit',
       expressiveCode: { shiki: { langs: [mermaidGrammar] } },

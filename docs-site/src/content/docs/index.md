@@ -6,10 +6,10 @@ hero:
   tagline: Write a mermaid code fence. Get a figure with a caption, an Enlarge button and a source view.
   actions:
     - text: Get started
-      link: /getting-started/
+      link: getting-started/
       icon: right-arrow
-    - text: See every diagram type
-      link: /gallery/
+    - text: See the diagram types
+      link: gallery/
       variant: minimal
 ---
 

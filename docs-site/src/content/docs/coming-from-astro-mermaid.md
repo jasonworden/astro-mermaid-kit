@@ -28,4 +28,4 @@ export default defineConfig({
 - `iconPacks` and the ELK layout: not supported in the first release.
 - `enableLog`: no equivalent. The kit logs only errors.
 
-See [Options](/options/) for every setting and [Palettes](/palettes/) for colours.
+See [Options](../options/) for every setting and [Palettes](../palettes/) for colours.
