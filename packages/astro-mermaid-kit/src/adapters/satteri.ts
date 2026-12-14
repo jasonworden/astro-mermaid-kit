@@ -8,6 +8,7 @@ import type {
   MdastVisitorContext,
   PluginFactoryContext,
 } from 'satteri';
+import { parseFenceMeta } from '../fence-meta.js';
 import { buildFigure } from '../figure.js';
 import {
   adapterOptions,
@@ -41,7 +42,7 @@ export function satteriMermaid(
   const onInvalid = o.onInvalid ?? warnInvalid;
 
   const replace = (node: Readonly<Code>, ctx: MdastVisitorContext): void => {
-    const nodes = buildFigure(node.value, figure, slots);
+    const nodes = buildFigure(node.value, figure, slots, parseFenceMeta(node.meta));
     ctx.replaceNode(node, nodes as Custom[] as MdastContent[]);
   };
 

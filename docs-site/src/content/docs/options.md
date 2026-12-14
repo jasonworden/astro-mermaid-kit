@@ -43,7 +43,7 @@ uses the default.
 
 ## `captions`
 
-Type: `boolean | { mermaidLink?: boolean; types?: Record<string, { label?, before?, after?, article?, labelArticle?, docUrl? }> }`.
+Type: `boolean | { mermaidLink?: boolean; types?: Record<string, { label?, before?, after?, article?, labelArticle?, docUrl? }>; generated?: 'always' | 'unless-written' | 'never'; order?: 'written-first' | 'generated-first'; separator?: string }`.
 Default: `true`.
 
 Adds "A flowchart in Mermaid" under each diagram, with links to the Mermaid docs. The links open in a
@@ -98,7 +98,73 @@ mermaidKit({
   link for a built-in type and to Mermaid's syntax reference for a new one.
 - Any other field, and any malformed value, fails when the config loads, with an
   `astro-mermaid-kit: captions…` error.
-- The wording is per diagram type, for the whole site; a caption is never written per diagram.
+- The wording is per diagram type, for the whole site. A caption for one diagram is written on
+  its fence: see [Captions written per diagram](#captions-written-per-diagram).
+
+### Captions written per diagram
+
+A fence can carry its own caption, after the language on its opening line. It shows beside the
+generated one:
+
+````md
+```mermaid caption="Login flow"
+flowchart LR
+  Visitor --> Login
+```
+````
+
+That reads "Login flow. A `flowchart` in Mermaid". [`<MermaidDiagram>`](../components/) takes the
+same text as its `caption` prop, and any HTML in its `caption` slot.
+
+The caption is inline Markdown: `[links](/specs/auth)`, `**strong**`, `*emphasis*` and inline code.
+HTML in it shows as text, since the kit never builds markup from a string. Write the value in
+double or single quotes, with `\"` for a double quote inside double quotes; a single word needs
+none. Other text on the line, such as a highlighter's `title="…"` or `{1,3}`, is left alone.
+
+Two limits come from Markdown itself:
+
+- A fence line is one line, so a caption cannot hold a line break.
+- The line of a backtick fence cannot hold a backtick. For inline code in a caption, open and
+  close the fence with `~~~`. Prettier turns tildes back into backticks, so put
+  `<!-- prettier-ignore -->` on the line above that fence.
+
+Three keys of the `captions` object say how the two parts share the line:
+
+```ts
+mermaidKit({
+  captions: {
+    // Where the generated caption shows: 'always' (default), 'unless-written' or 'never'.
+    generated: 'always',
+    // Which part comes first: 'written-first' (default) or 'generated-first'.
+    order: 'written-first',
+    // The text between them. Default '. '.
+    separator: '. ',
+  },
+});
+```
+
+- `generated: 'unless-written'` shows a written caption alone, and keeps the generated one under
+  diagrams without one. `'never'` shows only written captions.
+- `order: 'generated-first'` with `separator: ': '` reads "A `flowchart` in Mermaid: Login flow".
+- After a written caption that ends in `.`, `!`, `?`, `:`, `;` or `,`, a separator that starts
+  with one of them loses it: "Is it done? A `sequenceDiagram` in Mermaid".
+- `captions: false` turns off written captions too.
+
+Each part is a `span` inside `p.mermaid-caption`: `mermaid-caption-text` for the written caption,
+`mermaid-caption-separator` and `mermaid-caption-type`. A diagram without a written caption keeps
+the paragraph it always had, with no spans. To put the two parts on separate lines:
+
+```css
+.mermaid-caption-separator {
+  display: none;
+}
+.mermaid-caption-type {
+  display: block;
+}
+```
+
+The Enlarge button's label and the feed's alt text still come from the diagram's type, or from
+`accTitle` and `accDescr` in the feed.
 
 ## `lightbox`
 

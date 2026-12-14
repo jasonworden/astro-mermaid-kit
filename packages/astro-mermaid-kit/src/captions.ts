@@ -34,12 +34,46 @@ export interface CaptionOptions {
    * (`xychart-beta` and `xychart` are one key; `my-chart` is `my`).
    */
   types?: Record<string, CaptionTypeOptions>;
+  /**
+   * Where the generated type caption ("A flowchart in Mermaid") shows. `'always'` (the default):
+   * under every diagram, beside the author's caption where one is written. `'unless-written'`:
+   * only under a diagram without a written caption. `'never'`: only written captions show.
+   */
+  generated?: CaptionGenerated;
+  /** Which part comes first when a diagram has both. Default `'written-first'`. */
+  order?: CaptionOrder;
+  /**
+   * The text between the two parts. Default `'. '`. After a written caption that ends in
+   * punctuation, a separator's own leading punctuation is dropped: "Done! A flowchart".
+   */
+  separator?: string;
 }
+
+export type CaptionGenerated = 'always' | 'unless-written' | 'never';
+export type CaptionOrder = 'written-first' | 'generated-first';
 
 /** The resolved wording: plain data, carried in the build-state file. */
 export interface CaptionWording {
   mermaidLink: boolean;
   types: CaptionTypes;
+  generated: CaptionGenerated;
+  order: CaptionOrder;
+  separator: string;
+}
+
+/** How a written caption and the generated one share the line, until a site says otherwise. */
+const LAYOUT = { generated: 'always', order: 'written-first', separator: '. ' } as const;
+const GENERATED: readonly string[] = ['always', 'unless-written', 'never'];
+const ORDER: readonly string[] = ['written-first', 'generated-first'];
+
+/**
+ * The separator after `written`, the author's caption as plain text: as given, or without its
+ * leading punctuation mark when the caption already ends in one.
+ */
+export function separatorAfter(written: string, separator: string): string {
+  return /[.!?:;,]\s*$/.test(written) && /^[.!?:;,]/.test(separator)
+    ? separator.slice(1)
+    : separator;
 }
 
 const FIELDS = ['label', 'before', 'after', 'article', 'labelArticle', 'docUrl'] as const;
@@ -141,13 +175,22 @@ export function resolveCaptions(option: unknown): {
   if (option === undefined || typeof option === 'boolean') {
     return {
       captions: option ?? true,
-      captionWording: brand({ mermaidLink: true, types: BUILT_IN_TYPES }),
+      captionWording: brand({ mermaidLink: true, types: BUILT_IN_TYPES, ...LAYOUT }),
     };
   }
   if (!isObject(option)) fail(' must be a boolean or an object');
-  const { mermaidLink, types } = option;
+  const { mermaidLink, types, generated, order, separator } = option;
   if (mermaidLink !== undefined && typeof mermaidLink !== 'boolean') {
     fail('.mermaidLink must be a boolean');
+  }
+  if (generated !== undefined && !GENERATED.includes(generated as string)) {
+    fail(".generated must be 'always', 'unless-written' or 'never'");
+  }
+  if (order !== undefined && !ORDER.includes(order as string)) {
+    fail(".order must be 'written-first' or 'generated-first'");
+  }
+  if (separator !== undefined && typeof separator !== 'string') {
+    fail('.separator must be a string');
   }
   if (types !== undefined && !isObject(types)) fail('.types must be an object');
   // Own properties only, set with fromEntries so a `__proto__` key stays an ordinary key.
@@ -166,6 +209,9 @@ export function resolveCaptions(option: unknown): {
     captionWording: brand({
       mermaidLink: mermaidLink ?? true,
       types: Object.fromEntries([...Object.entries(BUILT_IN_TYPES), ...entries]),
+      generated: (generated as CaptionGenerated | undefined) ?? LAYOUT.generated,
+      order: (order as CaptionOrder | undefined) ?? LAYOUT.order,
+      separator: (separator as string | undefined) ?? LAYOUT.separator,
     }),
   };
 }

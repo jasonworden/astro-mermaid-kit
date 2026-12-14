@@ -24,6 +24,18 @@ build-time state is not there.
 
 ## Leaving a part out
 
+`caption` takes this diagram's own caption, as a fence takes `caption="…"`: inline Markdown, shown
+beside the generated caption as the [`captions`](../options/#captions-written-per-diagram) option says. For any HTML or
+components, fill the `caption` slot, which wins over the string:
+
+```astro
+<MermaidDiagram code={code} caption="Login flow, from the [auth spec](/specs/auth)" />
+
+<MermaidDiagram code={code}>
+  <Fragment slot="caption">Login flow, from the <a href="/specs/auth">auth spec</a></Fragment>
+</MermaidDiagram>
+```
+
 Three optional props turn a part off for one diagram: `caption={false}`, `sourceView={false}` and
 `lightbox={false}`. They cannot turn on a part the site config turned off. The source view is
 shown only by the lightbox's `</>` button, so `lightbox={false}` leaves out the source view too.

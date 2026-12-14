@@ -208,6 +208,51 @@ describe('remarkMermaid', () => {
     expect(out).toContain('<code class="language-js">');
   });
 
+  describe('a caption on the fence line', () => {
+    const source = 'flowchart LR\n  A --> B';
+    const withMeta = (meta: string, tick = '```') => `${tick}mermaid ${meta}\n${source}\n${tick}`;
+
+    it('shows beside the generated caption, as inline Markdown', async () => {
+      const tree = await hast(withMeta('caption="The [login](/login) **flow**"'));
+      const [caption] = elements(tree, 'p', 'mermaid-caption');
+      expect(textOf(caption!)).toBe('The login flow. A flowchart in Mermaid');
+      const [written] = elements(caption!, 'span', 'mermaid-caption-text');
+      expect(elements(written!, 'a')[0]!.properties?.href).toBe('/login');
+      expect(textOf(elements(written!, 'strong')[0]!)).toBe('flow');
+      expect(elements(caption!, 'span', 'mermaid-caption-type')).toHaveLength(1);
+      expect(textOf(elements(tree, 'pre', 'mermaid')[0]!)).toBe(source);
+    });
+
+    it('keeps HTML in the caption as text', async () => {
+      const tree = await hast(withMeta('caption="<b>bold</b> & <script>x</script>"'));
+      const [written] = elements(tree, 'span', 'mermaid-caption-text');
+      expect(textOf(written!)).toBe('<b>bold</b> & <script>x</script>');
+      expect(childElements(written!)).toHaveLength(0);
+    });
+
+    it('reads inline code from a tilde fence, whose line may hold backticks', async () => {
+      const tree = await hast(withMeta('caption="Run `build` first"', '~~~'));
+      const [written] = elements(tree, 'span', 'mermaid-caption-text');
+      expect(textOf(elements(written!, 'code')[0]!)).toBe('build');
+    });
+
+    it('follows the captions option: order, separator and which parts show', async () => {
+      const tree = await hast(withMeta('caption="Login"'), {
+        captions: { order: 'generated-first', separator: ': ', mermaidLink: false },
+      });
+      expect(textOf(elements(tree, 'p', 'mermaid-caption')[0]!)).toBe('A flowchart: Login');
+      const alone = await hast(withMeta('caption="Login"'), { captions: { generated: 'never' } });
+      expect(textOf(elements(alone, 'p', 'mermaid-caption')[0]!)).toBe('Login');
+      const off = await hast(withMeta('caption="Login"'), { captions: false });
+      expect(elements(off, 'p', 'mermaid-caption')).toHaveLength(0);
+    });
+
+    it('leaves other meta alone', async () => {
+      const tree = await hast(withMeta('title="x" {1}'));
+      expect(textOf(elements(tree, 'p', 'mermaid-caption')[0]!)).toBe('A flowchart in Mermaid');
+    });
+  });
+
   describe('langs', () => {
     const source = 'flowchart LR\n  A --> B';
 

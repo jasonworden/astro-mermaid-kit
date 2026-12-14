@@ -39,7 +39,8 @@ export const shared: AstroUserConfig = {
  * `MERMAID_KIT_PARTS=off` turns captions, the lightbox and the source view off.
  * `MERMAID_KIT_PARTS=no-lightbox` turns only the lightbox off.
  * `MERMAID_KIT_CAPTIONS=custom` rewords the flowchart and mindmap captions, adds a `wardley`
- * type and drops the " in Mermaid" link.
+ * type, drops the " in Mermaid" link, and puts the generated caption before a written one, with
+ * ": " between them.
  */
 export function kitOptions(): MermaidKitOptions {
   const parts = process.env.MERMAID_KIT_PARTS;
@@ -54,6 +55,9 @@ export function kitOptions(): MermaidKitOptions {
       ? {
           captions: {
             mermaidLink: false,
+            // On /written-caption/: "A process flowchart: Login flow".
+            order: 'generated-first',
+            separator: ': ',
             types: {
               flowchart: {
                 label: 'process map',

@@ -114,6 +114,10 @@ p.mermaid-caption {
 .mermaid-caption a:hover {
   color: var(--mermaid-text);
 }
+/* The caption is italic, so emphasis in a written caption is set upright. */
+.mermaid-caption-text em {
+  font-style: normal;
+}
 /* Caption keywords are inline code: a boxy dotted outline rather than a filled
    chip. Code inside a link stays inline, so the link's underline and hover
    colour run through it, and it stays italic like the rest of the caption.

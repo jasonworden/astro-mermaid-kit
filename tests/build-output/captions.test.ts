@@ -105,6 +105,21 @@ describe.each(fixtures)('custom caption wording on $name', (fixture) => {
     }
   });
 
+  it("puts the generated caption first, with the site's separator, as a fence and a component", () => {
+    const page = doc('written-caption');
+    for (const id of ['markdown', 'component']) {
+      const [first, , third] = [...page.querySelectorAll(`#${id} p.mermaid-caption`)];
+      expect(first!.textContent).toBe('A process flowchart: Login flow');
+      expect([...first!.children].map((part) => part.className)).toEqual([
+        'mermaid-caption-type',
+        'mermaid-caption-separator',
+        'mermaid-caption-text',
+      ]);
+      // Generated first, so the separator is kept whole after it.
+      expect(third!.textContent).toBe('A sequenceDiagram: Is it done?');
+    }
+  });
+
   it('leaves graph, a separate entry from flowchart, with its built-in wording', () => {
     check(doc('graph').querySelector('div.mermaid-figure')!, {
       text: 'A graph flowchart',

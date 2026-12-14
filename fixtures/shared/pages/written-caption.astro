@@ -1,0 +1,30 @@
+---
+// Captions written per diagram: on a fence line (written-caption.md), and the same ones given to
+// <MermaidDiagram> as a string, then one in the component's `caption` slot.
+import { MermaidDiagram } from 'astro-mermaid-kit/components';
+import { Content } from './written-caption.md';
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Written captions">
+  <section id="markdown"><Content /></section>
+  <section id="component">
+    <MermaidDiagram code={'flowchart LR\n  Visitor --> Login'} caption="Login flow" />
+    <MermaidDiagram
+      code={'flowchart LR\n  Spec --> Draft'}
+      caption="From the [auth spec](/specs/auth), a **draft** with *open* `TODO` items & <b>no</b> HTML"
+    />
+    <MermaidDiagram code={'sequenceDiagram\n  Alice->>Bob: Done?'} caption="Is it done?" />
+    <MermaidDiagram code={'flowchart LR\n  Plain --> Caption'} />
+  </section>
+  <section id="slot">
+    <MermaidDiagram code={'flowchart LR\n  Slot --> Caption'} caption="The slot wins over this">
+      <Fragment slot="caption">Any <abbr title="HyperText Markup Language">HTML</abbr>, with a <a href="/specs/auth" class="spec">link</a></Fragment>
+    </MermaidDiagram>
+  </section>
+  <section id="off">
+    <MermaidDiagram code={'flowchart LR\n  No --> Caption'} caption={false}>
+      <Fragment slot="caption">Not shown</Fragment>
+    </MermaidDiagram>
+  </section>
+</Base>

@@ -5,6 +5,20 @@ release may change options or markup.
 
 ## Unreleased
 
+### Captions
+
+- A fence can carry its own caption: ` ```mermaid caption="Login flow" `. It is inline
+  Markdown (links, strong, emphasis, code), built from tree nodes like the rest of the figure, and
+  shows beside the generated one: "Login flow. A `flowchart` in Mermaid". A diagram without one is
+  unchanged. (#2)
+- `<MermaidDiagram>` takes the same text as a string `caption` prop, and any HTML in a `caption`
+  slot. `caption={false}` still leaves the caption out. (#2)
+- `captions.generated` (`'always'`, `'unless-written'` or `'never'`), `captions.order`
+  (`'written-first'` or `'generated-first'`) and `captions.separator` (default `'. '`) set how a
+  written caption and the generated one share the line. Each part is in a span
+  (`mermaid-caption-text`, `mermaid-caption-separator`, `mermaid-caption-type`) for a site's CSS.
+  (#2)
+
 ### Integration
 
 - `langs`: the fence languages that become figures, `['mermaid']` by default. `['mermaid', 'mmd']`

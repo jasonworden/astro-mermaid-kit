@@ -97,6 +97,97 @@ describe('buildFigure', () => {
     expect(build('kanban', { ...all, captions: false })).toHaveLength(1);
   });
 
+  describe('a written caption', () => {
+    const source = 'kanban\n  todo';
+    const written = (meta: { caption?: string }, captions: unknown = true) =>
+      buildFigure(source, { ...all, ...resolveCaptions(captions) }, slots, meta) as unknown as El[];
+    const parts = (caption: El) =>
+      (caption.children ?? []).map((part) => [
+        (part.data?.hProperties?.className as string[] | undefined)?.[0],
+        part.data?.hName,
+      ]);
+    const [, generated] = build(source) as [El, El];
+
+    it('goes first, then the separator and the generated caption, each in a span', () => {
+      const [, caption] = written({ caption: 'Sprint **board**' }) as [El, El];
+      expect(caption.data?.hProperties?.className).toEqual(['mermaid-caption']);
+      expect(parts(caption)).toEqual([
+        ['mermaid-caption-text', 'span'],
+        ['mermaid-caption-separator', 'span'],
+        ['mermaid-caption-type', 'span'],
+      ]);
+      const [text, separator, type] = caption.children as [El, El, El];
+      expect(text.children).toEqual([
+        { type: 'text', value: 'Sprint ' },
+        { type: 'strong', children: [{ type: 'text', value: 'board' }] },
+      ]);
+      expect(separator.children).toEqual([{ type: 'text', value: '. ' }]);
+      expect(type.children).toEqual(generated.children);
+    });
+
+    it('leaves the generated caption as it was without one, or with an empty one', () => {
+      for (const meta of [{}, { caption: '' }, { caption: '   ' }]) {
+        expect(written(meta)[1]).toEqual(generated);
+      }
+    });
+
+    it("drops the separator's punctuation after a caption that ends in its own", () => {
+      const [, caption] = written({ caption: 'Is the [board](/b) done?' }) as [El, El];
+      expect(caption.children?.[1]?.children).toEqual([{ type: 'text', value: ' ' }]);
+    });
+
+    it('goes last with order: generated-first, and the separator is kept whole', () => {
+      const [, caption] = written(
+        { caption: 'Done?' },
+        { order: 'generated-first', separator: ': ' },
+      ) as [El, El];
+      expect(parts(caption).map(([name]) => name)).toEqual([
+        'mermaid-caption-type',
+        'mermaid-caption-separator',
+        'mermaid-caption-text',
+      ]);
+      expect(caption.children?.[1]?.children).toEqual([{ type: 'text', value: ': ' }]);
+    });
+
+    it('has no separator span with an empty separator', () => {
+      const [, caption] = written({ caption: 'Board' }, { separator: '' }) as [El, El];
+      expect(parts(caption).map(([name]) => name)).toEqual([
+        'mermaid-caption-text',
+        'mermaid-caption-type',
+      ]);
+    });
+
+    it("stands alone with generated: 'unless-written', which still captions other diagrams", () => {
+      const [, caption] = written({ caption: 'Board' }, { generated: 'unless-written' }) as [
+        El,
+        El,
+      ];
+      expect(parts(caption)).toEqual([['mermaid-caption-text', 'span']]);
+      expect(written({}, { generated: 'unless-written' })[1]).toEqual(generated);
+    });
+
+    it("is the only caption with generated: 'never'", () => {
+      const [, caption] = written({ caption: 'Board' }, { generated: 'never' }) as [El, El];
+      expect(parts(caption)).toEqual([['mermaid-caption-text', 'span']]);
+      expect(written({}, { generated: 'never' })).toHaveLength(1);
+    });
+
+    it('does not show with captions: false', () => {
+      expect(written({ caption: 'Board' }, false)).toHaveLength(1);
+    });
+
+    it('takes the figure classes, and leaves the Enlarge label to the diagram type', () => {
+      const [figure, caption] = buildFigure(
+        source,
+        { ...all, figureClasses: ['not-prose'] },
+        slots,
+        { caption: 'Board' },
+      ) as unknown as [El, El];
+      expect(caption.data?.hProperties?.className).toEqual(['mermaid-caption', 'not-prose']);
+      expect(figure.children?.[1]?.data?.hProperties?.['aria-label']).toBe('Enlarge kanban board');
+    });
+  });
+
   it('words the caption and the Enlarge label from a site table', () => {
     const wording = resolveCaptions({
       types: { kanban: { label: 'task board', before: 'task ', after: '' } },
