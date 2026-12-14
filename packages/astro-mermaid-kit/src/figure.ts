@@ -1,5 +1,8 @@
 import { diagramMeta, enlargeButtonAttributes } from './diagram-meta.js';
+import { separatorAfter } from './captions.js';
 import type { CaptionWording } from './captions.js';
+import type { FenceMeta } from './fence-meta.js';
+import { inlineText, parseInline } from './inline-markdown.js';
 import type { ResolvedOptions } from './options.js';
 
 /** A Markdown-tree node. `data.hName` / `data.hProperties` turn it into HTML. */
@@ -41,11 +44,8 @@ const externalLink = (url: string, children: FigureNode[]): FigureNode => ({
   children,
 });
 
-function buildCaption(
-  source: string,
-  figureClasses: string[],
-  wording: CaptionWording,
-): FigureNode {
+/** The generated part: "A `flowchart` in Mermaid", with its links. */
+function generatedCaption(source: string, wording: CaptionWording): FigureNode[] {
   const { label, docUrl, article, before, keyword, after } = diagramMeta(source, wording.types);
   // "A user `journey`", "A `kanban` board": the exact keyword is code, the words around it
   // keep the caption descriptive. Unknown types read "A diagram".
@@ -56,29 +56,66 @@ function buildCaption(
         ...(after ? [text(after)] : []),
       ]
     : [text(label)];
+  return [
+    text(`${article} `),
+    externalLink(docUrl, typeText),
+    ...(wording.mermaidLink
+      ? [text(' in '), externalLink('https://mermaid.js.org/intro/', [text('Mermaid')])]
+      : []),
+  ];
+}
+
+const span = (name: string, children: FigureNode[]): FigureNode =>
+  element('span', { className: [`mermaid-caption-${name}`] }, children);
+
+/**
+ * The caption paragraph, or nothing. Without a written caption it is the generated one, as it
+ * always was. With one, each part is in a span of its own (`mermaid-caption-text`,
+ * `mermaid-caption-separator`, `mermaid-caption-type`), so a site's CSS can restyle or break
+ * them; `wording` says which parts show and in what order.
+ */
+function buildCaption(
+  source: string,
+  figureClasses: string[],
+  wording: CaptionWording,
+  written: string | undefined,
+): FigureNode | undefined {
+  const authored = written?.trim() ? parseInline(written.trim()) : [];
+  const showGenerated =
+    wording.generated === 'always' || (wording.generated !== 'never' && authored.length === 0);
+  let children: FigureNode[];
+  if (authored.length === 0) {
+    if (!showGenerated) return undefined;
+    children = generatedCaption(source, wording);
+  } else if (!showGenerated) {
+    children = [span('text', authored)];
+  } else {
+    const writtenFirst = wording.order === 'written-first';
+    const separator = writtenFirst
+      ? separatorAfter(inlineText(authored), wording.separator)
+      : wording.separator;
+    const parts = [span('text', authored), span('type', generatedCaption(source, wording))];
+    if (!writtenFirst) parts.reverse();
+    children = [parts[0]!, ...(separator ? [span('separator', [text(separator)])] : []), parts[1]!];
+  }
   return {
     type: 'paragraph',
     data: { hProperties: { className: ['mermaid-caption', ...figureClasses] } },
-    children: [
-      text(`${article} `),
-      externalLink(docUrl, typeText),
-      ...(wording.mermaidLink
-        ? [text(' in '), externalLink('https://mermaid.js.org/intro/', [text('Mermaid')])]
-        : []),
-    ],
+    children,
   };
 }
 
 /**
  * The nodes that replace a `mermaid` fence: a `div.mermaid-figure` holding the diagram, its
  * Enlarge button and a hidden copy of the source, then a caption paragraph. Each part the
- * options turn off is left out. The markup is built from nodes, never an HTML string, so the
- * pipeline escapes the source.
+ * options turn off is left out. `meta` is what the fence line set for this diagram. The markup is
+ * built from nodes, never an HTML string, so the pipeline escapes the source and the caption.
  */
 export function buildFigure(
   source: string,
   options: FigureOptions,
   slots: FigureSlots,
+  meta: FenceMeta = {},
 ): FigureNode[] {
   const { label } = diagramMeta(source, options.captionWording.types);
   const children: FigureNode[] = [
@@ -98,7 +135,8 @@ export function buildFigure(
     { className: ['mermaid-figure', ...options.figureClasses] },
     children,
   );
-  return options.captions
-    ? [figure, buildCaption(source, options.figureClasses, options.captionWording)]
-    : [figure];
+  const caption = options.captions
+    ? buildCaption(source, options.figureClasses, options.captionWording, meta.caption)
+    : undefined;
+  return caption ? [figure, caption] : [figure];
 }

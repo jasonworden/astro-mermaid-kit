@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { isResolvedWording, resolveCaptions } from './captions.js';
+import { isResolvedWording, resolveCaptions, separatorAfter } from './captions.js';
 import { BUILT_IN_TYPES, diagramMeta, spokenText } from './diagram-meta.js';
+
+/** How a written caption and the generated one share the line, by default. */
+const LAYOUT = { generated: 'always', order: 'written-first', separator: '. ' };
 
 describe('resolveCaptions', () => {
   it.each([undefined, true])('%j: captions on, the built-in table, the Mermaid link', (option) => {
     expect(resolveCaptions(option)).toEqual({
       captions: true,
-      captionWording: { mermaidLink: true, types: BUILT_IN_TYPES },
+      captionWording: { mermaidLink: true, types: BUILT_IN_TYPES, ...LAYOUT },
     });
   });
 
   it('false: captions off, the built-in table still names diagrams', () => {
     expect(resolveCaptions(false)).toEqual({
       captions: false,
-      captionWording: { mermaidLink: true, types: BUILT_IN_TYPES },
+      captionWording: { mermaidLink: true, types: BUILT_IN_TYPES, ...LAYOUT },
     });
   });
 
@@ -22,6 +25,29 @@ describe('resolveCaptions', () => {
     expect(captions).toBe(true);
     expect(captionWording.mermaidLink).toBe(false);
     expect(captionWording.types).toEqual(BUILT_IN_TYPES);
+  });
+
+  it('keeps generated, order and separator as given', () => {
+    const { captionWording } = resolveCaptions({
+      generated: 'unless-written',
+      order: 'generated-first',
+      separator: ': ',
+    });
+    expect(captionWording).toMatchObject({
+      generated: 'unless-written',
+      order: 'generated-first',
+      separator: ': ',
+    });
+    expect(resolveCaptions({ separator: '' }).captionWording.separator).toBe('');
+  });
+
+  it.each([
+    [{ generated: 'sometimes' }, /captions\.generated must be/],
+    [{ generated: true }, /captions\.generated must be/],
+    [{ order: 'first' }, /captions\.order must be/],
+    [{ separator: 1 }, /captions\.separator must be a string/],
+  ])('throws on %j', (option, message) => {
+    expect(() => resolveCaptions(option)).toThrow(message);
   });
 
   it('overrides only the fields a built-in entry gives, keeping the rest', () => {
@@ -233,5 +259,18 @@ describe('labelArticle in the feed text', () => {
     };
     expect(plot({ label: 'XY plot' })).toBe('A XY plot');
     expect(plot({ label: 'XY plot', labelArticle: 'An' })).toBe('An XY plot');
+  });
+});
+
+describe('separatorAfter', () => {
+  it.each([
+    ['Login flow', '. ', '. '],
+    ['Is it done?', '. ', ' '],
+    ['Done. ', '. ', ' '],
+    ['Steps:', ': ', ' '],
+    ['Login flow.', ' — ', ' — '],
+    ['Login flow', '', ''],
+  ])('after %j, %j becomes %j', (written, separator, expected) => {
+    expect(separatorAfter(written, separator)).toBe(expected);
   });
 });

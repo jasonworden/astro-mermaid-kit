@@ -1,4 +1,5 @@
 import type { Code, Parent, Root } from 'mdast';
+import { parseFenceMeta } from '../fence-meta.js';
 import { buildFigure } from '../figure.js';
 import {
   adapterOptions,
@@ -77,7 +78,12 @@ export function remarkMermaid(
     for (let i = found.length - 1; i >= 0; i--) {
       if (!keep[i]) continue;
       const { parent, code } = found[i]!;
-      const nodes = buildFigure(code.value, figure, slotsFor(o.sourceView));
+      const nodes = buildFigure(
+        code.value,
+        figure,
+        slotsFor(o.sourceView),
+        parseFenceMeta(code.meta),
+      );
       parent.children.splice(parent.children.indexOf(code), 1, ...(nodes as never[]));
     }
   };

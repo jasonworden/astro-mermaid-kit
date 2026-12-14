@@ -2,7 +2,7 @@ import { DIAGRAM_ROUTES, sourceOf } from '../build-output/fixtures.js';
 import { collectErrors, expect, expectDiagramsRendered, test } from './helpers.js';
 
 /** Every page with diagrams that should all draw: the content pages, the component page and MDX. */
-const ROUTES = [...DIAGRAM_ROUTES, 'nested', 'component', 'mdx-page'];
+const ROUTES = [...DIAGRAM_ROUTES, 'nested', 'component', 'mdx-page', 'written-caption'];
 
 for (const route of ROUTES) {
   test(`${route} draws every diagram without a console error`, async ({ page }) => {

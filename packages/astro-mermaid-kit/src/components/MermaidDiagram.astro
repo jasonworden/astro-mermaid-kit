@@ -4,7 +4,11 @@ import { mermaidGrammar } from 'astro-mermaid-kit/grammar';
 import {
   diagramMeta,
   enlargeButtonAttributes,
+  inlineHtml,
+  inlineText,
+  parseInline,
   readState,
+  separatorAfter,
 } from 'astro-mermaid-kit/internal';
 // `<Code>`'s default theme, passed as an object: Expressive Code removes the bundled themes it
 // does not use from Shiki's theme list, so `<Code>` cannot find one by name on its sites.
@@ -16,8 +20,13 @@ import { Code as ExpressiveCode } from './expressive-code-stub.ts';
 interface Props {
   /** Raw Mermaid source, e.g. `flowchart TD\n  A --> B`. */
   code: string;
-  /** `false` leaves out this diagram's caption. It cannot add one the site turned off. */
-  caption?: boolean;
+  /**
+   * This diagram's own caption, as inline Markdown (links, `**strong**`, `*emphasis*`, code), as
+   * `caption="..."` is on a fence. For any HTML or components, fill the `caption` slot instead;
+   * the slot wins over a string. `false` leaves out this diagram's caption, written or generated.
+   * Neither can add a caption the site turned off.
+   */
+  caption?: boolean | string;
   /** `false` leaves out this diagram's source view. It cannot add one the site turned off. */
   sourceView?: boolean;
   /**
@@ -29,14 +38,25 @@ interface Props {
 
 const { code, caption = true, sourceView = true, lightbox = true } = Astro.props;
 const { options } = readState();
-const { mermaidLink, types } = options.captionWording;
+const { mermaidLink, types, generated, order, separator } = options.captionWording;
 const { label, docUrl, article, before, keyword, after } = diagramMeta(code, types);
 // The same classes `buildFigure` puts on the figure and the caption.
 const figureClass = ['mermaid-figure', ...options.figureClasses];
 const captionClass = ['mermaid-caption', ...options.figureClasses];
 const link = { target: '_blank', rel: 'noreferrer noopener' };
 // Each part shows when the site config and the prop both allow it.
-const showCaption = options.captions && caption !== false;
+const captionsOn = options.captions && caption !== false;
+// The author's caption: the slot's HTML, or the string as inline Markdown, escaped.
+const slotHtml = captionsOn && Astro.slots.has('caption') ? (await Astro.slots.render('caption')).trim() : '';
+const authored = !slotHtml && typeof caption === 'string' ? parseInline(caption.trim()) : [];
+const writtenHtml = slotHtml || inlineHtml(authored);
+const writtenText = slotHtml ? slotHtml.replace(/<[^>]*>/g, '') : inlineText(authored);
+// As `buildCaption` decides for a fence: which parts show, in what order, and what joins them.
+const showGenerated = captionsOn && (generated === 'always' || (generated !== 'never' && !writtenHtml));
+const showWritten = captionsOn && Boolean(writtenHtml);
+const showCaption = showGenerated || showWritten;
+const writtenFirst = order === 'written-first';
+const between = writtenFirst ? separatorAfter(writtenText, separator) : separator;
 const showLightbox = options.lightbox && lightbox !== false;
 // Only the lightbox's </> button shows the source view, so it goes with the lightbox.
 const showSourceView = showLightbox && options.sourceView !== false && sourceView !== false;
@@ -46,4 +66,12 @@ const diagramAttributes = options.lightbox && !showLightbox ? { 'data-lightbox':
 
 {/* Written without line breaks between tags, so the HTML has no whitespace the Markdown figure lacks. With sourceView 'plain' (syntaxHighlight: false) the source is unhighlighted, as in the Markdown figure. With 'expressive-code' it is Expressive Code's <Code>, which reads the site's Expressive Code config as a fence does; where Expressive Code turns out not to run (Starlight with expressiveCode: false) there is no such component, and it is Shiki's. */}
 <div class:list={figureClass}><pre class="mermaid" data-diagram={code} {...diagramAttributes}>{code}</pre>{showLightbox && <button {...enlargeButtonAttributes(label)} />}{showSourceView && <div class="mermaid-source" hidden>{options.sourceView === 'plain' ? <pre><code>{code}</code></pre> : options.sourceView === 'expressive-code' && ExpressiveCode ? <ExpressiveCode code={code} lang="mermaid" /> : <Code code={code} lang={mermaidGrammar} theme={githubDark} />}</div>}</div>
-{showCaption && <p class:list={captionClass}>{article} <a href={docUrl} {...link}>{keyword ? [before, <code>{keyword}</code>, after] : label}</a>{mermaidLink && [' in ', <a href="https://mermaid.js.org/intro/" {...link}>Mermaid</a>]}</p>}
+{showCaption && <p class:list={captionClass}>{(() => {
+  const type = [`${article} `, <a href={docUrl} {...link}>{keyword ? [before, <code>{keyword}</code>, after] : label}</a>, mermaidLink && [' in ', <a href="https://mermaid.js.org/intro/" {...link}>Mermaid</a>]];
+  if (!showWritten) return type;
+  const text = <span class="mermaid-caption-text" set:html={writtenHtml} />;
+  if (!showGenerated) return text;
+  const parts = [text, <span class="mermaid-caption-type">{type}</span>];
+  if (!writtenFirst) parts.reverse();
+  return [parts[0], between && <span class="mermaid-caption-separator">{between}</span>, parts[1]];
+})()}</p>}
