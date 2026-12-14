@@ -26,3 +26,7 @@ Changes after the trial migrations of three sites:
 
 - Feed alt text and `link`-mode text name the diagram in words with the right article ("A sequence
   diagram", "An XY chart"), not by its keyword ("A sequenceDiagram").
+- `feedImagePath(source, { format? })` from `astro-mermaid-kit/feed` gives the path a diagram's
+  feed image is served at, under the site's base, for site code such as redirects from older image
+  URLs. It replaces the `diagramImagePath` export, which needed the kit's internal resolved
+  options.

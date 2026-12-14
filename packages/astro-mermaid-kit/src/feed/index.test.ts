@@ -14,7 +14,7 @@ import { findChromium } from './chromium.js';
 import { diagramImagePath } from './image-path.js';
 import { resetWarnings } from '../warnings.js';
 import * as feed from './index.js';
-import { feedFigure, feedHtml } from './index.js';
+import { feedFigure, feedHtml, feedImagePath } from './index.js';
 
 vi.mock('./chromium.js', () => ({ findChromium: vi.fn() }));
 
@@ -243,8 +243,46 @@ describe('feedHtml', () => {
 });
 
 describe('the feed entry', () => {
-  it('exports diagramImagePath and no test helpers', () => {
-    expect(Object.keys(feed).sort()).toEqual(['diagramImagePath', 'feedFigure', 'feedHtml']);
+  it('exports feedImagePath and no internal or test helpers', () => {
+    expect(Object.keys(feed).sort()).toEqual(['feedFigure', 'feedHtml', 'feedImagePath']);
+  });
+});
+
+describe('feedImagePath', () => {
+  it('is the path the feed links to, under the base, without the origin', async () => {
+    const out = await feedHtml(figureHtml(), { url: URL_ });
+    const src = /src="([^"]+)"/.exec(out)![1]!;
+    expect(feedImagePath(SOURCE)).toBe(new URL(src).pathname);
+    expect(feedImagePath(SOURCE)).toMatch(/^\/docs\/_mermaid\/[0-9a-f]{16}\.png$/);
+  });
+
+  it('uses the site root when the base is "/"', () => {
+    init({}, '/');
+    expect(feedImagePath(SOURCE)).toBe(`/${diagramImagePath(SOURCE, resolved, 'png')}`);
+  });
+
+  it('takes the format from the integration options, or from the call', async () => {
+    init({ feed: { format: 'svg' } });
+    expect(feedImagePath(SOURCE)).toMatch(/\.svg$/);
+    expect(feedImagePath(SOURCE, { format: 'png' })).toMatch(/\.png$/);
+    const out = await feedHtml(figureHtml(), { url: URL_, format: 'png' });
+    expect(out).toContain(`src="https://x.test${feedImagePath(SOURCE, { format: 'png' })}"`);
+  });
+
+  it('defaults to png with feed: false', () => {
+    init({ feed: false });
+    expect(feedImagePath(SOURCE)).toMatch(/\.png$/);
+  });
+
+  it('changes with the palette, as the image does', () => {
+    const neutral = feedImagePath(SOURCE);
+    init({ palette: 'rose-teal' });
+    expect(feedImagePath(SOURCE)).not.toBe(neutral);
+  });
+
+  it('throws without the build state, like the other feed helpers', () => {
+    delete process.env[STATE_ENV];
+    expect(() => feedImagePath(SOURCE)).toThrow("the kit's build-time state was not found");
   });
 });
 

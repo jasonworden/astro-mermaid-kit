@@ -76,6 +76,37 @@ build, because the feed already links to the image. Only prerendered pages get i
 Images are written under the site's `base`: with `base: '/docs/'`, to `dist/_mermaid/`, served at
 `/docs/_mermaid/`.
 
+## Image paths
+
+`feedImagePath(source, { format? })` returns the path a diagram's image is served at, under the
+site's base and without the origin: `/_mermaid/<hash>.png`, or `/docs/_mermaid/<hash>.png` with
+`base: '/docs/'`. It is the path the feed links to. `format` defaults to the integration's
+`feed.format`. Call it from code that runs during the build, such as a prerendered route; like the
+feed helpers, it throws where the kit's build-time state is not there.
+
+The hash changes with the palette and the Mermaid config, so image URLs a feed reader has cached go
+stale when either changes. To keep older URLs working, redirect them. This prerendered route writes
+a `_redirects` file (Cloudflare and Netlify read it) from a site's own older naming, here
+`/blog/<post>/diagrams/<sha256 of the source>.png`:
+
+```ts
+// src/pages/_redirects.ts
+import { createHash } from 'node:crypto';
+import { getCollection } from 'astro:content';
+import { feedImagePath } from 'astro-mermaid-kit/feed';
+
+export async function GET() {
+  const lines: string[] = [];
+  for (const post of await getCollection('blog')) {
+    for (const [, source] of (post.body ?? '').matchAll(/```mermaid\n([\s\S]*?)\n```/g)) {
+      const old = createHash('sha256').update(source!).digest('hex').slice(0, 16);
+      lines.push(`/blog/${post.id}/diagrams/${old}.png ${feedImagePath(source!)} 301`);
+    }
+  }
+  return new Response(`${lines.join('\n')}\n`);
+}
+```
+
 `astro dev` does not draw feed images: the hook runs on build only, so in dev the feed's image links
 answer 404. Run `astro build` and `astro preview` to see them.
 

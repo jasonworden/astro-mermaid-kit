@@ -138,6 +138,14 @@ describe(`feed images on satteri-ec${NEEDS_CHROMIUM}`, () => {
     }
   });
 
+  it.skipIf(!chromium)('feedImagePath gives the paths the feed links to', () => {
+    for (const dist of [join(fixture.dir, 'dist'), outDir('base'), outDir('svg')]) {
+      const fromFeed = [...new Set(images(feedItems(dist)).map((src) => new URL(src).pathname))];
+      const fromHelper = JSON.parse(readFileSync(join(dist, 'feed-image-paths.json'), 'utf8'));
+      expect(fromHelper).toEqual(fromFeed.sort());
+    }
+  });
+
   it.skipIf(!chromium)('writes SVG files when the format is svg', () => {
     const dist = outDir('svg');
     const files = imageFiles(dist);

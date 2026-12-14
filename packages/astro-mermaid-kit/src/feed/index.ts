@@ -10,8 +10,6 @@ import { warnOnce } from '../warnings.js';
 import { findChromium } from './chromium.js';
 import { diagramImagePath, normaliseBase } from './image-path.js';
 
-export { diagramImagePath } from './image-path.js';
-
 export interface FeedOptions {
   /** The absolute URL of the page the HTML belongs to. Images and links point at it. */
   url: string;
@@ -139,6 +137,18 @@ export async function feedHtml(html: string, options: FeedOptions): Promise<stri
   const ctx = await createContext(options);
   tree.children = swapAll(tree.children, ctx);
   return toHtml(tree);
+}
+
+/**
+ * The path a diagram's feed image is served at, under the site's base and without the origin:
+ * `/_mermaid/<hash>.png`, or `/docs/_mermaid/<hash>.png` with `base: '/docs/'`. It is the path
+ * the feed helpers link to, for site code that runs during the build, such as a list of
+ * redirects from older image URLs. `format` defaults to the integration's `feed.format`.
+ */
+export function feedImagePath(source: string, options: { format?: 'png' | 'svg' } = {}): string {
+  const { options: resolved, base } = readState();
+  const format = options.format ?? (resolved.feed ? resolved.feed.format : 'png');
+  return normaliseBase(base) + diagramImagePath(source, resolved, format);
 }
 
 /**
