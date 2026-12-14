@@ -25,3 +25,9 @@ export function diagramImagePath(
   const hash = createHash('sha256').update(input).digest('hex').slice(0, 16);
   return `_mermaid/${hash}.${format}`;
 }
+
+/** `/`, `/docs/`: the site's base as a path that starts and ends with a slash. */
+export function normaliseBase(base: string): string {
+  const trimmed = base.replace(/^\/+|\/+$/g, '');
+  return trimmed ? `/${trimmed}/` : '/';
+}

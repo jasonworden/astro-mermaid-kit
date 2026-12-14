@@ -1,7 +1,8 @@
 import type { AstroConfig, AstroIntegration, AstroIntegrationLogger } from 'astro';
 import { remarkMermaid } from './adapters/remark.js';
 import { satteriMermaid } from './adapters/satteri.js';
-import type { AdapterOptions, InvalidFenceInfo } from './adapters/satteri.js';
+import { describeFence } from './adapters/shared.js';
+import type { AdapterOptions } from './adapters/shared.js';
 import type { ClientConfig } from './client/index.js';
 import { renderFeedImages } from './feed/render.js';
 import { mermaidGrammar } from './grammar.js';
@@ -24,11 +25,6 @@ function detectSite(config: AstroConfig): SiteEnv {
         : 'shiki',
     starlight: names.has('@astrojs/starlight'),
   };
-}
-
-function describeFence(info: InvalidFenceInfo): string {
-  if (info.file === undefined) return info.line === undefined ? 'a file' : `line ${info.line}`;
-  return info.line === undefined ? info.file : `${info.file}:${info.line}`;
 }
 
 /**

@@ -7,7 +7,7 @@ import { accessibleText, captionText, diagramMeta } from '../diagram-meta.js';
 import type { FeedMode, ResolvedOptions } from '../options.js';
 import { readState, recordFeedImage } from '../state.js';
 import { findChromium } from './chromium.js';
-import { diagramImagePath } from './image-path.js';
+import { diagramImagePath, normaliseBase } from './image-path.js';
 
 export { diagramImagePath } from './image-path.js';
 
@@ -43,12 +43,6 @@ interface Context {
   base: string;
   /** Image paths already recorded by this call, so a repeated figure is recorded once. */
   recorded: Set<string>;
-}
-
-/** `/`, `/docs/`: a base that starts and ends with a slash. */
-function normaliseBase(base: string): string {
-  const trimmed = base.replace(/^\/+|\/+$/g, '');
-  return trimmed ? `/${trimmed}/` : '/';
 }
 
 /**

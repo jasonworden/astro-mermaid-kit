@@ -1,0 +1,119 @@
+// What the Sätteri and remark adapters share: their options, the figure's slot builders and
+// the invalid-fence messages. Imports no Markdown processor, so either adapter's types stay
+// free of the other's.
+import type { FigureNode, FigureOptions, FigureSlots } from '../figure.js';
+import type { ResolvedOptions } from '../options.js';
+
+/**
+ * The `meta` of the `mermaid` fence left in the source view for Expressive Code. The adapters
+ * skip fences carrying it, so the copy is not turned into a second figure.
+ */
+export const SOURCE_COPY_META = 'diagram-source';
+
+/** Where an invalid fence is. Either part is missing when the processor cannot tell. */
+export interface InvalidFenceInfo {
+  file?: string;
+  line?: number;
+}
+
+export type AdapterOptions = FigureOptions & {
+  validate: ResolvedOptions['validate'];
+  /** Asked about each fence when `validate` is on. */
+  isValid?: (source: string) => Promise<boolean>;
+  /** Called for each fence left as a code block. Defaults to a console warning. */
+  onInvalid?: (info: InvalidFenceInfo) => void;
+};
+
+export const DEFAULTS: AdapterOptions = {
+  captions: true,
+  lightbox: true,
+  sourceView: 'shiki',
+  figureClasses: [],
+  validate: false,
+};
+
+/** The options with the defaults filled in, and the validator checked. */
+export function adapterOptions(
+  options: Partial<AdapterOptions>,
+  pluginName: string,
+): AdapterOptions {
+  const o: AdapterOptions = { ...DEFAULTS, ...options };
+  if (o.validate !== false && o.isValid === undefined) {
+    throw new Error(`astro-mermaid-kit: ${pluginName} needs isValid when validate is on`);
+  }
+  return o;
+}
+
+/** The part of the adapter options `buildFigure` reads. */
+export function figureOptions(o: AdapterOptions): FigureOptions {
+  return {
+    captions: o.captions,
+    lightbox: o.lightbox,
+    sourceView: o.sourceView,
+    figureClasses: o.figureClasses,
+  };
+}
+
+/**
+ * The diagram source as a leaf node with a `value`. Both processors keep it as it is: Sätteri
+ * escapes it and keeps its indentation, and remark-rehype turns it into a hast text node. A
+ * `text` node would lose the whitespace around its line breaks, and indentation is syntax in
+ * mindmaps.
+ */
+const sourceLeaf = (source: string): FigureNode => ({ type: 'mermaid-source', value: source });
+
+/** `pre > code`, with `language-mermaid` for Astro's Shiki step to highlight. */
+const preCode = (source: string, className: string[]): FigureNode => ({
+  type: 'mermaid-pre',
+  data: { hName: 'pre', hProperties: {} },
+  children: [
+    {
+      type: 'mermaid-code',
+      // An array, as the highlighter reads `className` to find the language.
+      data: { hName: 'code', hProperties: className.length > 0 ? { className } : {} },
+      children: [sourceLeaf(source)],
+    },
+  ],
+});
+
+export function slotsFor(sourceView: FigureOptions['sourceView']): FigureSlots {
+  return {
+    diagramSource: sourceLeaf,
+    sourceView: (source) => {
+      switch (sourceView) {
+        case 'expressive-code':
+          // A real `code` node: Expressive Code reads the language from a `code` node only.
+          // Marked, so the adapter does not turn the copy into a second figure.
+          return [{ type: 'code', lang: 'mermaid', meta: SOURCE_COPY_META, value: source }];
+        case 'plain':
+          return [preCode(source, [])];
+        default:
+          return [preCode(source, ['language-mermaid'])];
+      }
+    },
+  };
+}
+
+/** A diagram fence: a `mermaid` fence that is not the source view's own copy. */
+export const isDiagramFence = (node: {
+  lang?: string | null | undefined;
+  meta?: string | null | undefined;
+}): boolean => node.lang === 'mermaid' && node.meta !== SOURCE_COPY_META;
+
+/** `file:line`, or whichever part is known. */
+export function describeFence(info: InvalidFenceInfo): string {
+  if (info.file === undefined) return info.line === undefined ? 'a file' : `line ${info.line}`;
+  return info.line === undefined ? info.file : `${info.file}:${info.line}`;
+}
+
+/** The thrown error for an invalid fence with `onInvalid: 'error'`. */
+export function invalidFenceError(info: InvalidFenceInfo): Error {
+  return new Error(`astro-mermaid-kit: invalid mermaid diagram in ${describeFence(info)}`);
+}
+
+/** The default `onInvalid`: a console warning. */
+export function warnInvalid(info: InvalidFenceInfo): void {
+  console.warn(
+    `astro-mermaid-kit: invalid mermaid diagram in ${describeFence(info)}; left as a code block`,
+  );
+}

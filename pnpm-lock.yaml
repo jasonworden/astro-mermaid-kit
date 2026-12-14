@@ -161,6 +161,12 @@ importers:
       '@mermaid-lint/core':
         specifier: '>=0.76.0'
         version: 0.76.0
+      '@types/hast':
+        specifier: ^3.0.5
+        version: 3.0.5
+      '@types/mdast':
+        specifier: ^4.0.4
+        version: 4.0.4
       hast-util-from-html:
         specifier: ^2.1.0
         version: 2.1.0
@@ -170,9 +176,6 @@ importers:
       hast-util-to-html:
         specifier: ^9.0.7
         version: 9.0.7
-      hast-util-to-text:
-        specifier: ^4.0.5
-        version: 4.0.5
       hastscript:
         specifier: ^9.0.3
         version: 9.0.3
@@ -189,12 +192,6 @@ importers:
       '@playwright/test':
         specifier: ^1.66.0
         version: 1.66.0
-      '@types/hast':
-        specifier: ^3.0.5
-        version: 3.0.5
-      '@types/mdast':
-        specifier: ^4.0.4
-        version: 4.0.4
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.12

@@ -91,8 +91,6 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "@types/hast": "^3.0.5",
-    "@types/mdast": "^4.0.4",
     "@types/node": "^26.6.6",
     "astro": "7.5.1",
     "happy-dom": "^21.0.4",
@@ -107,10 +105,11 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
+    "@types/hast": "^3.0.5",
+    "@types/mdast": "^4.0.4",
     "hast-util-from-html": "^2.1.0",
     "hast-util-select": "^7.0.0",
     "hast-util-to-html": "^9.0.7",
-    "hast-util-to-text": "^4.0.5",
     "hastscript": "^9.0.3",
     "mermaid-lightbox": "^0.7.1",
     "shiki": "^4.6.1"

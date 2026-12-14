@@ -11,6 +11,7 @@ import type { AstroIntegrationLogger } from 'astro';
 import { readManifest, readState } from '../state.js';
 import type { FeedImageEntry } from '../state.js';
 import { findChromium } from './chromium.js';
+import { normaliseBase } from './image-path.js';
 import type { FeedBrowser, FeedPage } from './chromium.js';
 
 const TYPES: Record<string, string> = {
@@ -25,12 +26,6 @@ const TYPES: Record<string, string> = {
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
 };
-
-/** `/`, `/docs/`: a base that starts and ends with a slash. */
-function normaliseBase(base: string): string {
-  const trimmed = base.replace(/^\/+|\/+$/g, '');
-  return trimmed ? `/${trimmed}/` : '/';
-}
 
 /**
  * Serves `dist` the way the live site does: under the site's base, with `index.html` for
