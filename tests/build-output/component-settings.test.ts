@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { COMPONENT_ROUTES, FIXTURES, figureHtml, page, parse } from './fixtures.js';
+import { COMPONENT_ROUTES, FIXTURES, figureHtml, page, parse, sourceOf } from './fixtures.js';
 
 const run = promisify(execFile);
 
@@ -53,16 +53,29 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
+// Astro's default `compressHTML: 'jsx'` collapses whitespace at line breaks in template text.
+// `<MermaidDiagram>` gets its source as a prop and writes it as an expression, which that leaves
+// alone: whether the prop is a template literal in the page or an imported string.
 describe("<MermaidDiagram> with compressHTML: 'jsx'", () => {
-  it('warns once in the build, naming compressHTML: true', () => {
-    const warnings = logs
-      .get('jsx')!
-      .split('\n')
-      .filter((line) => line.includes("compressHTML: 'jsx'"));
-    // component.astro renders three diagrams; the warning comes once.
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain('[astro-mermaid-kit]');
-    expect(warnings[0]).toContain('compressHTML: true');
+  const component = () => parse(page(fixture, 'component', outDir('jsx')));
+  const LITERAL =
+    'mindmap\n  root((Kit))\n    Figures\n      Captions\n        Links\n    Feeds\n      Images';
+
+  it.each([
+    ['literal-mindmap', 'a template literal in the page', () => LITERAL],
+    ['mindmap-indent', 'an imported string', () => sourceOf('mindmap-indent')],
+    ['flowchart', 'an imported string', () => sourceOf('flowchart')],
+    ['html-in-source', 'an imported string', () => sourceOf('html-in-source')],
+  ])('keeps the %s source, given as %s, byte for byte', (id, _how, source) => {
+    const figure = component().getElementById(id)!.querySelector('div.mermaid-figure')!;
+    const pre = figure.querySelector('pre.mermaid')!;
+    expect(pre.textContent).toBe(source());
+    expect(pre.getAttribute('data-diagram')).toBe(source());
+    expect(figure.querySelector('.mermaid-source')!.textContent).toBe(source());
+  });
+
+  it('logs no compressHTML warning', () => {
+    expect(logs.get('jsx')).not.toContain('compressHTML');
   });
 });
 

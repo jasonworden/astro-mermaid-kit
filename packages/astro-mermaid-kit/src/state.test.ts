@@ -35,15 +35,14 @@ afterEach(() => {
   rmSync(cacheRoot, { recursive: true, force: true });
 });
 
-const init = () =>
-  initState(pathToFileURL(`${cacheRoot}/`), options, { base: '/blog/', compressHTML: 'jsx' });
+const init = () => initState(pathToFileURL(`${cacheRoot}/`), options, { base: '/blog/' });
 
 describe('state directory', () => {
   it('creates the directory, sets the env var and round-trips the options', () => {
     const dir = init();
     expect(dir).toBe(join(cacheRoot, 'astro-mermaid-kit'));
     expect(process.env[STATE_ENV]).toBe(dir);
-    expect(readState()).toEqual({ options, base: '/blog/', compressHTML: 'jsx' });
+    expect(readState()).toEqual({ options, base: '/blog/' });
   });
 
   it('writes the palette variables to palette.css', () => {

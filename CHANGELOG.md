@@ -35,7 +35,8 @@ The first release, 0.1.0.
 
 - `<MermaidDiagram>` for `.astro` files, with the same markup as a fence. Its optional `caption`,
   `sourceView` and `lightbox` props leave a part out of one diagram; they cannot turn on a part the
-  site config turned off, and `lightbox={false}` leaves out the source view too.
+  site config turned off, and `lightbox={false}` leaves out the source view too. It keeps its source exactly under any
+  `compressHTML` setting, Astro's default `'jsx'` included.
 
 ### Browser code and palettes
 

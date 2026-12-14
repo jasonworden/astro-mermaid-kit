@@ -33,7 +33,6 @@ interface FakeSite {
   processor?: { name: string; options: Record<string, unknown[] | undefined> };
   integrations?: string[];
   syntaxHighlight?: unknown;
-  compressHTML?: boolean | 'jsx';
 }
 
 /** Calls the `astro:config:setup` hook with a fake site and records what it did. */
@@ -42,7 +41,7 @@ async function setup(options: MermaidKitOptions = {}, site: FakeSite = {}) {
   const config = {
     base: '/',
     cacheDir: pathToFileURL(`${cacheRoot}/`),
-    compressHTML: site.compressHTML ?? true,
+    compressHTML: true,
     integrations: (site.integrations ?? []).map((name) => ({ name, hooks: {} })),
     markdown: {
       processor,
@@ -234,19 +233,6 @@ describe('the inject option', () => {
     await setup({ inject: false });
     const { readState } = await import('./state.js');
     expect(readState().options.inject).toEqual({ styles: false, palette: false, runtime: false });
-  });
-});
-
-describe('compressHTML', () => {
-  it("does not warn at config time with compressHTML: 'jsx'", async () => {
-    const { logger } = await setup({}, { compressHTML: 'jsx' });
-    expect(logger.warn).not.toHaveBeenCalled();
-  });
-
-  it.each([true, 'jsx'] as const)('stores compressHTML: %s for the component', async (value) => {
-    await setup({}, { compressHTML: value });
-    const { readState } = await import('./state.js');
-    expect(readState().compressHTML).toBe(value);
   });
 });
 

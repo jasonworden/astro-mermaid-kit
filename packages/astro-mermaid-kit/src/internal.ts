@@ -3,4 +3,3 @@
 export { mermaidAssets } from './assets.js';
 export { diagramMeta, enlargeButtonAttributes } from './diagram-meta.js';
 export { readState } from './state.js';
-export { warnAboutCompressHtml } from './warnings.js';

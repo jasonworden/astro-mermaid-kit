@@ -48,17 +48,8 @@ The source view follows `sourceView`:
 
 ## `compressHTML`
 
-Astro 7's default `compressHTML: 'jsx'` removes whitespace at line breaks, which flattens the
-diagram source in `.astro` files. Sites that use `<MermaidDiagram>` need:
-
-```ts
-import { defineConfig } from 'astro/config';
-
-export default defineConfig({ compressHTML: true });
-```
-
-`<MermaidDiagram>` logs one warning per build, the first time it renders while `compressHTML` is
-`'jsx'`. Sites that never use it get no warning.
+The component works with any `compressHTML` setting, Astro's default `'jsx'` included: the source is
+a prop, written out as an expression, so its line breaks and indentation are kept.
 
 ## Where the assets go
 

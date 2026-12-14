@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetWarnings, warnAboutCompressHtml, warnOnce } from './warnings.js';
+import { resetWarnings, warnOnce } from './warnings.js';
 
 let warn: ReturnType<typeof vi.spyOn>;
 
@@ -30,21 +30,5 @@ describe('warnOnce', () => {
     resetWarnings();
     warnOnce('a', 'first');
     expect(warn).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe('warnAboutCompressHtml', () => {
-  it("warns once, naming compressHTML: true, while compressHTML is 'jsx'", () => {
-    warnAboutCompressHtml('jsx');
-    warnAboutCompressHtml('jsx');
-    expect(warn).toHaveBeenCalledTimes(1);
-    const message = String(warn.mock.calls[0]![0]);
-    expect(message).toMatch(/^\n\[astro-mermaid-kit\] compressHTML: 'jsx'/);
-    expect(message).toContain('compressHTML: true');
-  });
-
-  it.each([true, false, undefined])('does not warn with compressHTML: %s', (value) => {
-    warnAboutCompressHtml(value);
-    expect(warn).not.toHaveBeenCalled();
   });
 });

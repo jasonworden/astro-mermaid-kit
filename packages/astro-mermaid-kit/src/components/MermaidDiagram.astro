@@ -5,7 +5,6 @@ import {
   diagramMeta,
   enlargeButtonAttributes,
   readState,
-  warnAboutCompressHtml,
 } from 'astro-mermaid-kit/internal';
 // `<Code>`'s default theme, passed as an object: Expressive Code removes the bundled themes it
 // does not use from Shiki's theme list, so `<Code>` cannot find one by name on its sites.
@@ -26,9 +25,7 @@ interface Props {
 }
 
 const { code, caption = true, sourceView = true, lightbox = true } = Astro.props;
-const { options, compressHTML } = readState();
-// Once per build, and only on sites that render the component.
-warnAboutCompressHtml(compressHTML);
+const { options } = readState();
 const { label, docUrl, article, before, keyword, after } = diagramMeta(code);
 // The same classes `buildFigure` puts on the figure and the caption.
 const figureClass = ['mermaid-figure', ...options.figureClasses];

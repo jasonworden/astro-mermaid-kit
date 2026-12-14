@@ -25,6 +25,19 @@ const diagrams = {
       </section>
     ))
   }
+  <h2>Source written in this file</h2>
+  {/* Indentation is syntax in a mindmap. component-settings.test.ts builds this page with compressHTML 'jsx' and checks the source survives. */}
+  <section id="literal-mindmap">
+    <MermaidDiagram
+      code={`mindmap
+  root((Kit))
+    Figures
+      Captions
+        Links
+    Feeds
+      Images`}
+    />
+  </section>
   <h2>Parts left out</h2>
   <section id="no-caption"><MermaidDiagram code={diagrams.flowchart} caption={false} /></section>
   <section id="no-source-view">

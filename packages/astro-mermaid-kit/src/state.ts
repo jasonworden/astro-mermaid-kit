@@ -17,8 +17,6 @@ const MANIFEST_FILE = 'feed-manifest.jsonl';
 /** What `initState` records about the site, besides the resolved options. */
 export interface SiteState {
   base: string;
-  /** Astro's `compressHTML`, for `<MermaidDiagram>` to warn about `'jsx'` when it renders. */
-  compressHTML?: boolean | 'jsx';
 }
 
 export interface FeedImageEntry {
@@ -36,11 +34,7 @@ export function initState(cacheDir: URL, resolved: ResolvedOptions, site: SiteSt
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     join(dir, CONFIG_FILE),
-    JSON.stringify(
-      { options: resolved, base: site.base, compressHTML: site.compressHTML },
-      null,
-      2,
-    ),
+    JSON.stringify({ options: resolved, base: site.base }, null, 2),
   );
   writeFileSync(join(dir, PALETTE_FILE), paletteCss(resolved.palette, resolved.darkSelector));
   process.env[STATE_ENV] = dir;

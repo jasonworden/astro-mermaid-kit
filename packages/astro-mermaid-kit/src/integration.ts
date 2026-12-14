@@ -59,12 +59,7 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
       'astro:config:setup': async ({ config, updateConfig, injectScript, logger }) => {
         const site = detectSite(config);
         const resolved = resolveOptions(options, site);
-        // `<MermaidDiagram>` warns about `compressHTML: 'jsx'` when it renders, so a site that
-        // never uses it never sees the warning.
-        initState(config.cacheDir, resolved, {
-          base: config.base,
-          compressHTML: config.compressHTML,
-        });
+        initState(config.cacheDir, resolved, { base: config.base });
 
         if (resolved.autoRegister) {
           const adapterOptions: Partial<AdapterOptions> = {
