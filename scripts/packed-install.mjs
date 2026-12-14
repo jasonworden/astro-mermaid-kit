@@ -4,22 +4,10 @@
 // `astro-mermaid-kit/internal` and `astro-mermaid-kit/grammar`, resolves from a real
 // node_modules. Run `pnpm build` first. Set KEEP_PACKED_INSTALL=1 to keep the temp dir.
 import { execFileSync } from 'node:child_process';
-import {
-  cpSync,
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const packageDir = join(root, 'packages', 'astro-mermaid-kit');
-const fixture = 'satteri-shiki';
+import { basename, join } from 'node:path';
+import { FIXTURE as fixture, cleanEnv, packAndInstall, run } from './packed-copy.mjs';
 
 /** Pages to check, and what each must contain. */
 const CHECKS = [
@@ -49,76 +37,14 @@ function checkTarball(files) {
   return problems;
 }
 
-/** Credentials the freshly resolved dependencies installed here must never see. */
-const SECRETS = new Set(['GITHUB_TOKEN', 'GH_TOKEN', 'NODE_AUTH_TOKEN', 'NPM_TOKEN']);
-
-/**
- * The environment for the install and build. Drops the settings pnpm sets for the script that
- * runs this one (they would point at the workspace), and, as defence in depth, every
- * `ACTIONS_*` variable (such as the OIDC token request URL and token) and token variable.
- */
-function cleanEnv() {
-  const env = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' };
-  for (const key of Object.keys(env)) {
-    if (
-      key.startsWith('npm_') ||
-      key.startsWith('PNPM_SCRIPT') ||
-      key.startsWith('ACTIONS_') ||
-      SECRETS.has(key)
-    ) {
-      delete env[key];
-    }
-  }
-  return env;
-}
-
-function run(command, args, cwd) {
-  console.log(`\n$ ${command} ${args.join(' ')}   (in ${cwd})`);
-  execFileSync(command, args, { cwd, stdio: 'inherit', env: cleanEnv() });
-}
-
-/** Copies a fixture folder without its install and build output. */
-function copyFixture(name, to) {
-  cpSync(join(root, 'fixtures', name), to, {
-    recursive: true,
-    filter: (path) => !['node_modules', 'dist', '.astro'].includes(basename(path)),
-  });
-}
-
-if (!existsSync(join(packageDir, 'dist', 'index.js'))) {
-  console.error(
-    'packed-install: packages/astro-mermaid-kit/dist is missing. Run pnpm build first.',
-  );
-  process.exit(1);
-}
-
 const temp = mkdtempSync(join(tmpdir(), 'astro-mermaid-kit-packed-'));
 let failed = false;
 try {
-  run('pnpm', ['pack', '--pack-destination', temp], packageDir);
-  const tarball = readdirSync(temp).find((file) => file.endsWith('.tgz'));
-  if (!tarball) throw new Error('pnpm pack wrote no tarball');
+  const tarball = packAndInstall(temp);
   const problems = checkTarball(tarballFiles(join(temp, tarball)));
   if (problems.length) throw new Error(`the tarball ${problems.join('; ')}`);
   console.log(`packed-install: the tarball holds ${REQUIRED_FILES.join(', ')} and no test files`);
 
-  // The fixture imports from ../shared, so both go in the temp dir side by side, and one
-  // install at the top serves both.
-  copyFixture(fixture, join(temp, fixture));
-  copyFixture('shared', join(temp, 'shared'));
-  const fixtureManifest = JSON.parse(readFileSync(join(temp, fixture, 'package.json'), 'utf8'));
-  rmSync(join(temp, fixture, 'package.json'));
-  rmSync(join(temp, 'shared', 'package.json'));
-  const manifest = {
-    name: 'astro-mermaid-kit-packed-install',
-    private: true,
-    type: 'module',
-    dependencies: { ...fixtureManifest.dependencies, 'astro-mermaid-kit': `file:./${tarball}` },
-    pnpm: { onlyBuiltDependencies: ['esbuild', 'sharp'] },
-  };
-  writeFileSync(join(temp, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-
-  run('pnpm', ['install', '--prefer-offline', '--no-frozen-lockfile'], temp);
   run('pnpm', ['exec', 'astro', 'build', '--root', fixture], temp);
 
   const dist = join(temp, fixture, 'dist');
