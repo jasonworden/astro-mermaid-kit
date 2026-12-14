@@ -81,34 +81,32 @@ Images are written under the site's `base`: with `base: '/docs/'`, to `dist/_mer
 `feedImagePath(source, { format? })` returns the path a diagram's image is served at, under the
 site's base and without the origin: `/_mermaid/<hash>.png`, or `/docs/_mermaid/<hash>.png` with
 `base: '/docs/'`. It is the path the feed links to. `format` defaults to the integration's
-`feed.format`. Call it from code that runs during the build, such as a prerendered route; like the
-feed helpers, it throws where the kit's build-time state is not there.
+`feed.format`.
+
+- The path is computed, not looked up: the file exists only if a feed helper linked that diagram,
+  in that format, during the build.
+- `source` must be the diagram's source exactly as the fence holds it: the lines between the
+  opening and closing fence, with no trailing newline.
+- Call it from code that runs during the build, such as a prerendered route. Like the feed
+  helpers, it throws where the kit's build-time state is not there. With `feed: false` it throws,
+  because no image is drawn.
 
 The hash changes with the palette and the Mermaid config, so image URLs a feed reader has cached go
 stale when either changes. To keep older URLs working, redirect them. This prerendered route writes
-a `_redirects` file (Cloudflare and Netlify read it) from a site's own older naming, here
-`/blog/<post>/diagrams/<sha256 of the source>.png`:
+a `_redirects` file (Cloudflare and Netlify read it) from a list the site keeps of its published
+diagrams and their older URLs:
 
-````ts
+```ts
 // src/pages/_redirects.ts
-import { createHash } from 'node:crypto';
-import { getCollection } from 'astro:content';
 import { feedImagePath } from 'astro-mermaid-kit/feed';
+// [{ "from": "/blog/first-post/diagrams/3f2a9c0b1d4e5f60.png", "source": "flowchart LR\n  A --> B" }]
+import published from '../published-diagrams.json';
 
-export async function GET() {
-  const lines: string[] = [];
-  for (const post of await getCollection('blog')) {
-    for (const [, source] of (post.body ?? '').matchAll(/```mermaid\n([\s\S]*?)\n```/g)) {
-      const old = createHash('sha256').update(source!).digest('hex').slice(0, 16);
-      lines.push(`/blog/${post.id}/diagrams/${old}.png ${feedImagePath(source!)} 301`);
-    }
-  }
+export function GET() {
+  const lines = published.map(({ from, source }) => `${from} ${feedImagePath(source)} 301`);
   return new Response(`${lines.join('\n')}\n`);
 }
-````
-
-`astro dev` does not draw feed images: the hook runs on build only, so in dev the feed's image links
-answer 404. Run `astro build` and `astro preview` to see them.
+```
 
 ## Playwright
 

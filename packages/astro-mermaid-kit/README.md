@@ -65,15 +65,15 @@ mermaidKit({
 | --------------- | ------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `palette`       | `'neutral' \| 'rose-teal'`, or `{ preset?, light?, dark? }`         | `'neutral'`                                  | See [Palettes](#palettes). Checked when the config loads: every colour six-digit hex, `series` eight distinct colours.                                                                                                                                                                                        |
 | `darkSelector`  | CSS selector                                                        | `html[data-theme='dark']`                    | Matched against `<html>` itself, so outside quotes and attribute brackets it cannot hold a space, `>`, `+`, `~` or a comma: `html.dark` and `html[data-theme='dark']` work, `body.dark` and `html .dark` do not. Diagrams are drawn again when `<html>` starts or stops matching. Starlight uses the default. |
-| `captions`      | `boolean`                                                           | `true`                                       | "A flowchart in Mermaid" under each diagram, with links to the Mermaid docs. The links open in a new tab with `rel="noreferrer noopener"`. The keyword is inline `code`, in your site's own inline code style.                                                                                                |
-| `lightbox`      | `boolean`                                                           | `true`                                       | The Enlarge button and dialog, from [`mermaid-lightbox`](https://www.npmjs.com/package/mermaid-lightbox).                                                                                                                                                                                                     |
-| `sourceView`    | `'auto' \| 'shiki' \| 'expressive-code' \| false`                   | `'auto'`                                     | The highlighted source behind the `</>` button. `'auto'` picks Expressive Code when `astro-expressive-code` or Starlight is listed in `integrations`, otherwise Shiki, or plain text with `syntaxHighlight: false`.                                                                                           |
+| `captions`      | `boolean`                                                           | `true`                                       | "A flowchart in Mermaid" under each diagram, with links to the Mermaid docs. The links open in a new tab with `rel="noreferrer noopener"`. The keyword is inline `code` in a dotted box, a rule with no specificity so any inline-code rule of your site's wins.                                              |
+| `lightbox`      | `boolean`                                                           | `true`                                       | The Enlarge button and dialog, from [`mermaid-lightbox`](https://www.npmjs.com/package/mermaid-lightbox). `false` also turns off the source view, which only the lightbox's `</>` button shows.                                                                                                               |
+| `sourceView`    | `'auto' \| 'shiki' \| 'expressive-code' \| false`                   | `'auto'`                                     | The highlighted source behind the `</>` button. `'auto'` picks Expressive Code when `astro-expressive-code` or Starlight is listed in `integrations`, otherwise Shiki, or plain text with `syntaxHighlight: false`. Always off with `lightbox: false`.                                                        |
 | `figureClass`   | `string`                                                            | none                                         | Extra classes for the figure and the caption, such as `not-prose` on a Tailwind Typography site. Under Starlight the kit adds `not-content` itself.                                                                                                                                                           |
 | `validate`      | `false \| 'mermaid-lint' \| { onInvalid: 'code-block' \| 'error' }` | `false`                                      | See [Validation](#validation).                                                                                                                                                                                                                                                                                |
 | `feed`          | `false \| { mode?, format?, scale? }`                               | `{ mode: 'image', format: 'png', scale: 2 }` | See [Feeds](#feeds). `scale` is the device pixel ratio PNGs are drawn at.                                                                                                                                                                                                                                     |
 | `mermaidConfig` | Mermaid config object                                               | `{}`                                         | Deep-merged over the kit's pinned defaults (below). Objects merge; arrays and other values replace.                                                                                                                                                                                                           |
 | `autoRegister`  | `boolean`                                                           | `true`                                       | `false` leaves the Markdown plugin for you to add. See [Manual setup](#manual-setup).                                                                                                                                                                                                                         |
-| `inject`        | `boolean \| { styles?, runtime? }`                                  | `true`                                       | What the integration adds to every page: `styles` (the stylesheet and the palette variables) and `runtime` (the browser script). See [Where the assets go](#where-the-assets-go).                                                                                                                             |
+| `inject`        | `boolean \| { styles?, palette?, runtime? }`                        | `true`                                       | What the integration adds to every page: `styles` (the stylesheet), `palette` (the palette's custom properties) and `runtime` (the browser script). See [Where the assets go](#where-the-assets-go).                                                                                                          |
 
 The kit pins these Mermaid settings, because Mermaid 12 changed them and the palettes were tuned
 for the old ones: `layout: 'dagre'`, `look: 'classic'`,
@@ -218,15 +218,18 @@ source is plain `pre > code`, as in the Markdown figure, and `sourceView: false`
 ### Leaving a part out
 
 Three optional props turn a part off for one diagram: `caption={false}`, `sourceView={false}` and
-`lightbox={false}`. They cannot turn on a part the site config turned off. For a bare diagram, with
-no caption, source view or Enlarge button, as in a demo that shows and hides it with its own
-controls:
+`lightbox={false}`. They cannot turn on a part the site config turned off. The source view is
+shown only by the lightbox's `</>` button, so `lightbox={false}` leaves out the source view too.
+For a bare diagram, with no caption, source view or Enlarge button, as in a demo that shows and
+hides it with its own controls:
 
 ```astro
-<MermaidDiagram code={code} caption={false} sourceView={false} lightbox={false} />
+<MermaidDiagram code={code} caption={false} lightbox={false} />
 ```
 
 A diagram with `lightbox={false}` does not open in the dialog when clicked either.
+
+### Prerendering and `compressHTML`
 
 It needs a prerendered page: on a page rendered on demand it throws, because the kit's build-time
 state is not there.
@@ -245,52 +248,65 @@ export default defineConfig({ compressHTML: true });
 
 ## Where the assets go
 
-By default the integration adds two things to every page: the stylesheet (the kit's rules,
-mermaid-lightbox's, and the palette's custom properties) and the browser runtime, a small script.
+By default the integration adds three things to every page: the stylesheet (the kit's rules and
+mermaid-lightbox's), the palette's custom properties, and the browser runtime, a small script.
 Mermaid and the lightbox themselves load only on pages with a diagram. The `inject` option turns
-either off, for two reasons:
+any of them off, for two reasons:
+
+- **Put the stylesheet in your own cascade layer**, so your CSS wins over it. Injected, it is
+  unlayered, and unlayered rules beat every layered one, such as Tailwind's. Turn off `styles`
+  alone and import the stylesheet into a layer; the palette and the runtime stay injected, so
+  nothing else is needed:
+
+  ```ts
+  mermaidKit({ inject: { styles: false } });
+  ```
+
+  ```css
+  /* your global stylesheet */
+  @import 'astro-mermaid-kit/styles.css' layer(components);
+  ```
 
 - **Keep diagram assets off pages without diagrams**, such as a home page with its own CSS budget.
-- **Put the stylesheet in your own cascade layer**, so your CSS wins over it. Injected, it is
-  unlayered, and unlayered rules beat every layered one, such as Tailwind's.
+  Turn everything off, import the stylesheet in the layouts of pages with diagrams (or in a
+  stylesheet only they load), and place `<MermaidAssets />` in those layouts:
 
-```ts
-mermaidKit({ inject: false }); // or { styles: false }, or { runtime: false }
-```
+  ```ts
+  mermaidKit({ inject: false }); // styles, palette and runtime all off
+  ```
 
-Then add what you turned off where you want it. Import the stylesheet in the layouts of pages with
-diagrams, or in your global CSS inside a layer, and place `<MermaidAssets />` in those layouts:
+  ```astro
+  ---
+  // src/layouts/Post.astro
+  import 'astro-mermaid-kit/styles.css';
+  import { MermaidAssets } from 'astro-mermaid-kit/components';
+  ---
 
-```astro
----
-// src/layouts/Post.astro
-import 'astro-mermaid-kit/styles.css';
-import { MermaidAssets } from 'astro-mermaid-kit/components';
----
+  <html>
+    <head>
+      <MermaidAssets />
+    </head>
+    <body><slot /></body>
+  </html>
+  ```
 
-<html>
-  <head>
-    <MermaidAssets />
-  </head>
-  <body><slot /></body>
-</html>
-```
+`inject` is `true`, `false`, or `{ styles?, palette?, runtime? }`, each `true` unless set.
+`<MermaidAssets />` emits only what injection was turned off for, and nothing for `styles`, which
+is yours to import:
 
-```css
-/* or, to layer it, in your global stylesheet */
-@import 'astro-mermaid-kit/styles.css' layer(components);
-```
-
-`<MermaidAssets />` emits only what injection was turned off for:
-
-- with `styles: false`, the palette's custom properties, as an inline `<style>`: they come from your
-  config, so they cannot be a static file. The stylesheet itself is yours to import.
+- with `palette: false`, the palette's custom properties, as an inline `<style>`: they come from
+  your config, so they cannot be a static file.
 - with `runtime: false`, the browser runtime: the same script, with the same config, that the
-  integration would inject.
+  integration would inject. Its config is written into the page as a JSON `<script>`.
 
 With injection on it emits nothing, and on a page that includes it twice the runtime still starts
-once. Like `<MermaidDiagram>`, it needs a prerendered page. Markdown figures are built on every
-page whatever `inject` says: a figure on a page without the runtime shows its source as text.
+once. It needs a prerendered page to emit anything: on a page rendered on demand it renders
+nothing and logs one warning. Markdown figures are built on every page whatever `inject` says: a
+figure on a page without the runtime shows its source as text.
+
+A site with a strict Content Security Policy must allow the inline `<style>` and the JSON
+`<script>` that `<MermaidAssets />` writes, for example with a hash or a nonce, or keep injection
+on: injected assets are files.
 
 ## Feeds
 
@@ -363,49 +379,32 @@ Images are written under the site's `base`: with `base: '/docs/'`, to `dist/_mer
 `feedImagePath(source, { format? })` returns the path a diagram's image is served at, under the
 site's base and without the origin: `/_mermaid/<hash>.png`, or `/docs/_mermaid/<hash>.png` with
 `base: '/docs/'`. It is the path the feed links to. `format` defaults to the integration's
-`feed.format`. Call it from code that runs during the build, such as a prerendered route; like the
-feed helpers, it throws where the kit's build-time state is not there.
+`feed.format`.
+
+- The path is computed, not looked up: the file exists only if a feed helper linked that diagram,
+  in that format, during the build.
+- `source` must be the diagram's source exactly as the fence holds it: the lines between the
+  opening and closing fence, with no trailing newline.
+- Call it from code that runs during the build, such as a prerendered route. Like the feed
+  helpers, it throws where the kit's build-time state is not there. With `feed: false` it throws,
+  because no image is drawn.
 
 The hash changes with the palette and the Mermaid config, so image URLs a feed reader has cached go
 stale when either changes. To keep older URLs working, redirect them. This prerendered route writes
-a `_redirects` file (Cloudflare and Netlify read it) from a site's own older naming, here
-`/blog/<post>/diagrams/<sha256 of the source>.png`:
+a `_redirects` file (Cloudflare and Netlify read it) from a list the site keeps of its published
+diagrams and their older URLs:
 
-````ts
+```ts
 // src/pages/_redirects.ts
-import { createHash } from 'node:crypto';
-import { getCollection } from 'astro:content';
 import { feedImagePath } from 'astro-mermaid-kit/feed';
+// [{ "from": "/blog/first-post/diagrams/3f2a9c0b1d4e5f60.png", "source": "flowchart LR\n  A --> B" }]
+import published from '../published-diagrams.json';
 
-export async function GET() {
-  const lines: string[] = [];
-  for (const post of await getCollection('blog')) {
-    for (const [, source] of (post.body ?? '').matchAll(/```mermaid\n([\s\S]*?)\n```/g)) {
-      const old = createHash('sha256').update(source!).digest('hex').slice(0, 16);
-      lines.push(`/blog/${post.id}/diagrams/${old}.png ${feedImagePath(source!)} 301`);
-    }
-  }
+export function GET() {
+  const lines = published.map(({ from, source }) => `${from} ${feedImagePath(source)} 301`);
   return new Response(`${lines.join('\n')}\n`);
 }
-````
-
-`astro dev` does not draw feed images: the hook runs on build only, so in dev the feed's image links
-answer 404. Run `astro build` and `astro preview` to see them.
-
-Drawing images needs Playwright and its Chromium:
-
-```bash
-pnpm add -D playwright
-pnpm exec playwright install chromium
 ```
-
-`@playwright/test` works in place of `playwright`. Without Playwright or its Chromium, image modes
-fall back to `source` for the whole build and log one warning naming
-`playwright install chromium`. The warning only appears on sites that call the feed helper; the
-build itself never needs Chromium. With `feed: false`, the image modes give `source` output without a
-warning; a `mode: 'link'` or `mode: 'source'` passed to the helper is still honoured.
-
-Whether feed readers show `<details>` and SVG images is untested.
 
 ## Validation
 
@@ -449,7 +448,8 @@ export default defineConfig({
 
 On Sätteri, add `satteriMermaid(options)` from `astro-mermaid-kit/satteri` to the processor's
 `mdastPlugins`. Both take `captions`, `lightbox`, `sourceView` (`'shiki'`, `'expressive-code'`,
-`'plain'` or `false`) and `figureClasses` (an array).
+`'plain'` or `false`) and `figureClasses` (an array). As with the integration, `lightbox: false`
+leaves out the source view too.
 
 With `autoRegister: false`, the `validate` option on `mermaidKit()` does nothing: validation runs in
 the Markdown plugin. Pass it to the plugin instead, as `validate: { onInvalid: 'code-block' }` (or

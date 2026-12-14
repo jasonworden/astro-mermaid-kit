@@ -25,12 +25,13 @@ build-time state is not there.
 ## Leaving a part out
 
 Three optional props turn a part off for one diagram: `caption={false}`, `sourceView={false}` and
-`lightbox={false}`. They cannot turn on a part the site config turned off. For a bare diagram, with
-no caption, source view or Enlarge button, as in a demo that shows and hides it with its own
-controls:
+`lightbox={false}`. They cannot turn on a part the site config turned off. The source view is
+shown only by the lightbox's `</>` button, so `lightbox={false}` leaves out the source view too.
+For a bare diagram, with no caption, source view or Enlarge button, as in a demo that shows and
+hides it with its own controls:
 
 ```astro
-<MermaidDiagram code={code} caption={false} sourceView={false} lightbox={false} />
+<MermaidDiagram code={code} caption={false} lightbox={false} />
 ```
 
 A diagram with `lightbox={false}` does not open in the dialog when clicked either.
@@ -61,49 +62,62 @@ export default defineConfig({ compressHTML: true });
 
 ## Where the assets go
 
-By default the integration adds two things to every page: the stylesheet (the kit's rules,
-mermaid-lightbox's, and the palette's custom properties) and the browser runtime, a small script.
+By default the integration adds three things to every page: the stylesheet (the kit's rules and
+mermaid-lightbox's), the palette's custom properties, and the browser runtime, a small script.
 Mermaid and the lightbox themselves load only on pages with a diagram. The `inject` option turns
-either off, for two reasons:
+any of them off, for two reasons:
+
+- **Put the stylesheet in your own cascade layer**, so your CSS wins over it. Injected, it is
+  unlayered, and unlayered rules beat every layered one, such as Tailwind's. Turn off `styles`
+  alone and import the stylesheet into a layer; the palette and the runtime stay injected, so
+  nothing else is needed:
+
+  ```ts
+  mermaidKit({ inject: { styles: false } });
+  ```
+
+  ```css
+  /* your global stylesheet */
+  @import 'astro-mermaid-kit/styles.css' layer(components);
+  ```
 
 - **Keep diagram assets off pages without diagrams**, such as a home page with its own CSS budget.
-- **Put the stylesheet in your own cascade layer**, so your CSS wins over it. Injected, it is
-  unlayered, and unlayered rules beat every layered one, such as Tailwind's.
+  Turn everything off, import the stylesheet in the layouts of pages with diagrams (or in a
+  stylesheet only they load), and place `<MermaidAssets />` in those layouts:
 
-```ts
-mermaidKit({ inject: false }); // or { styles: false }, or { runtime: false }
-```
+  ```ts
+  mermaidKit({ inject: false }); // styles, palette and runtime all off
+  ```
 
-Then add what you turned off where you want it. Import the stylesheet in the layouts of pages with
-diagrams, or in your global CSS inside a layer, and place `<MermaidAssets />` in those layouts:
+  ```astro
+  ---
+  // src/layouts/Post.astro
+  import 'astro-mermaid-kit/styles.css';
+  import { MermaidAssets } from 'astro-mermaid-kit/components';
+  ---
 
-```astro
----
-// src/layouts/Post.astro
-import 'astro-mermaid-kit/styles.css';
-import { MermaidAssets } from 'astro-mermaid-kit/components';
----
+  <html>
+    <head>
+      <MermaidAssets />
+    </head>
+    <body><slot /></body>
+  </html>
+  ```
 
-<html>
-  <head>
-    <MermaidAssets />
-  </head>
-  <body><slot /></body>
-</html>
-```
+`inject` is `true`, `false`, or `{ styles?, palette?, runtime? }`, each `true` unless set.
+`<MermaidAssets />` emits only what injection was turned off for, and nothing for `styles`, which
+is yours to import:
 
-```css
-/* or, to layer it, in your global stylesheet */
-@import 'astro-mermaid-kit/styles.css' layer(components);
-```
-
-`<MermaidAssets />` emits only what injection was turned off for:
-
-- with `styles: false`, the palette's custom properties, as an inline `<style>`: they come from your
-  config, so they cannot be a static file. The stylesheet itself is yours to import.
+- with `palette: false`, the palette's custom properties, as an inline `<style>`: they come from
+  your config, so they cannot be a static file.
 - with `runtime: false`, the browser runtime: the same script, with the same config, that the
-  integration would inject.
+  integration would inject. Its config is written into the page as a JSON `<script>`.
 
 With injection on it emits nothing, and on a page that includes it twice the runtime still starts
-once. Like `<MermaidDiagram>`, it needs a prerendered page. Markdown figures are built on every
-page whatever `inject` says: a figure on a page without the runtime shows its source as text.
+once. It needs a prerendered page to emit anything: on a page rendered on demand it renders
+nothing and logs one warning. Markdown figures are built on every page whatever `inject` says: a
+figure on a page without the runtime shows its source as text.
+
+A site with a strict Content Security Policy must allow the inline `<style>` and the JSON
+`<script>` that `<MermaidAssets />` writes, for example with a hash or a nonce, or keep injection
+on: injected assets are files.

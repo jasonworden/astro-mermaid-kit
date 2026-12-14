@@ -44,15 +44,17 @@ uses the default.
 Type: `boolean`. Default: `true`.
 
 Adds "A flowchart in Mermaid" under each diagram, with links to the Mermaid docs. The links open in a
-new tab with `rel="noreferrer noopener"`. The keyword is inline `code`, so it takes your site's own inline code style:
-style `.mermaid-caption code` to change it.
+new tab with `rel="noreferrer noopener"`. The keyword is inline `code` in a dotted box. That rule
+has no specificity, so any rule of your site's for inline code, or for `.mermaid-caption code`,
+wins over it.
 
 ## `lightbox`
 
 Type: `boolean`. Default: `true`.
 
 The Enlarge button and dialog, from
-[`mermaid-lightbox`](https://www.npmjs.com/package/mermaid-lightbox).
+[`mermaid-lightbox`](https://www.npmjs.com/package/mermaid-lightbox). `false` also turns off the source view,
+which only the lightbox's `</>` button shows.
 
 ## `sourceView`
 
@@ -60,7 +62,8 @@ Type: `'auto' | 'shiki' | 'expressive-code' | false`. Default: `'auto'`.
 
 The highlighted source behind the `</>` button. `'auto'` picks Expressive Code when
 `astro-expressive-code` or Starlight is listed in `integrations`. Otherwise it picks Shiki, or plain
-text with `syntaxHighlight: false`.
+text with `syntaxHighlight: false`. It is always off with `lightbox: false`: only the lightbox's
+`</>` button shows it.
 
 ## `figureClass`
 
@@ -95,12 +98,14 @@ Type: `boolean`. Default: `true`.
 
 ## `inject`
 
-Type: `boolean | { styles?: boolean; runtime?: boolean }`. Default: `true`.
+Type: `boolean | { styles?: boolean; palette?: boolean; runtime?: boolean }`. Default: `true`.
 
-What the integration adds to every page: `styles`, the stylesheet with the palette's custom
-properties, and `runtime`, the browser script. `false` turns both off. Turn one off to keep diagram
-assets off pages without diagrams, or to import the stylesheet into your own cascade layer, and add
-it back with `<MermaidAssets />`. See [Where the assets go](../components/#where-the-assets-go).
+What the integration adds to every page: `styles`, the stylesheet; `palette`, the palette's custom
+properties; and `runtime`, the browser script. Each is `true` unless set, and `false` turns all
+three off. Turn off `styles` to import the stylesheet into your own cascade layer; turn off all
+three to keep diagram assets off pages without diagrams, and add the palette and the runtime back
+with `<MermaidAssets />`. Any other value throws. See
+[Where the assets go](../components/#where-the-assets-go).
 
 ## Pinned Mermaid settings
 
