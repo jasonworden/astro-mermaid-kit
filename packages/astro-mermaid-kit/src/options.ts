@@ -1,4 +1,5 @@
 // Imports nothing from Node: `resolveMermaidConfig` is public and may run in the browser.
+import type { MermaidConfig } from 'mermaid';
 import type { ClientConfig } from './client/index.js';
 import { resolvePalette } from './palettes/index.js';
 import type { Mode, PaletteOption, PalettePair } from './palettes/index.js';
@@ -211,9 +212,8 @@ const ANY_SITE: SiteEnv = { highlighter: 'shiki', starlight: false };
  * diagram outside a figure in the site's colours, such as in a playground. It runs in the browser.
  * Throws on a bad palette or dark selector, as the integration does.
  */
-export function resolveMermaidConfig(
-  options: MermaidKitOptions,
-  mode: Mode,
-): Record<string, unknown> {
-  return mermaidInitConfig(resolveOptions(options, ANY_SITE), mode);
+export function resolveMermaidConfig(options: MermaidKitOptions, mode: Mode): MermaidConfig {
+  // Typed from the `mermaid` peer with a type-only import, which compiles away. The object is
+  // the kit's pinned settings with `mermaidConfig` merged over them, so it is Mermaid's config.
+  return mermaidInitConfig(resolveOptions(options, ANY_SITE), mode) as MermaidConfig;
 }

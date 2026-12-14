@@ -41,9 +41,11 @@ describe('astro-mermaid-kit/mermaid-config', () => {
     }
   });
 
-  it('loads no other package', () => {
+  it('loads no other package: Mermaid only as types, which compile away', () => {
     const bare = [...graph.values()].flat().filter((specifier) => !specifier.startsWith('.'));
     expect(bare).toEqual([]);
+    const options = readFileSync(join(SRC, 'options.ts'), 'utf8');
+    expect(options).toMatch(/^import type \{ MermaidConfig \} from 'mermaid';$/m);
   });
 
   it('does not reach the integration, the build state, the feed code or the adapters', () => {
