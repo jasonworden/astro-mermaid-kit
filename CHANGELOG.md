@@ -5,6 +5,11 @@ release may change options or markup.
 
 ## Unreleased
 
+### Docs
+
+- The docs site has an llms.txt page: how to keep each diagram from coming out twice with
+  astro-llms-md, starlight-llms-txt and other HTML-to-text tools. (#31)
+
 ## 0.3.0
 
 ### Captions
