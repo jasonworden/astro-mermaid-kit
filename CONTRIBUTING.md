@@ -15,16 +15,16 @@ Chromium is needed by the browser tests and by the feed tests in the build-outpu
 
 Run these from the repository root.
 
-| Script                   | What it does                                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `pnpm build`             | Compiles the package to `packages/astro-mermaid-kit/dist`.                                             |
-| `pnpm typecheck`         | Type-checks the package, tests included.                                                               |
-| `pnpm test`              | The package's unit tests (Vitest).                                                                     |
-| `pnpm build:fixtures`    | Builds every fixture site. Run `pnpm build` first.                                                     |
-| `pnpm test:build-output` | Checks each fixture's `dist/`. Some tests build fixtures again with other settings.                    |
-| `pnpm test:e2e`          | Browser tests (Playwright, Chromium) against `astro preview` of each fixture.                          |
-| `pnpm test:packed`       | Packs the package, installs the tarball into a copy of a fixture outside the workspace, and builds it. |
-| `pnpm format:check`      | Prettier. `pnpm format` rewrites the files.                                                            |
+| Script                   | What it does                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm build`             | Compiles the package to `packages/astro-mermaid-kit/dist`.                                                               |
+| `pnpm typecheck`         | Type-checks the package, tests included.                                                                                 |
+| `pnpm test`              | The package's unit tests (Vitest).                                                                                       |
+| `pnpm build:fixtures`    | Builds every fixture site, and satteri-shiki again with `inject: false` into `dist-inject-off/`. Run `pnpm build` first. |
+| `pnpm test:build-output` | Checks each fixture's `dist/`. Some tests build fixtures again with other settings.                                      |
+| `pnpm test:e2e`          | Browser tests (Playwright, Chromium) against `astro preview` of each fixture.                                            |
+| `pnpm test:packed`       | Packs the package, installs the tarball into a copy of a fixture outside the workspace, and builds it.                   |
+| `pnpm format:check`      | Prettier. `pnpm format` rewrites the files.                                                                              |
 
 A full local check, in the order CI runs it:
 
@@ -38,14 +38,16 @@ pnpm build:fixtures && pnpm test:build-output && pnpm test:e2e
 - `packages/astro-mermaid-kit/`: the published package. Unit tests sit beside the code as
   `*.test.ts`. `.astro` and `.css` files ship as source; the rest is compiled by `tsc`.
 - `fixtures/`: five sites that depend on the package as `workspace:*`.
-  - `satteri-shiki`: Astro's defaults.
+  - `satteri-shiki`: Astro's defaults. Also built with `inject: false`, where only its `/assets/`
+    page uses the layout with `<MermaidAssets />`.
   - `satteri-ec`: Sätteri with Expressive Code, and an RSS feed for the feed tests.
   - `unified-shiki`: the unified processor with Shiki.
   - `starlight-satteri` and `starlight-unified`: Starlight on each processor, with validation on.
   - `shared/`: the Markdown pages, layout and `<MermaidDiagram>` page every fixture builds.
 - `tests/build-output/`: Vitest suites that read the fixtures' `dist/`. `fixtures.ts` lists the
   fixtures.
-- `tests/e2e/`: Playwright specs, one project per fixture.
+- `tests/e2e/`: Playwright specs, one project per fixture, and one for the inject-off build that
+  runs only `inject-off.spec.ts`.
 - `scripts/packed-install.mjs`: the packed-install check.
 
 ## Commits and releases
