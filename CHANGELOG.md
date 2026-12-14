@@ -17,7 +17,7 @@ The first release, 0.1.0.
   time, and written as `--mermaid-*` CSS custom properties.
 - `darkSelector`: diagrams are drawn again when the page switches between light and dark.
 - `captions`: `true`, `false`, or `{ mermaidLink?, types? }` to drop the trailing " in Mermaid" or
-  reword or add diagram types (label, words around the keyword, article, docs link). One table
+  reword or add diagram types (label, words around the keyword, articles, docs link). One table
   words the Markdown figure, `<MermaidDiagram>`, the Enlarge label and the feed's alt and link
   text. Bad entries fail at config time.
 - `lightbox: false` turns off the Enlarge button and the dialog, and with them the source view,

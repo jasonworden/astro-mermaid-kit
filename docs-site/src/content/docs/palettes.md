@@ -31,7 +31,7 @@ Two presets ship in the first release:
 - **`neutral`** (the default): cool grey surfaces with one indigo accent.
 - **`rose-teal`**: the palette from
   [astro-mermaid-starter](https://github.com/jasonworden/astro-mermaid-starter). Three of its
-  light values are 2-3% darker than the starter's (two series colours and `doneBorder`), so it
+  light values are slightly darker than the starter's (two series colours and `doneBorder`), so it
   passes every contrast check.
 
 ## Roles

@@ -1,7 +1,7 @@
 import type { MermaidPalette, PalettePair } from './types.js';
 
 // The kit's original palette: pink and green accents on a slate dark page, from
-// astro-mermaid-starter. Three light values are 2-3% darker than the starter's so the preset
+// astro-mermaid-starter. Three light values are slightly darker than the starter's so the preset
 // passes every contrast check: series 2 (#b0661c) and series 5 (#2e8a4e) under white labels,
 // and doneBorder (#9aa4ac) on the white page.
 

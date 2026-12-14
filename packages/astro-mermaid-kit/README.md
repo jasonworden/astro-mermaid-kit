@@ -110,13 +110,27 @@ mermaidKit({
 });
 ```
 
-- Keys match a diagram's first keyword as the built-in table does: case-insensitive, with a
-  `-beta` or `-v2` suffix ignored (`wardley` covers `wardley-beta`).
-- A new type needs a `label`. `before` and `after` are the words around the keyword, `article` is
-  `'A'` or `'An'` (chosen from the first word when left out), and `docUrl`, an absolute http(s)
-  URL, defaults to Mermaid's syntax reference.
-- The Enlarge label and the feed's alt text pick "A" or "An" from the label's first letter.
-- Mistakes fail when the config loads, with an `astro-mermaid-kit: captions…` error.
+- Keys match a diagram's first keyword as the built-in table does: case-insensitive, and only
+  the part before the first `-` counts. `xychart` covers `xychart-beta`; `my-chart` would be the
+  key `my`. Two keys that come to the same type (`Kanban` and `kanban`, or `xychart` and
+  `xychart-beta`) are an error, and so is a key with a space or any of `( { : ;`, which a
+  diagram's keyword can never have.
+- The built-in keys are `flowchart`, `graph`, `sequencediagram`, `classdiagram`, `statediagram`,
+  `erdiagram`, `journey`, `gantt`, `pie`, `quadrantchart`, `requirementdiagram`, `gitgraph`,
+  `c4context`, `c4container`, `c4component`, `c4dynamic`, `c4deployment`, `mindmap`, `timeline`,
+  `zenuml`, `sankey`, `xychart`, `block`, `packet`, `kanban`, `architecture`, `radar` and
+  `treemap`. Each is its own entry: rewording `flowchart` leaves `graph TD` diagrams as they
+  were, and each `c4…` keyword is reworded separately.
+- For a built-in key, only the fields you give change. Only a new type needs a `label`; leaving
+  it out of a key that is not built in is an error that says so.
+- `before` and `after` are the words around the keyword. `article` is the caption's `'A'` or
+  `'An'`; left out, it is chosen from the first word (the new `before`, or the keyword).
+  `labelArticle` is the `'A'` or `'An'` before the `label` in the feed's alt text and `link`-mode
+  text; left out, it is chosen from the label's first letter. The Enlarge button reads
+  "Enlarge <label>", with no article. `docUrl`, an absolute http(s) URL, defaults to the kit's
+  link for a built-in type and to Mermaid's syntax reference for a new one.
+- Any other field, and any malformed value, fails when the config loads, with an
+  `astro-mermaid-kit: captions…` error.
 - The wording is per diagram type, for the whole site; a caption is never written per diagram.
 
 ## Palettes
@@ -126,7 +140,7 @@ Two presets ship in the first release:
 - **`neutral`** (the default): cool grey surfaces with one indigo accent.
 - **`rose-teal`**: the palette from
   [astro-mermaid-starter](https://github.com/jasonworden/astro-mermaid-starter). Three of its
-  light values are 2-3% darker than the starter's (two series colours and `doneBorder`), so it
+  light values are slightly darker than the starter's (two series colours and `doneBorder`), so it
   passes every contrast check.
 
 A palette has 27 roles per mode: `page`, `text`, `line`, `node`, `accent`, `secondary`,
