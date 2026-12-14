@@ -55,13 +55,15 @@ describe.each(ORDERED)('mermaidKit() first or last on $name', (fixture) => {
   });
 
   if (fixture.validate) {
-    it.each(ORDERS)('logs one warning for the broken diagram when listed %s', (order) => {
+    it.each(ORDERS)('logs one warning per broken diagram when listed %s', (order) => {
       const warnings = logs
         .get(`${fixture.name}:${order}`)!
         .split('\n')
         .filter((line) => line.includes('invalid mermaid diagram'));
-      expect(warnings).toHaveLength(1);
-      expect(warnings[0]).toMatch(/shared\/content\/broken\.md:\d+; left as a code block/);
+      // The broken content page and the broken MDX page (validation-lines.test.ts).
+      expect(warnings).toHaveLength(2);
+      expect(warnings.join('\n')).toMatch(/shared\/content\/broken\.md:\d+; left as a code block/);
+      expect(warnings.join('\n')).toMatch(/shared\/pages\/broken\.mdx:\d+; left as a code block/);
     });
   }
 });

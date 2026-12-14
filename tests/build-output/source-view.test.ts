@@ -28,7 +28,7 @@ describe.each(FIXTURES)('the source view on $name', (fixture) => {
     const pages = builtPages(fixture.dir);
     expect(pages.length).toBeGreaterThan(DIAGRAM_ROUTES.length);
     // A fence that failed validation is left as a code block on purpose (validation.test.ts).
-    const skip = fixture.validate ? ['broken/index.html'] : [];
+    const skip = fixture.validate ? ['broken/index.html', 'broken-mdx/index.html'] : [];
     const stray = pages
       .filter((file) => !skip.includes(file))
       .flatMap((file) => {
