@@ -13,29 +13,47 @@ The kit puts each diagram in the page twice:
 - `pre.mermaid`: the copy the browser draws the diagram from.
 - `.mermaid-source`: a hidden copy of the source, shown by the figure's source button.
 
-A tool that turns HTML into text reads both. The output then has the same source twice, first as a
-plain code block, then as a `mermaid` code block:
+A tool that turns the built HTML into text reads both, so the source comes out twice. For example:
 
 ````md
-```
 flowchart LR
-  A --> B
-```
+A\[Start\] --> B{Ready?}
 
 ```mermaid
 flowchart LR
-  A --> B
+  A[Start] --> B{Ready?}
 ```
 ````
 
-The fix is to have the tool skip `pre.mermaid`. The `mermaid` code block from `.mermaid-source` is
-the one to keep.
+## The fix
 
-## starlight-llms-txt
+Tell the tool to leave out `pre.mermaid`. Most tools have an option that takes CSS selectors to
+skip. The `.mermaid-source` copy stays, and comes out as a code block.
 
-[starlight-llms-txt](https://delucis.github.io/starlight-llms-txt/) is a Starlight plugin that
-writes `llms.txt`, `llms-full.txt` and `llms-small.txt`. Its `customSelectors.all` option lists
-elements to leave out. Add `pre.mermaid` to it:
+Tools that read your Markdown files rather than the built HTML never see either copy, and need no
+fix.
+
+## Astro
+
+[astro-llms-md](https://www.npmjs.com/package/astro-llms-md) writes `llms.txt` and `llms-full.txt`
+from the built HTML. Add `pre.mermaid` to its `excludeSelectors`:
+
+```ts
+// astro.config.mjs
+import llms from 'astro-llms-md';
+
+export default defineConfig({
+  integrations: [llms({ excludeSelectors: ['pre.mermaid'] })],
+});
+```
+
+Each diagram then comes out once, as a code block without a language. Tested with astro-llms-md
+3.0.
+
+## Starlight
+
+[starlight-llms-txt](https://delucis.github.io/starlight-llms-txt/) is a Starlight plugin that writes
+`llms.txt`, `llms-full.txt` and `llms-small.txt`. Add `pre.mermaid` to its `customSelectors.all`:
 
 ```ts
 // astro.config.mjs
@@ -48,10 +66,9 @@ Each diagram then comes out once, as a `mermaid` code block. Tested with starlig
 
 - Write `pre.mermaid` alone. The plugin checks each element on its own, without its parents, so
   `.mermaid-figure > pre.mermaid` fails the build with "Expected selector without nesting".
-- With the kit's `lightbox: false` there is no `.mermaid-source`, so this setting leaves diagrams out
-  of the text altogether.
 
-## Other tools
+## With the source view off
 
-Any other tool that turns pages into text needs the same fix: leave out `pre.mermaid` and keep
-`.mermaid-source`.
+With the kit's `lightbox: false` there is no `.mermaid-source`, so leaving out `pre.mermaid` leaves
+diagrams out of the text altogether. Keep `pre.mermaid` in that case: each diagram then comes out
+once, from the drawn copy.
