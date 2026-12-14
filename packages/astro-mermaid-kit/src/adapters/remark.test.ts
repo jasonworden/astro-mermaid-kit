@@ -49,7 +49,11 @@ const textOf = (node: Node): string =>
 
 const parser = (options?: Partial<AdapterOptions>, times = 1) => {
   let processor = unified().use(remarkParse);
-  for (let i = 0; i < times; i++) processor = processor.use(remarkMermaid, options) as never;
+  // A fresh wrapper each time: unified merges repeated `use` of the same function into one
+  // entry, so only distinct functions give distinct transformers.
+  for (let i = 0; i < times; i++) {
+    processor = processor.use(() => remarkMermaid(options)) as never;
+  }
   return processor;
 };
 
@@ -136,10 +140,15 @@ describe('remarkMermaid', () => {
           classes({ ...n, properties: hProps(n) }).includes('mermaid-source'),
       );
       expect(view?.children).toContain(code[0]);
+      // No mermaid fence is left without the marker.
+      expect(
+        all(tree, (n) => n.type === 'code' && n.lang === 'mermaid' && n.meta !== SOURCE_COPY_META),
+      ).toHaveLength(0);
     });
 
     it('does not turn the source copy into a second figure', async () => {
-      // A second run of the plugin sees the copy as an ordinary `mermaid` fence.
+      // A second transformer (a distinct wrapper, so unified keeps both) runs over the tree the
+      // first one left, and must skip the marked copy.
       const tree = await hast(fence('mermaid', source), options, 2);
       expect(elements(tree, 'div', 'mermaid-figure')).toHaveLength(1);
       expect(elements(tree, 'pre', 'mermaid')).toHaveLength(1);
@@ -150,6 +159,12 @@ describe('remarkMermaid', () => {
       expect(classes(code!)).toContain('language-mermaid');
       expect(textOf(code!)).toBe(`${source}\n`);
     });
+  });
+
+  it('leaves a fence marked as a source copy untouched', async () => {
+    const tree = await hast(`\`\`\`mermaid ${SOURCE_COPY_META}\nflowchart LR\n  A --> B\n\`\`\``);
+    expect(elements(tree, 'div', 'mermaid-figure')).toHaveLength(0);
+    expect(elements(tree, 'pre', 'mermaid')).toHaveLength(0);
   });
 
   it('turns a fence inside a list item into a figure', async () => {

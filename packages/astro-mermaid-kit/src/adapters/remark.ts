@@ -35,15 +35,15 @@ const preCode = (source: string, className: string[]): FigureNode => ({
   ],
 });
 
-function slotsFor(sourceView: FigureOptions['sourceView'], code: Code): FigureSlots {
+function slotsFor(sourceView: FigureOptions['sourceView']): FigureSlots {
   return {
     diagramSource: sourceLeaf,
     sourceView: (source) => {
       switch (sourceView) {
         case 'expressive-code':
-          // The fence itself, for Expressive Code to render. Marked, so the adapter does not
+          // A real `code` node for Expressive Code to render. Marked, so the adapter does not
           // turn the copy into a second figure.
-          return [{ ...code, meta: SOURCE_COPY_META } as FigureNode];
+          return [{ type: 'code', lang: 'mermaid', meta: SOURCE_COPY_META, value: source }];
         case 'plain':
           return [preCode(source, [])];
         default:
@@ -124,7 +124,7 @@ export function remarkMermaid(options: Partial<AdapterOptions> = {}): Transforme
     for (let i = found.length - 1; i >= 0; i--) {
       if (!keep[i]) continue;
       const { parent, code } = found[i]!;
-      const figure = buildFigure(code.value, figureOptions, slotsFor(o.sourceView, code));
+      const figure = buildFigure(code.value, figureOptions, slotsFor(o.sourceView));
       parent.children.splice(parent.children.indexOf(code), 1, ...(figure as never[]));
     }
   };
