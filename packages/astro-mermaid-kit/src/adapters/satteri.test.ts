@@ -1,6 +1,10 @@
 import { markdownToHast, markdownToHtml, markdownToMdast } from 'satteri';
 import type { MdastPluginEntry } from 'satteri';
-import { describe, expect, it, vi } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SOURCE_COPY_META, satteriMermaid } from './satteri.js';
 import type { AdapterOptions } from './satteri.js';
 
@@ -220,6 +224,54 @@ describe('satteriMermaid', () => {
       ]);
       expect(out).toContain('mermaid-figure');
       expect(onInvalid).not.toHaveBeenCalled();
+    });
+
+    describe('reports the line in the file when only its body was compiled', () => {
+      // Astro hands a content collection's Markdown to the processor without its frontmatter.
+      const frontmatter = '---\ntitle: Post\n---\n\n';
+      let dir: string;
+      let file: string;
+      beforeEach(() => {
+        dir = mkdtempSync(join(tmpdir(), 'amk-satteri-line-'));
+        file = join(dir, 'post.md');
+        writeFileSync(file, frontmatter + markdown);
+      });
+      afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+      it.each([
+        ['the body', () => markdown, 7],
+        ['the whole file', () => frontmatter + markdown, 7],
+      ])('when the processor was given %s', async (_name, compiled, line) => {
+        const onInvalid = vi.fn();
+        await html(
+          compiled(),
+          [
+            satteriMermaid({
+              validate: { onInvalid: 'code-block' },
+              isValid: async () => false,
+              onInvalid,
+            }),
+          ],
+          pathToFileURL(file),
+        );
+        expect(onInvalid).toHaveBeenCalledWith({ file, line });
+      });
+
+      it('keeps the processor line when the file cannot be read', async () => {
+        const onInvalid = vi.fn();
+        await html(
+          markdown,
+          [
+            satteriMermaid({
+              validate: { onInvalid: 'code-block' },
+              isValid: async () => false,
+              onInvalid,
+            }),
+          ],
+          pathToFileURL(join(dir, 'missing.md')),
+        );
+        expect(onInvalid).toHaveBeenCalledWith({ file: join(dir, 'missing.md'), line: 3 });
+      });
     });
 
     it("rejects the run with onInvalid: 'error'", async () => {

@@ -14,6 +14,7 @@ import {
   figureOptions,
   invalidFenceError,
   isDiagramFence,
+  lineInFile,
   slotsFor,
   warnInvalid,
 } from './shared.js';
@@ -41,7 +42,7 @@ export function satteriMermaid(options: Partial<AdapterOptions> = {}): MdastPlug
     ctx.replaceNode(node, nodes as Custom[] as MdastContent[]);
   };
 
-  return ({ fileURL }: PluginFactoryContext): MdastPluginDefinition => {
+  return ({ fileURL, source }: PluginFactoryContext): MdastPluginDefinition => {
     if (validate === false || isValid === undefined) {
       return {
         name: 'astro-mermaid-kit',
@@ -63,7 +64,9 @@ export function satteriMermaid(options: Partial<AdapterOptions> = {}): MdastPlug
         const info: InvalidFenceInfo = {};
         if (file !== undefined) info.file = file;
         const line = node.position?.start.line;
-        if (line !== undefined) info.line = line;
+        if (line !== undefined) {
+          info.line = file !== undefined ? lineInFile(file, source, line) : line;
+        }
         if (validate.onInvalid === 'error') throw invalidFenceError(info);
         onInvalid(info);
       },

@@ -47,7 +47,9 @@ mermaidKit({ validate: { onInvalid: 'error' } });
 If `@mermaid-lint/core` is not installed, the build stops when the config loads and names the install
 command.
 
-## Known limitation
+## Line numbers
 
-The line number in the warning counts from the start of the Markdown body, after the frontmatter,
-not from the top of the file.
+The line in the warning is the fence's line in the file, counted from the top, frontmatter
+included. That holds on both processors, Sätteri and unified, for `.md` and `.mdx` files alike.
+(Astro compiles a content collection's `.md` file without its frontmatter, so the processor counts
+from the body; the kit finds the body in the file and adds the lines before it.)

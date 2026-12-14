@@ -46,3 +46,5 @@ Changes after the trial migrations of three sites:
 - The stylesheet no longer restyles an Expressive Code source view (its rules apply only to the
   kit's own plain or Shiki block), keeps mermaid-lightbox's gutter under a figure with no caption,
   and leaves the caption keyword's box and the caption link's hover underline to the site.
+- Validation warnings give the fence's line in the file, frontmatter included, for `.md` and `.mdx`
+  on both processors. A content collection's `.md` file used to give the line in its body.

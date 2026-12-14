@@ -3,7 +3,10 @@ import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
 import { VFile } from 'vfile';
-import { describe, expect, it, vi } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SOURCE_COPY_META } from './satteri.js';
 import type { AdapterOptions } from './satteri.js';
 import { remarkMermaid } from './remark.js';
@@ -249,6 +252,43 @@ describe('remarkMermaid', () => {
       expect(isValid).toHaveBeenCalledWith(source);
       expect(onInvalid).toHaveBeenCalledTimes(1);
       expect(onInvalid).toHaveBeenCalledWith({ file: path, line: 3 });
+    });
+
+    describe('reports the line in the file when only its body was compiled', () => {
+      // Astro hands a content collection's Markdown to the processor without its frontmatter.
+      const frontmatter = '---\ntitle: Post\n---\n\n';
+      let dir: string;
+      let file: string;
+      beforeEach(() => {
+        dir = mkdtempSync(join(tmpdir(), 'amk-remark-line-'));
+        file = join(dir, 'post.md');
+        writeFileSync(file, frontmatter + markdown);
+      });
+      afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+      it.each([
+        ['the body', () => markdown, 7],
+        ['the whole file', () => frontmatter + markdown, 7],
+      ])('when the processor was given %s', async (_name, compiled, line) => {
+        const onInvalid = vi.fn();
+        await html(
+          compiled(),
+          { validate: { onInvalid: 'code-block' }, isValid: async () => false, onInvalid },
+          file,
+        );
+        expect(onInvalid).toHaveBeenCalledWith({ file, line });
+      });
+
+      it('keeps the processor line when the file cannot be read', async () => {
+        const onInvalid = vi.fn();
+        const missing = join(dir, 'missing.md');
+        await html(
+          markdown,
+          { validate: { onInvalid: 'code-block' }, isValid: async () => false, onInvalid },
+          missing,
+        );
+        expect(onInvalid).toHaveBeenCalledWith({ file: missing, line: 3 });
+      });
     });
 
     it('warns on the console by default', async () => {

@@ -5,6 +5,7 @@ import {
   figureOptions,
   invalidFenceError,
   isDiagramFence,
+  lineInFile,
   slotsFor,
   warnInvalid,
 } from './shared.js';
@@ -19,7 +20,7 @@ export type { AdapterOptions, InvalidFenceInfo } from './shared.js';
  */
 export type RemarkMermaidTransformer = (
   tree: Root,
-  file: { path?: string },
+  file: { path?: string; value?: unknown },
   ...rest: unknown[]
 ) => Promise<void>;
 
@@ -63,7 +64,9 @@ export function remarkMermaid(options: Partial<AdapterOptions> = {}): RemarkMerm
       const info: InvalidFenceInfo = {};
       if (file.path) info.file = file.path;
       const line = code.position?.start.line;
-      if (line !== undefined) info.line = line;
+      if (line !== undefined) {
+        info.line = file.path ? lineInFile(file.path, String(file.value ?? ''), line) : line;
+      }
       if (validate.onInvalid === 'error') throw invalidFenceError(info);
       onInvalid(info);
     }

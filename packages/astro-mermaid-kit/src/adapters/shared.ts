@@ -1,6 +1,7 @@
 // What the Sätteri and remark adapters share: their options, the figure's slot builders and
 // the invalid-fence messages. Imports no Markdown processor, so either adapter's types stay
 // free of the other's.
+import { readFileSync } from 'node:fs';
 import type { FigureNode, FigureOptions, FigureSlots } from '../figure.js';
 import type { ResolvedOptions } from '../options.js';
 
@@ -99,6 +100,25 @@ export const isDiagramFence = (node: {
   lang?: string | null | undefined;
   meta?: string | null | undefined;
 }): boolean => node.lang === 'mermaid' && node.meta !== SOURCE_COPY_META;
+
+/**
+ * The line in the file on disk for a line the processor reported. Astro hands a content
+ * collection's Markdown to the processor without its frontmatter, so the processor counts lines
+ * from the start of the body. The compiled text is found in the file, and the lines before it
+ * are added. When the file cannot be read, or the text is not in it as it is, the processor's
+ * line is kept. Only called for invalid fences, so the file is read rarely.
+ */
+export function lineInFile(file: string, compiled: string, line: number): number {
+  let text: string;
+  try {
+    text = readFileSync(file, 'utf8');
+  } catch {
+    return line;
+  }
+  const start = compiled ? text.indexOf(compiled) : -1;
+  if (start <= 0) return line;
+  return line + (text.slice(0, start).match(/\n/g)?.length ?? 0);
+}
 
 /** `file:line`, or whichever part is known. */
 export function describeFence(info: InvalidFenceInfo): string {
