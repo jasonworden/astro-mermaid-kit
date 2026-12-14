@@ -1,8 +1,6 @@
 import type { AstroIntegration } from 'astro';
 import type { MdastPluginDefinition } from 'satteri';
-
-/** Options for `mermaidKit()`. Filled in as features land. */
-export interface MermaidKitOptions {}
+import type { MermaidKitOptions } from './options.js';
 
 /**
  * Placeholder Sätteri plugin that proves the wiring: it turns a `mermaid` fence into a

@@ -1,0 +1,159 @@
+import { resolvePalette } from './palettes/index.js';
+import type { Mode, PaletteOption, PalettePair } from './palettes/index.js';
+import { themeVariables } from './palettes/theme-variables.js';
+
+export type FeedMode = 'image' | 'source' | 'image-and-source' | 'link';
+
+/** Options for `mermaidKit()`. */
+export interface MermaidKitOptions {
+  palette?: PaletteOption;
+  /** CSS selector the root element matches in dark mode. */
+  darkSelector?: string;
+  captions?: boolean;
+  lightbox?: boolean;
+  sourceView?: 'auto' | 'shiki' | 'expressive-code' | false;
+  /** Extra class names for the figure and the caption, e.g. `not-prose`. */
+  figureClass?: string;
+  validate?: false | 'mermaid-lint' | { onInvalid: 'code-block' | 'error' };
+  feed?: false | { mode?: FeedMode; format?: 'png' | 'svg'; scale?: number };
+  /** Deep-merged over the kit's pinned Mermaid defaults. */
+  mermaidConfig?: Record<string, unknown>;
+  autoRegister?: boolean;
+}
+
+/** What the integration found out about the site. */
+export interface SiteEnv {
+  highlighter: 'shiki' | 'expressive-code' | 'none';
+  starlight: boolean;
+}
+
+export interface ResolvedOptions {
+  palette: PalettePair;
+  darkSelector: string;
+  captions: boolean;
+  lightbox: boolean;
+  sourceView: 'shiki' | 'expressive-code' | 'plain' | false;
+  figureClasses: string[];
+  validate: false | { onInvalid: 'code-block' | 'error' };
+  feed: false | { mode: FeedMode; format: 'png' | 'svg'; scale: number };
+  mermaidConfig: Record<string, unknown>;
+  autoRegister: boolean;
+}
+
+const DEFAULT_DARK_SELECTOR = "html[data-theme='dark']";
+
+/**
+ * The dark selector is tested with `document.documentElement.matches()`, so it has to
+ * describe the root element itself. A combinator or a list can never be what we mean.
+ */
+function checkDarkSelector(selector: string): void {
+  // Quoted strings and attribute brackets may hold spaces and commas legitimately.
+  const structure = selector
+    .replace(/"[^"]*"|'[^']*'/g, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .trim();
+  if (structure === '' || /[\s>+~,]/.test(structure)) {
+    throw new Error(
+      `astro-mermaid-kit: darkSelector "${selector}" must match the root element itself, ` +
+        `like "html.dark" or "html[data-theme='dark']", with no descendant or list parts`,
+    );
+  }
+}
+
+function resolveSourceView(
+  option: NonNullable<MermaidKitOptions['sourceView']> | undefined,
+  env: SiteEnv,
+): ResolvedOptions['sourceView'] {
+  if (option === false) return false;
+  if (option === 'shiki' || option === 'expressive-code') return option;
+  return env.highlighter === 'none' ? 'plain' : env.highlighter;
+}
+
+export function resolveOptions(user: MermaidKitOptions, env: SiteEnv): ResolvedOptions {
+  const darkSelector = user.darkSelector ?? DEFAULT_DARK_SELECTOR;
+  checkDarkSelector(darkSelector);
+
+  const figureClasses = [
+    ...(env.starlight ? ['not-content'] : []),
+    ...(user.figureClass?.split(/\s+/).filter(Boolean) ?? []),
+  ];
+
+  const { validate } = user;
+  const feed = user.feed === undefined ? {} : user.feed;
+
+  return {
+    palette: resolvePalette(user.palette),
+    darkSelector,
+    captions: user.captions ?? true,
+    lightbox: user.lightbox ?? true,
+    sourceView: resolveSourceView(user.sourceView, env),
+    figureClasses: [...new Set(figureClasses)],
+    validate:
+      validate === undefined || validate === false
+        ? false
+        : validate === 'mermaid-lint'
+          ? { onInvalid: 'code-block' }
+          : { onInvalid: validate.onInvalid },
+    feed:
+      feed === false
+        ? false
+        : { mode: feed.mode ?? 'image', format: feed.format ?? 'png', scale: feed.scale ?? 2 },
+    mermaidConfig: user.mermaidConfig ?? {},
+    autoRegister: user.autoRegister ?? true,
+  };
+}
+
+// Medium-weight labels: the regular weight reads thin at diagram sizes, especially light on
+// dark. Set here, in the CSS Mermaid scopes to each SVG, because Mermaid measures labels
+// before the SVG reaches the page. Mermaid 12 parses this as a stylesheet, so it needs
+// selectors; it scopes them to the diagram. <b>/<strong> labels stay bold.
+const THEME_CSS = 'text, tspan, span, p { font-weight: 500; }';
+const FONT_FAMILY =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Merges `over` onto `base` without touching either. Arrays and scalars are replaced. */
+function deepMerge(
+  base: Record<string, unknown>,
+  over: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(over)) {
+    const existing = out[key];
+    out[key] =
+      isPlainObject(existing) && isPlainObject(value)
+        ? deepMerge(existing, value)
+        : isPlainObject(value)
+          ? deepMerge({}, value)
+          : value;
+  }
+  return out;
+}
+
+/** The object passed to `mermaid.initialize()` for one colour mode. */
+export function mermaidInitConfig(o: ResolvedOptions, mode: Mode): Record<string, unknown> {
+  const pinned: Record<string, unknown> = {
+    startOnLoad: false,
+    // Mermaid 12 made ELK and the `neo` look the defaults. Pin the Mermaid 11 layout and
+    // look: the palettes were tuned for them, and ELK is a separate chunk the page would
+    // otherwise download.
+    layout: 'dagre',
+    look: 'classic',
+    // Mermaid 12 also wraps flowchart labels at 120px (was 200px) and widens every node to
+    // at least 120px. Keep the Mermaid 11 sizing. The subgraph title margin is layout
+    // space, so it has to come from Mermaid rather than CSS.
+    flowchart: {
+      wrappingWidth: 200,
+      minNodeWidth: 0,
+      subGraphTitleMargin: { top: 4, bottom: 16 },
+    },
+    theme: 'base',
+    fontFamily: FONT_FAMILY,
+    themeCSS: THEME_CSS,
+    themeVariables: themeVariables(o.palette[mode], mode),
+  };
+  return deepMerge(pinned, o.mermaidConfig);
+}
