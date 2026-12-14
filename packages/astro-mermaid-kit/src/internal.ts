@@ -2,3 +2,4 @@
 // compiled modules through this one entry point (`astro-mermaid-kit/internal`).
 export { diagramMeta, enlargeButtonAttributes } from './diagram-meta.js';
 export { readState } from './state.js';
+export { warnAboutCompressHtml } from './warnings.js';

@@ -165,9 +165,10 @@ import { MermaidDiagram } from 'astro-mermaid-kit/components';
 <MermaidDiagram code={`flowchart TD\n  A --> B`} />
 ```
 
-It emits the same figure as a Markdown fence, with the same options. Its source view always uses
-Astro's `<Code>` with the kit's grammar and the `github-dark` theme, on Expressive Code sites too,
-because a component cannot hand its code to Expressive Code.
+It emits the same figure as a Markdown fence, with the same options. Its source view uses Astro's
+`<Code>` with the kit's grammar and the `github-dark` theme, on Expressive Code sites too, because a
+component cannot hand its code to Expressive Code. With `syntaxHighlight: false` the source is plain
+`pre > code`, as in the Markdown figure, and `sourceView: false` leaves it out.
 
 It needs a prerendered page: on a page rendered on demand it throws, because the kit's build-time
 state is not there.
@@ -181,7 +182,8 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({ compressHTML: true });
 ```
 
-The integration logs a warning while `compressHTML` is `'jsx'`.
+`<MermaidDiagram>` logs one warning per build, the first time it renders while `compressHTML` is
+`'jsx'`. Sites that never use it get no warning.
 
 ## Feeds
 

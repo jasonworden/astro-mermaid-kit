@@ -1,0 +1,83 @@
+import { execFile } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { COMPONENT_ROUTES, FIXTURES, figureHtml, page, parse } from './fixtures.js';
+
+const run = promisify(execFile);
+
+// Astro's defaults, with one site setting changed per build.
+const fixture = FIXTURES.find((f) => f.name === 'satteri-shiki')!;
+
+const VARIANTS = {
+  jsx: { MERMAID_KIT_COMPRESS_HTML: 'jsx' },
+  plain: { MERMAID_KIT_SYNTAX_HIGHLIGHT: 'false' },
+} satisfies Record<string, Record<string, string>>;
+type Variant = keyof typeof VARIANTS;
+
+/** This process's environment without the variables Vitest sets for Vite (see feed.test.ts). */
+const buildEnv = Object.fromEntries(
+  Object.entries(process.env).filter(
+    ([key]) =>
+      !['BASE_URL', 'MODE', 'DEV', 'PROD', 'SSR', 'NODE_ENV', 'TEST'].includes(key) &&
+      !key.startsWith('VITEST'),
+  ),
+);
+
+const root = mkdtempSync(join(tmpdir(), 'astro-mermaid-kit-settings-'));
+const outDir = (variant: Variant) => join(root, variant, 'dist');
+const logs = new Map<Variant, string>();
+
+beforeAll(async () => {
+  // One at a time: two builds of one fixture would share its `.astro/` folder.
+  for (const variant of Object.keys(VARIANTS) as Variant[]) {
+    const { stdout, stderr } = await run('pnpm', ['exec', 'astro', 'build', '--force'], {
+      cwd: fixture.dir,
+      env: {
+        ...buildEnv,
+        ...VARIANTS[variant],
+        MERMAID_KIT_OUT: outDir(variant),
+        MERMAID_KIT_CACHE: join(root, variant, 'cache'),
+      },
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    logs.set(variant, stdout + stderr);
+  }
+}, 300_000);
+
+afterAll(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe("<MermaidDiagram> with compressHTML: 'jsx'", () => {
+  it('warns once in the build, naming compressHTML: true', () => {
+    const warnings = logs
+      .get('jsx')!
+      .split('\n')
+      .filter((line) => line.includes("compressHTML: 'jsx'"));
+    // component.astro renders three diagrams; the warning comes once.
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('[astro-mermaid-kit]');
+    expect(warnings[0]).toContain('compressHTML: true');
+  });
+});
+
+describe('<MermaidDiagram> with syntaxHighlight: false', () => {
+  const component = () => parse(page(fixture, 'component', outDir('plain')));
+
+  it.each(COMPONENT_ROUTES)('writes the %s source as plain pre > code', (route) => {
+    const source = component().getElementById(route)!.querySelector('.mermaid-source')!;
+    const pre = source.querySelector(':scope > pre');
+    expect(pre).not.toBeNull();
+    expect(pre!.attributes).toHaveLength(0);
+    expect(pre!.querySelector(':scope > code')!.attributes).toHaveLength(0);
+    expect(source.querySelector('span[style]')).toBeNull();
+  });
+
+  it.each(COMPONENT_ROUTES)('matches the Markdown figure for %s', (route) => {
+    const markdown = parse(page(fixture, route, outDir('plain'))).body;
+    expect(figureHtml(component().getElementById(route)!)).toBe(figureHtml(markdown));
+  });
+});

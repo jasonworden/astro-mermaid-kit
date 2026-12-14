@@ -188,16 +188,16 @@ describe('injecting the runtime and the stylesheet', () => {
   });
 });
 
-describe('site checks', () => {
-  it("warns once about compressHTML: 'jsx'", async () => {
+describe('compressHTML', () => {
+  it("does not warn at config time with compressHTML: 'jsx'", async () => {
     const { logger } = await setup({}, { compressHTML: 'jsx' });
-    expect(logger.warn).toHaveBeenCalledTimes(1);
-    expect(String(logger.warn.mock.calls[0]![0])).toContain('compressHTML');
+    expect(logger.warn).not.toHaveBeenCalled();
   });
 
-  it('does not warn with compressHTML: true', async () => {
-    const { logger } = await setup({}, { compressHTML: true });
-    expect(logger.warn).not.toHaveBeenCalled();
+  it.each([true, 'jsx'] as const)('stores compressHTML: %s for the component', async (value) => {
+    await setup({}, { compressHTML: value });
+    const { readState } = await import('./state.js');
+    expect(readState().compressHTML).toBe(value);
   });
 });
 

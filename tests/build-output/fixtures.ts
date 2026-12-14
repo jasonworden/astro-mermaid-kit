@@ -63,6 +63,21 @@ export const DIAGRAM_ROUTES = CONTENT_ROUTES.filter(
   (route) => !['broken', 'nested', 'plain'].includes(route),
 );
 
+/** The routes `component.astro` renders again with `<MermaidDiagram>`, one per section. */
+export const COMPONENT_ROUTES = ['flowchart', 'mindmap-indent', 'html-in-source'];
+
+/**
+ * The first figure in `container` and its caption as HTML, re-serialised and with the whitespace
+ * between tags gone. Throws when either is missing.
+ */
+export function figureHtml(container: Element): string {
+  const figure = container.querySelector('div.mermaid-figure');
+  if (!figure) throw new Error('no div.mermaid-figure');
+  const caption = figure.nextElementSibling;
+  if (!caption?.matches('p.mermaid-caption')) throw new Error('no p.mermaid-caption after it');
+  return (figure.outerHTML + caption.outerHTML).replace(/>\s+</g, '><').replace(/\s+/g, ' ');
+}
+
 /** The body of the only `mermaid` fence in a shared content page, as written. */
 export function sourceOf(route: string): string {
   const markdown = readFileSync(join(CONTENT, `${route}.md`), 'utf8');

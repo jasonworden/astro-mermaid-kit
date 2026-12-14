@@ -69,14 +69,12 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
       'astro:config:setup': async ({ config, updateConfig, injectScript, logger }) => {
         const site = detectSite(config);
         const resolved = resolveOptions(options, site);
-        initState(config.cacheDir, resolved, { base: config.base });
-
-        if (config.compressHTML === 'jsx') {
-          logger.warn(
-            "compressHTML: 'jsx' removes whitespace at line breaks, which flattens diagram " +
-              'source in <MermaidDiagram>. Set compressHTML: true in astro.config.',
-          );
-        }
+        // `<MermaidDiagram>` warns about `compressHTML: 'jsx'` when it renders, so a site that
+        // never uses it never sees the warning.
+        initState(config.cacheDir, resolved, {
+          base: config.base,
+          compressHTML: config.compressHTML,
+        });
 
         if (resolved.autoRegister) {
           const adapterOptions: Partial<AdapterOptions> = {

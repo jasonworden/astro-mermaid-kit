@@ -1,17 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIXTURES, page, parse } from './fixtures.js';
-
-/** The routes `component.astro` renders again with `<MermaidDiagram>`, one per section. */
-const COMPONENT_ROUTES = ['flowchart', 'mindmap-indent', 'html-in-source'];
-
-/** A figure and its caption as HTML, re-serialised and with the whitespace between tags gone. */
-function figureHtml(container: Element): string {
-  const figure = container.querySelector('div.mermaid-figure');
-  expect(figure).not.toBeNull();
-  const caption = figure!.nextElementSibling;
-  expect(caption?.matches('p.mermaid-caption')).toBe(true);
-  return (figure!.outerHTML + caption!.outerHTML).replace(/>\s+</g, '><').replace(/\s+/g, ' ');
-}
+import { COMPONENT_ROUTES, FIXTURES, figureHtml, page, parse } from './fixtures.js';
 
 describe.each(FIXTURES)('<MermaidDiagram> on $name', (fixture) => {
   const component = parse(page(fixture, 'component'));

@@ -14,6 +14,13 @@ const CONFIG_FILE = 'config.json';
 const PALETTE_FILE = 'palette.css';
 const MANIFEST_FILE = 'feed-manifest.jsonl';
 
+/** What `initState` records about the site, besides the resolved options. */
+export interface SiteState {
+  base: string;
+  /** Astro's `compressHTML`, for `<MermaidDiagram>` to warn about `'jsx'` when it renders. */
+  compressHTML?: boolean | 'jsx';
+}
+
 export interface FeedImageEntry {
   page: string;
   source: string;
@@ -24,16 +31,16 @@ export interface FeedImageEntry {
  * Creates `<cacheDir>/astro-mermaid-kit/`, writes `config.json` and `palette.css` into it
  * and points `process.env[STATE_ENV]` at it. Returns the directory.
  */
-export function initState(
-  cacheDir: URL,
-  resolved: ResolvedOptions,
-  site: { base: string },
-): string {
+export function initState(cacheDir: URL, resolved: ResolvedOptions, site: SiteState): string {
   const dir = join(fileURLToPath(cacheDir), 'astro-mermaid-kit');
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     join(dir, CONFIG_FILE),
-    JSON.stringify({ options: resolved, base: site.base }, null, 2),
+    JSON.stringify(
+      { options: resolved, base: site.base, compressHTML: site.compressHTML },
+      null,
+      2,
+    ),
   );
   writeFileSync(join(dir, PALETTE_FILE), paletteCss(resolved.palette, resolved.darkSelector));
   process.env[STATE_ENV] = dir;
@@ -54,10 +61,9 @@ function stateDir(): string {
   return dir;
 }
 
-export function readState(): { options: ResolvedOptions; base: string } {
-  return JSON.parse(readFileSync(join(stateDir(), CONFIG_FILE), 'utf8')) as {
+export function readState(): SiteState & { options: ResolvedOptions } {
+  return JSON.parse(readFileSync(join(stateDir(), CONFIG_FILE), 'utf8')) as SiteState & {
     options: ResolvedOptions;
-    base: string;
   };
 }
 
