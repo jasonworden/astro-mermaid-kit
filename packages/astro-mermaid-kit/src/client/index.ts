@@ -1,0 +1,46 @@
+// The browser runtime: renders the page's Mermaid diagrams, re-renders them when the
+// colour mode changes, and adds the lightbox. It receives a ready config and runs in the
+// browser only, so it imports no Node module and none of the kit's palette code.
+import { createLightbox } from './lightbox.js';
+import { createRenderer, currentMode } from './render.js';
+
+export interface ClientConfig {
+  darkSelector: string;
+  lightbox: boolean;
+  /** `mermaidInitConfig(o, 'light')` */
+  light: Record<string, unknown>;
+  /** `mermaidInitConfig(o, 'dark')` */
+  dark: Record<string, unknown>;
+}
+
+let started = false;
+
+export function start(config: ClientConfig): void {
+  if (started) return;
+  started = true;
+
+  const lightbox = createLightbox(config.lightbox);
+  const renderer = createRenderer(config, () => lightbox.enhance());
+
+  let requestedMode = currentMode(config.darkSelector);
+  void renderer.render(requestedMode);
+
+  // Re-render whenever the page's mode changes, whatever changed it: the toggle, an OS
+  // theme change or a bfcache restore. The dark selector may match on an attribute or a
+  // class, so every attribute of <html> is watched, and the selector decides whether the
+  // mode changed. That gives one render per change, and none when the mode is unchanged.
+  new MutationObserver(() => {
+    const mode = currentMode(config.darkSelector);
+    if (mode === requestedMode) return;
+    requestedMode = mode;
+    // The open dialog holds a copy of the diagram in the old mode's colours.
+    lightbox.close();
+    void renderer.render(mode);
+  }).observe(document.documentElement, { attributes: true });
+
+  // Astro's view transitions swap the page without reloading it.
+  document.addEventListener('astro:page-load', () => {
+    requestedMode = currentMode(config.darkSelector);
+    void renderer.refresh(requestedMode);
+  });
+}
