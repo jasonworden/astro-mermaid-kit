@@ -21,6 +21,9 @@ pre.mermaid {
   color: inherit;
   text-align: center;
   overflow-x: auto;
+}
+/* Clicking a diagram enlarges it, unless it has no Enlarge button (lightbox: false). */
+pre.mermaid:has(~ .mermaid-enlarge) {
   cursor: zoom-in;
 }
 /* mermaid-lightbox pads the figure above and below the diagram and puts its

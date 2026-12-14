@@ -150,7 +150,7 @@ describe('start', () => {
     await settle();
     expect(enhanceMermaid).toHaveBeenCalledTimes(1);
     expect(enhanceMermaid).toHaveBeenCalledWith(
-      expect.objectContaining({ selector: 'pre.mermaid' }),
+      expect.objectContaining({ selector: "pre.mermaid:not([data-lightbox='off'])" }),
     );
   });
 

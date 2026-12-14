@@ -27,7 +27,8 @@ export function createLightbox(enabled: boolean): Lightbox {
     const { enhanceMermaid } = await import('mermaid-lightbox');
     if (enhancedBody === document.body) return;
     handle?.destroy();
-    handle = enhanceMermaid({ selector: 'pre.mermaid' });
+    // `<MermaidDiagram lightbox={false}>` marks its diagram, which gets no Enlarge button.
+    handle = enhanceMermaid({ selector: "pre.mermaid:not([data-lightbox='off'])" });
     enhancedBody = document.body;
   }
 

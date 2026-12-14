@@ -208,10 +208,25 @@ import { MermaidDiagram } from 'astro-mermaid-kit/components';
 <MermaidDiagram code={`flowchart TD\n  A --> B`} />
 ```
 
-It emits the same figure as a Markdown fence, with the same options. Its source view uses Astro's
-`<Code>` with the kit's grammar and the `github-dark` theme, on Expressive Code sites too, because a
-component cannot hand its code to Expressive Code. With `syntaxHighlight: false` the source is plain
-`pre > code`, as in the Markdown figure, and `sourceView: false` leaves it out.
+It emits the same figure as a Markdown fence. These options apply to it: `palette`, `darkSelector`,
+`captions`, `lightbox`, `figureClass`, `mermaidConfig` and `sourceView`. `validate` does not: the
+component does not check its diagram, so a broken one fails in the browser. Its source view uses
+Astro's `<Code>` with the kit's grammar and the `github-dark` theme, on Expressive Code sites too,
+because a component cannot hand its code to Expressive Code. With `syntaxHighlight: false` the
+source is plain `pre > code`, as in the Markdown figure, and `sourceView: false` leaves it out.
+
+### Leaving a part out
+
+Three optional props turn a part off for one diagram: `caption={false}`, `sourceView={false}` and
+`lightbox={false}`. They cannot turn on a part the site config turned off. For a bare diagram, with
+no caption, source view or Enlarge button, as in a demo that shows and hides it with its own
+controls:
+
+```astro
+<MermaidDiagram code={code} caption={false} sourceView={false} lightbox={false} />
+```
+
+A diagram with `lightbox={false}` does not open in the dialog when clicked either.
 
 It needs a prerendered page: on a page rendered on demand it throws, because the kit's build-time
 state is not there.

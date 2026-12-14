@@ -22,6 +22,19 @@ component does not check its diagram, so a broken one fails in the browser.
 The component needs a prerendered page. On a page rendered on demand it throws, because the kit's
 build-time state is not there.
 
+## Leaving a part out
+
+Three optional props turn a part off for one diagram: `caption={false}`, `sourceView={false}` and
+`lightbox={false}`. They cannot turn on a part the site config turned off. For a bare diagram, with
+no caption, source view or Enlarge button, as in a demo that shows and hides it with its own
+controls:
+
+```astro
+<MermaidDiagram code={code} caption={false} sourceView={false} lightbox={false} />
+```
+
+A diagram with `lightbox={false}` does not open in the dialog when clicked either.
+
 ## Source view
 
 The source view follows `sourceView`:
@@ -30,7 +43,7 @@ The source view follows `sourceView`:
   theme, on Expressive Code sites too, because a component cannot hand its code to Expressive Code.
 - `plain` (what `'auto'` picks with `syntaxHighlight: false`): an unhighlighted `pre > code`, as in
   the Markdown figure.
-- `false`: no source view.
+- `false`: no source view. `sourceView={false}` on one diagram does the same for it.
 
 ## `compressHTML`
 

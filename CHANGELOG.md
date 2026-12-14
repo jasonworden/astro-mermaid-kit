@@ -40,3 +40,6 @@ Changes after the trial migrations of three sites:
 - `inject` option and `<MermaidAssets />`: a site can turn off the stylesheet or the runtime the
   integration adds to every page, then add them only to the layouts that need them, or import
   `astro-mermaid-kit/styles.css` into its own cascade layer. The default, `true`, is unchanged.
+- `<MermaidDiagram>` takes optional `caption`, `sourceView` and `lightbox` props that leave that
+  part out of one diagram. They cannot turn on a part the site config turned off. A diagram without
+  an Enlarge button, from the prop or from `lightbox: false`, no longer shows the zoom-in cursor.

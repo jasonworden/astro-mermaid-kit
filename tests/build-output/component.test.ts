@@ -24,6 +24,43 @@ describe.each(FIXTURES)('<MermaidDiagram> on $name', (fixture) => {
     });
   }
 
+  describe('with a part left out by its props', () => {
+    const figure = (id: string) =>
+      component.getElementById(id)!.querySelector('div.mermaid-figure')!;
+    const caption = (id: string) => figure(id).nextElementSibling;
+
+    it('caption={false}: no caption, everything else kept', () => {
+      expect(caption('no-caption')).toBeNull();
+      expect(figure('no-caption').querySelector('.mermaid-enlarge')).not.toBeNull();
+      expect(figure('no-caption').querySelector('.mermaid-source')).not.toBeNull();
+    });
+
+    it('sourceView={false}: no source view, everything else kept', () => {
+      expect(figure('no-source-view').querySelector('.mermaid-source')).toBeNull();
+      expect(figure('no-source-view').querySelector('.mermaid-enlarge')).not.toBeNull();
+      expect(caption('no-source-view')?.matches('p.mermaid-caption')).toBe(true);
+    });
+
+    it('lightbox={false}: no Enlarge button, and the diagram is marked for the runtime', () => {
+      expect(figure('no-lightbox').querySelector('.mermaid-enlarge')).toBeNull();
+      expect(figure('no-lightbox').querySelector('pre.mermaid')!.dataset.lightbox).toBe('off');
+      expect(figure('no-lightbox').querySelector('.mermaid-source')).not.toBeNull();
+      expect(caption('no-lightbox')?.matches('p.mermaid-caption')).toBe(true);
+    });
+
+    it('all three off: the diagram alone in its figure', () => {
+      expect([...figure('bare').children].map((child) => child.tagName)).toEqual(['PRE']);
+      expect(caption('bare')).toBeNull();
+      expect(figure('bare').classList.contains('not-content')).toBe(fixture.starlight);
+    });
+
+    it('all three on: the same figure as without the props', () => {
+      expect(figureHtml(component.getElementById('all-on')!)).toBe(
+        figureHtml(component.getElementById('flowchart')!),
+      );
+    });
+  });
+
   it('turns a fence in an MDX page into a figure', () => {
     const doc = parse(page(fixture, 'mdx-page'));
     const figures = doc.querySelectorAll('div.mermaid-figure');

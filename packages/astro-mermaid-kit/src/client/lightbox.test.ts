@@ -20,6 +20,21 @@ afterEach(() => {
 });
 
 describe('createLightbox', () => {
+  it('leaves a diagram marked data-lightbox="off" alone and enhances the others', async () => {
+    document.body.innerHTML = `${FIGURE}
+      <div class="mermaid-figure" id="off">
+        <pre class="mermaid" data-lightbox="off" data-processed="true"><svg id="mermaid-2" viewBox="0 0 100 50"></svg></pre>
+      </div>`;
+    await createLightbox(true).enhance();
+    const off = document.getElementById('off')!;
+    expect(off.querySelector('.mermaid-enlarge')).toBeNull();
+    expect(off.querySelector('.mermaid-figure')).toBeNull();
+    expect(off.hasAttribute('data-mermaid-lightbox-ready')).toBe(false);
+    click(off.querySelector('svg')!);
+    expect(dialog()?.open ?? false).toBe(false);
+    expect(document.querySelectorAll('.mermaid-enlarge')).toHaveLength(1);
+  });
+
   describe('on a page with a diagram', () => {
     async function enhanced() {
       document.body.innerHTML = FIGURE;

@@ -25,4 +25,16 @@ const diagrams = {
       </section>
     ))
   }
+  <h2>Parts left out</h2>
+  <section id="no-caption"><MermaidDiagram code={diagrams.flowchart} caption={false} /></section>
+  <section id="no-source-view">
+    <MermaidDiagram code={diagrams.flowchart} sourceView={false} />
+  </section>
+  <section id="no-lightbox"><MermaidDiagram code={diagrams.flowchart} lightbox={false} /></section>
+  <section id="bare">
+    <MermaidDiagram code={diagrams.flowchart} caption={false} sourceView={false} lightbox={false} />
+  </section>
+  <section id="all-on">
+    <MermaidDiagram code={diagrams.flowchart} caption={true} sourceView={true} lightbox={true} />
+  </section>
 </Base>

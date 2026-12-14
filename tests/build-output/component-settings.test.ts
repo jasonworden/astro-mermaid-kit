@@ -14,6 +14,7 @@ const fixture = FIXTURES.find((f) => f.name === 'satteri-shiki')!;
 const VARIANTS = {
   jsx: { MERMAID_KIT_COMPRESS_HTML: 'jsx' },
   plain: { MERMAID_KIT_SYNTAX_HIGHLIGHT: 'false' },
+  partsOff: { MERMAID_KIT_PARTS: 'off' },
 } satisfies Record<string, Record<string, string>>;
 type Variant = keyof typeof VARIANTS;
 
@@ -80,4 +81,17 @@ describe('<MermaidDiagram> with syntaxHighlight: false', () => {
     const markdown = parse(page(fixture, route, outDir('plain'))).body;
     expect(figureHtml(component().getElementById(route)!)).toBe(figureHtml(markdown));
   });
+});
+
+describe('<MermaidDiagram> props on a site with captions, lightbox and sourceView off', () => {
+  const component = () => parse(page(fixture, 'component', outDir('partsOff')));
+
+  it.each(['all-on', 'flowchart', 'bare'])(
+    'cannot turn a part back on (%s): the diagram alone in its figure',
+    (id) => {
+      const figure = component().getElementById(id)!.querySelector('div.mermaid-figure')!;
+      expect([...figure.children].map((child) => child.tagName)).toEqual(['PRE']);
+      expect(figure.nextElementSibling).toBeNull();
+    },
+  );
 });

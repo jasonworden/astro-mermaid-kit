@@ -14,9 +14,15 @@ import githubDark from 'shiki/themes/github-dark.mjs';
 interface Props {
   /** Raw Mermaid source, e.g. `flowchart TD\n  A --> B`. */
   code: string;
+  /** `false` leaves out this diagram's caption. It cannot add one the site turned off. */
+  caption?: boolean;
+  /** `false` leaves out this diagram's source view. It cannot add one the site turned off. */
+  sourceView?: boolean;
+  /** `false` leaves out this diagram's Enlarge button. It cannot add one the site turned off. */
+  lightbox?: boolean;
 }
 
-const { code } = Astro.props;
+const { code, caption = true, sourceView = true, lightbox = true } = Astro.props;
 const { options, compressHTML } = readState();
 // Once per build, and only on sites that render the component.
 warnAboutCompressHtml(compressHTML);
@@ -25,8 +31,14 @@ const { label, docUrl, article, before, keyword, after } = diagramMeta(code);
 const figureClass = ['mermaid-figure', ...options.figureClasses];
 const captionClass = ['mermaid-caption', ...options.figureClasses];
 const link = { target: '_blank', rel: 'noreferrer noopener' };
+// Each part shows when the site config and the prop both allow it.
+const showCaption = options.captions && caption !== false;
+const showSourceView = options.sourceView !== false && sourceView !== false;
+const showLightbox = options.lightbox && lightbox !== false;
+// The runtime's lightbox skips a diagram marked off, so it adds no button of its own.
+const diagramAttributes = options.lightbox && !showLightbox ? { 'data-lightbox': 'off' } : {};
 ---
 
 {/* Written without line breaks between tags, so the HTML has no whitespace the Markdown figure lacks. With sourceView 'plain' (syntaxHighlight: false) the source is unhighlighted, as in the Markdown figure. */}
-<div class:list={figureClass}><pre class="mermaid" data-diagram={code}>{code}</pre>{options.lightbox && <button {...enlargeButtonAttributes(label)} />}{options.sourceView !== false && <div class="mermaid-source" hidden>{options.sourceView === 'plain' ? <pre><code>{code}</code></pre> : <Code code={code} lang={mermaidGrammar} theme={githubDark} />}</div>}</div>
-{options.captions && <p class:list={captionClass}>{article} <a href={docUrl} {...link}>{keyword ? [before, <code>{keyword}</code>, after] : label}</a> in <a href="https://mermaid.js.org/intro/" {...link}>Mermaid</a></p>}
+<div class:list={figureClass}><pre class="mermaid" data-diagram={code} {...diagramAttributes}>{code}</pre>{showLightbox && <button {...enlargeButtonAttributes(label)} />}{showSourceView && <div class="mermaid-source" hidden>{options.sourceView === 'plain' ? <pre><code>{code}</code></pre> : <Code code={code} lang={mermaidGrammar} theme={githubDark} />}</div>}</div>
+{showCaption && <p class:list={captionClass}>{article} <a href={docUrl} {...link}>{keyword ? [before, <code>{keyword}</code>, after] : label}</a> in <a href="https://mermaid.js.org/intro/" {...link}>Mermaid</a></p>}
