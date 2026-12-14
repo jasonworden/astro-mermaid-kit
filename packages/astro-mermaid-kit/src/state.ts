@@ -17,6 +17,11 @@ const MANIFEST_FILE = 'feed-manifest.jsonl';
 /** What `initState` records about the site, besides the resolved options. */
 export interface SiteState {
   base: string;
+  /**
+   * The Astro command that ran the integration: `build`, `dev`, `preview` or `sync`. The feed
+   * helpers read it, as `feed.onUnavailable: 'error'` fails builds and not `astro dev`.
+   */
+  command?: string;
 }
 
 export interface FeedImageEntry {
@@ -34,7 +39,7 @@ export function initState(cacheDir: URL, resolved: ResolvedOptions, site: SiteSt
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     join(dir, CONFIG_FILE),
-    JSON.stringify({ options: resolved, base: site.base }, null, 2),
+    JSON.stringify({ options: resolved, base: site.base, command: site.command }, null, 2),
   );
   writeFileSync(join(dir, PALETTE_FILE), paletteCss(resolved.palette, resolved.darkSelector));
   process.env[STATE_ENV] = dir;

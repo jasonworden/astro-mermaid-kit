@@ -27,9 +27,9 @@ let cacheRoot: string;
 let previousState: string | undefined;
 let resolved: ReturnType<typeof resolveOptions>;
 
-function init(user: MermaidKitOptions = {}, base = '/docs/') {
+function init(user: MermaidKitOptions = {}, base = '/docs/', command = 'build') {
   resolved = resolveOptions(user, env);
-  initState(pathToFileURL(`${cacheRoot}/`), resolved, { base });
+  initState(pathToFileURL(`${cacheRoot}/`), resolved, { base, command });
 }
 
 const manifestLines = () => {
@@ -316,6 +316,46 @@ describe("feed.onUnavailable: 'error'", () => {
   it('with Chromium: images as usual', async () => {
     expect(await feedHtml(figureHtml(), { url: URL_ })).toBe(imageP());
     expect(manifestLines()).toHaveLength(1);
+  });
+
+  it('astro build: the state carries the command, and the helper throws', async () => {
+    init({ feed: { onUnavailable: 'error' } }, '/docs/', 'build');
+    expect(readState().command).toBe('build');
+    vi.mocked(findChromium).mockResolvedValue(null);
+    await expect(feedHtml(figureHtml(), { url: URL_ })).rejects.toThrow(MESSAGE);
+  });
+
+  it('astro dev without Chromium: source output and the single warning, as with source', async () => {
+    init({ feed: { onUnavailable: 'error' } }, '/docs/', 'dev');
+    expect(readState().command).toBe('dev');
+    vi.mocked(findChromium).mockResolvedValue(null);
+    const first = await feedHtml(figureHtml(), { url: URL_ });
+    const second = await feedHtml(figureHtml(), { url: URL_, mode: 'image-and-source' });
+    expect(first).toBe(`${sourcePre}${PLAIN_CAPTION}`);
+    expect(second).toBe(`${sourcePre}${PLAIN_CAPTION}`);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain('playwright install chromium');
+    expect(manifestLines()).toEqual([]);
+  });
+
+  it('astro dev without Chromium: feedFigure falls back too', async () => {
+    init({ feed: { onUnavailable: 'error' } }, '/docs/', 'dev');
+    vi.mocked(findChromium).mockResolvedValue(null);
+    const figure = fromHtml(figureHtml(SOURCE, { caption: false }), { fragment: true })
+      .children[0] as Element;
+    expect(toHtml(await feedFigure(figure, { url: URL_ }))).toBe(sourcePre);
+  });
+
+  it('astro dev with Chromium: images as usual', async () => {
+    init({ feed: { onUnavailable: 'error' } }, '/docs/', 'dev');
+    expect(await feedHtml(figureHtml(), { url: URL_ })).toBe(imageP());
+  });
+
+  it('a state file with no command throws, as a build does', async () => {
+    initState(pathToFileURL(`${cacheRoot}/`), resolved, { base: '/docs/' });
+    expect(readState().command).toBeUndefined();
+    vi.mocked(findChromium).mockResolvedValue(null);
+    await expect(feedHtml(figureHtml(), { url: URL_ })).rejects.toThrow(MESSAGE);
   });
 });
 

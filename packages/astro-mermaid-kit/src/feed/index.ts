@@ -45,8 +45,9 @@ interface Context {
  * Settles the output mode. Image modes need Playwright's Chromium at build time; without it,
  * or with `feed: false`, the figure falls back to its source. A site that set
  * `feed.onUnavailable: 'error'` gets an error in place of the fallback, which fails the build.
- * The check runs only here, so a site that never asks for an image never sees the warning or
- * the error.
+ * Under `astro dev` it gets the fallback all the same: a contributor without Chromium should
+ * not lose the feed route to a setting that guards what is published. The check runs only
+ * here, so a site that never asks for an image never sees the warning or the error.
  */
 async function createContext(options: FeedOptions): Promise<Context> {
   if (typeof options.url !== 'string' || !URL.canParse(options.url)) {
@@ -61,7 +62,7 @@ async function createContext(options: FeedOptions): Promise<Context> {
     if (!feed) {
       mode = 'source';
     } else if (!(await findChromium())) {
-      if (feed.onUnavailable === 'error') throw new Error(UNAVAILABLE);
+      if (feed.onUnavailable === 'error' && state.command !== 'dev') throw new Error(UNAVAILABLE);
       warnOnce('chromium', WARNING);
       mode = 'source';
     }

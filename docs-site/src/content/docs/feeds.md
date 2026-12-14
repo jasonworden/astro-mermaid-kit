@@ -138,7 +138,10 @@ Choose `'error'` when the site depends on the images, for example a blog whose f
 them. A deploy job that loses its Chromium install then fails, where the default would publish
 diagram source. The default is `'source'`.
 
-With `feed: false`, the image modes give `source` output without a warning or an error. A `mode: 'link'` or
-`mode: 'source'` passed to the helper is still honoured.
+The setting fails the build only. Under `astro dev` the feed falls back to source with the warning,
+so a contributor without Chromium can still open the feed route.
+
+With `feed: false`, the image modes give `source` output without a warning or an error. A
+`mode: 'link'` or `mode: 'source'` passed to the helper is still honoured.
 
 Whether feed readers show `<details>` and SVG images is untested.
