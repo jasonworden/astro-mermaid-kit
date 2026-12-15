@@ -139,13 +139,13 @@ describe("the docs site's header, footer and phone menu", () => {
 });
 
 describe("the docs site's home page", () => {
-  it('points the setup section to both starters', () => {
-    const hrefs = [...docsPage('').querySelectorAll('.sl-link-card a')].map((a) =>
+  it("links both starters' live demos from the setup section", () => {
+    const hrefs = [...docsPage('').querySelectorAll('.setup a.starter-cta')].map((a) =>
       a.getAttribute('href'),
     );
     expect(hrefs).toEqual([
-      'https://github.com/merfolk-js/astro-mermaid-starter',
-      'https://github.com/merfolk-js/starlight-mermaid-starter',
+      'https://astro-starter.merfolkjs.com/',
+      'https://starlight-starter.merfolkjs.com/',
     ]);
   });
 });

@@ -18,7 +18,8 @@ hero:
       variant: secondary
 ---
 
-import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { Card, CardGrid } from '@astrojs/starlight/components';
+import StarterCard from '../../components/StarterCard.astro';
 
 ## Write this, get this
 
@@ -61,27 +62,8 @@ one.
 
 ## Set it up
 
-Start a new site from a template, with the kit and Mermaid linting and formatting set up. Each
-starter is a GitHub template with a live demo.
-
-<CardGrid>
-  <LinkCard
-    title="astro-mermaid-starter"
-    description="A blog or site on plain Astro."
-    href="https://github.com/merfolk-js/astro-mermaid-starter"
-  />
-  <LinkCard
-    title="starlight-mermaid-starter"
-    description="A documentation site on Starlight."
-    href="https://github.com/merfolk-js/starlight-mermaid-starter"
-  />
-</CardGrid>
-
-Live demos: [astro-starter.merfolkjs.com](https://astro-starter.merfolkjs.com/) and
-[starlight-starter.merfolkjs.com](https://starlight-starter.merfolkjs.com/).
-
-Or add it to a site you have: install the kit and Mermaid, then add one line to your Astro config,
-with or without Starlight.
+Install the kit and Mermaid, then add one line to your Astro config. Starting a new site? Use a
+template instead: each starter has the kit, Mermaid linting and formatting set up.
 
 ```bash
 npm install @merfolk-js/astro-mermaid-kit mermaid
@@ -90,7 +72,11 @@ npm install @merfolk-js/astro-mermaid-kit mermaid
 <div class="setup not-content">
 <div>
 
-<p class="demo-label">Astro</p>
+<StarterCard
+  label="Astro"
+  name="astro-mermaid-starter"
+  href="https://astro-starter.merfolkjs.com/"
+/>
 
 ```ts {2,5} title="astro.config.mjs"
 import { defineConfig } from 'astro/config';
@@ -104,15 +90,23 @@ export default defineConfig({
 </div>
 <div>
 
-<p class="demo-label">Starlight</p>
+<StarterCard
+  label="Starlight"
+  name="starlight-mermaid-starter"
+  href="https://starlight-starter.merfolkjs.com/"
+/>
 
-```ts {3,6} title="astro.config.mjs"
+{/* prettier-ignore */}
+```ts {3,8} title="astro.config.mjs"
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import mermaidKit from '@merfolk-js/astro-mermaid-kit';
 
 export default defineConfig({
-  integrations: [starlight({ title: 'My docs' }), mermaidKit()],
+  integrations: [
+    starlight({ title: 'Docs' }),
+    mermaidKit(),
+  ],
 });
 ```
 

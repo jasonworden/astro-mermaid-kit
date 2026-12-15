@@ -99,3 +99,24 @@ h1#_top,
   background-color: color-mix(in srgb, var(--sl-color-text-accent) 12%, transparent);
   color: var(--sl-color-white);
 }
+/* Side by side, the two config snippets take the same height, the shorter one padded at the foot. */
+@media (min-width: 60rem) {
+  .setup {
+    align-items: stretch;
+  }
+  .setup > div {
+    display: flex;
+    flex-direction: column;
+  }
+  .setup .expressive-code {
+    flex: 1;
+  }
+  .setup .expressive-code .frame {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .setup .expressive-code pre {
+    flex: 1;
+  }
+}

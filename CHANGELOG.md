@@ -16,8 +16,8 @@ release may change options or markup.
   Starlight leaves out on pages with no sidebar. A sun/moon button replaces Starlight's
   Dark / Light / Auto menu.
 - The home page shows a fence beside the figure it becomes, the setup for Astro and for Starlight,
-  and what the kit adds. The setup section links astro-mermaid-starter and
-  starlight-mermaid-starter, for a new site with all of it set up.
+  and what the kit adds. Beside each setup snippet, a Use the template
+  button opens the live demo of astro-mermaid-starter or starlight-mermaid-starter.
 
 ## 0.4.1
 
