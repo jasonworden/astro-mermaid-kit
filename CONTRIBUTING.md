@@ -68,3 +68,21 @@ and `release.yml` on npmjs.com first; without it the publish fails.
 To release, bump `version` in `packages/astro-mermaid-kit/package.json` on `main`. When the `ci`
 workflow passes on that push, the release workflow publishes the version if it is not on npm yet,
 by npm trusted publishing, then tags the tested commit `v<version>`.
+
+## Docs site
+
+`docs-site/` is the documentation at <https://astro.merfolkjs.com>, a Starlight site built with the
+kit. `pnpm docs:dev` serves it locally; `pnpm build && pnpm docs:build` builds it to
+`docs-site/dist/`.
+
+Cloudflare Workers Builds deploys it from this repository on each push to `main`, as the Worker
+`astro-mermaid-kit-docs`. Its build command is `pnpm build && pnpm docs:build` and its deploy
+command is `pnpm exec wrangler deploy`, both run from the repository root with the Node version in
+`.nvmrc` and the pnpm version in `packageManager`. [`wrangler.jsonc`](wrangler.jsonc) serves
+`docs-site/dist/` as static assets and attaches the custom domain. Workers Builds does not wait for
+`ci`; the ruleset on `main`, which requires `ci`, is what keeps a failing change from going live.
+Builds of other branches are off, so pull requests get no preview.
+
+The logo, favicons and share card come from [merfolk-js/brand](https://github.com/merfolk-js/brand):
+`logo/projects/astro-mermaid-kit-on-*.svg` in `docs-site/src/assets/`, `favicon/*` and the card
+from `pnpm og` in `docs-site/public/`. Copy them again when the brand changes.

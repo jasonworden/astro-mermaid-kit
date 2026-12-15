@@ -7,6 +7,8 @@ an Enlarge button that opens the diagram in a dialog; and a button that shows th
 source. A `<MermaidDiagram>` component does the same in `.astro` files. For RSS feeds, a helper
 swaps each figure for a PNG or SVG of the diagram, drawn at build time.
 
+Documentation, with every diagram type drawn by the kit: <https://astro.merfolkjs.com>.
+
 > **Status:** 0.4.1. The package stays on 0.x while its options and markup settle,
 > so options may change in a minor release.
 
@@ -461,7 +463,7 @@ icon in both modes, and choose a variant that reads on both backgrounds. The kit
 brand logos.
 
 Monochrome sets such as `simple-icons` draw with `currentColor`, which inside a figure is the
-colour of the text around the diagram, so they follow the mode. The [Gallery](https://github.com/merfolk-js/astro-mermaid-kit/blob/main/docs-site/src/content/docs/gallery.md#architecture-with-icons) mixes the
+colour of the text around the diagram, so they follow the mode. The [Gallery](https://astro.merfolkjs.com/gallery/#architecture-with-icons) mixes the
 two: full-colour `logos` icons, and Astro's mark from `simple-icons`, because `logos:astro-icon` is
 a dark rocket that vanishes on a dark page.
 
@@ -850,7 +852,8 @@ Its options map like this:
 ## Diagram types
 
 Mermaid itself draws the diagrams, so the kit handles the types Mermaid 12 draws. ZenUML is the
-exception: it needs Mermaid's separate ZenUML plugin, which the kit does not load.
+exception: it needs Mermaid's separate ZenUML plugin, which the kit does not load. The
+[Gallery](https://astro.merfolkjs.com/gallery/) shows each type drawn by the kit.
 
 ## Requirements
 

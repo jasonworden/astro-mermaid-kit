@@ -31,6 +31,7 @@ const iconPacks = [
 ];
 
 export default defineConfig({
+  site: 'https://astro.merfolkjs.com',
   // The kit's `<MermaidDiagram>` needs lossless HTML; Markdown fences do not, but it keeps the
   // build free of the integration's warning.
   compressHTML: true,
@@ -38,6 +39,32 @@ export default defineConfig({
     mermaidKit({ validate: 'mermaid-lint', iconPacks }),
     starlight({
       title: 'astro-mermaid-kit',
+      // The merfolk-js brand: the org mark beside the project name, and the org favicon set, both
+      // copied from merfolk-js/brand. See BRAND.md there.
+      logo: {
+        light: './src/assets/astro-mermaid-kit-on-light.svg',
+        dark: './src/assets/astro-mermaid-kit-on-dark.svg',
+        replacesTitle: true,
+      },
+      favicon: '/favicon.svg',
+      head: [
+        { tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '48x48' } },
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
+        { tag: 'link', attrs: { rel: 'manifest', href: '/site.webmanifest' } },
+        {
+          tag: 'meta',
+          attrs: { property: 'og:image', content: 'https://astro.merfolkjs.com/og-card.png' },
+        },
+        { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+      ],
+      customCss: ['@fontsource/fredoka/600.css', './src/styles/merfolk.css'],
+      social: [
+        {
+          icon: 'github',
+          label: 'GitHub',
+          href: 'https://github.com/merfolk-js/astro-mermaid-kit',
+        },
+      ],
       expressiveCode: { shiki: { langs: [mermaidGrammar] } },
       sidebar: [
         {
