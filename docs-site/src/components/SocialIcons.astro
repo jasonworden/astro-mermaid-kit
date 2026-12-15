@@ -1,0 +1,48 @@
+---
+// Starlight's social links, after an `llms.txt` button that leads to the Use with AI tools page,
+// which lists the plain-text files AI tools read. It is in the header on every page and, on a
+// phone, in the menu's bottom row. The icon is a page with a folded corner and lines of text, with
+// a sparkle where its lower right corner would be. From starlight-mermaid-starter.
+import Default from '@astrojs/starlight/components/SocialIcons.astro';
+
+const href = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/ai-tools/`;
+---
+
+<a {href} class="llms-link" title="Read these docs from an AI tool">
+  <svg viewBox="3 2 20.5 21.5" aria-hidden="true" focusable="false">
+    <path
+      d="M12 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8l5 5v4M14 3v4a1 1 0 0 0 1 1h4M8 9h1.5M8 13h6M8 17h2.5M18 13.5q.6 3.9 4.5 4.5-3.9.6-4.5 4.5-.6-3.9-4.5-4.5 3.9-.6 4.5-4.5z"
+    ></path>
+  </svg>
+  llms.txt
+</a>
+<Default />
+
+<style>
+  .llms-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .llms-link:hover {
+    background: var(--sl-color-gray-5);
+    color: var(--sl-color-white);
+  }
+  svg {
+    height: 0.95rem;
+    fill: none;
+    stroke: var(--sl-color-text-accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

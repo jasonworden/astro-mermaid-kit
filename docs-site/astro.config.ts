@@ -5,6 +5,7 @@ import { defineConfig } from 'astro/config';
 import mermaidKit from '@merfolk-js/astro-mermaid-kit';
 import { mermaidGrammar } from '@merfolk-js/astro-mermaid-kit/grammar';
 import { getIcons } from '@iconify/utils';
+import starlightLlmsTxt from 'starlight-llms-txt';
 
 // The Gallery's architecture diagram with icons, from two sets: full-colour logos from `logos`,
 // and Astro's from `simple-icons`, which draws in the text colour so it shows in dark mode too.
@@ -58,6 +59,33 @@ export default defineConfig({
         { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
       ],
       customCss: ['@fontsource/fredoka/600.css', './src/styles/merfolk.css'],
+      // From starlight-mermaid-starter and mermaidlint.com's docs: an `llms.txt` button before the
+      // social links, a "Built with" line in the footer, and a phone menu on the pages that have
+      // no sidebar (the home page and the 404 page), where Starlight shows none.
+      components: {
+        SocialIcons: './src/components/SocialIcons.astro',
+        Footer: './src/components/Footer.astro',
+        Header: './src/components/Header.astro',
+      },
+      plugins: [
+        // Writes /llms.txt, /llms-full.txt and /llms-small.txt for AI tools: see the Use with AI
+        // tools page. The kit's own fix from the llms.txt page keeps each diagram to one copy.
+        starlightLlmsTxt({
+          description:
+            'astro-mermaid-kit is an Astro integration that turns `mermaid` code fences into captioned figures, drawn in light and dark, with a lightbox and a source view.',
+          customSelectors: {
+            all: [
+              // Each diagram is in the page twice: drawn from `pre.mermaid`, and as highlighted
+              // source in the hidden source view. Keep the source view, which comes out as a
+              // `mermaid` fence. Keep the selector unnested: the plugin checks each element
+              // without its parents, so `.mermaid-figure > pre.mermaid` fails the build.
+              'pre.mermaid',
+              // The "Section titled" link beside each heading.
+              '.sl-anchor-link',
+            ],
+          },
+        }),
+      ],
       social: [
         {
           icon: 'github',
@@ -82,6 +110,7 @@ export default defineConfig({
           ],
         },
         'gallery',
+        'ai-tools',
       ],
     }),
   ],

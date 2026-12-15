@@ -1,0 +1,87 @@
+---
+// The page footer: Starlight's own (the edit link, last-updated date and previous / next links),
+// then a line of credits and the site's social links, the ones set as `social` in
+// astro.config.ts. From starlight-mermaid-starter. On a phone it is also where GitHub is: the
+// menu on the pages without a sidebar (Header.astro) leaves it out.
+import Default from '@astrojs/starlight/components/Footer.astro';
+import SocialIcons from '@astrojs/starlight/components/SocialIcons.astro';
+
+const builtWith = [
+  { name: 'Astro', href: 'https://astro.build' },
+  { name: 'Starlight', href: 'https://starlight.astro.build' },
+  { name: 'Mermaid', href: 'https://mermaid.js.org' },
+  { name: 'mermaid-lint', href: 'https://mermaidlint.com' },
+  { name: 'mermaid-lightbox', href: 'https://mermaid-lightbox.merfolkjs.com' },
+];
+// "Astro, Starlight, … and mermaid-lightbox.", each name a link. The full stop is a part of its
+// own: written after the list in the markup, Prettier would put it on its own line, which adds a
+// space.
+const list = [
+  ...new Intl.ListFormat('en-GB', { type: 'conjunction' }).formatToParts(
+    builtWith.map(({ name }) => name),
+  ),
+  { type: 'literal', value: '.' },
+];
+---
+
+<Default />
+
+<div class="site-footer not-content">
+  <p>
+    Built with{' '}
+    {
+      list.map(({ type, value }) =>
+        type === 'element' ? (
+          <a href={builtWith.find(({ name }) => name === value)?.href}>{value}</a>
+        ) : (
+          value
+        ),
+      )
+    }
+  </p>
+  <div class="social"><SocialIcons /></div>
+</div>
+
+<style>
+  .site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 3rem;
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--sl-color-hairline);
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+  p {
+    margin: 0;
+    text-wrap: balance;
+  }
+  p a {
+    color: inherit;
+    white-space: nowrap;
+    text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent);
+    text-underline-offset: 0.2em;
+  }
+  p a:hover {
+    color: var(--sl-color-text-accent);
+    text-decoration-color: currentcolor;
+  }
+  .social {
+    display: flex;
+    gap: 1rem;
+  }
+  .social :global(a) {
+    color: var(--sl-color-gray-3);
+  }
+  .social :global(a:hover) {
+    color: var(--sl-color-white);
+  }
+  @media print {
+    .social {
+      display: none;
+    }
+  }
+</style>
