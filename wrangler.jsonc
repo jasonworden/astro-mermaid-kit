@@ -9,8 +9,13 @@
     // Serve Starlight's 404.html, with a 404 status, for paths that match no file.
     "not_found_handling": "404-page",
   },
-  // wrangler deploy attaches this hostname to the Worker and creates its DNS record.
-  "routes": [{ "pattern": "astro.merfolkjs.com", "custom_domain": true }],
+  // wrangler deploy attaches these hostnames to the Worker and creates their DNS records. A
+  // redirect rule in the merfolkjs.com zone sends astro-mermaid-kit.merfolkjs.com to
+  // astro.merfolkjs.com with a 301, keeping the path and query, before the Worker runs.
+  "routes": [
+    { "pattern": "astro.merfolkjs.com", "custom_domain": true },
+    { "pattern": "astro-mermaid-kit.merfolkjs.com", "custom_domain": true },
+  ],
   // Serve the site only on the domain above, so no copy of it lives on workers.dev.
   "workers_dev": false,
   "preview_urls": false,

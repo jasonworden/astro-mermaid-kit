@@ -9,6 +9,7 @@ release may change options or markup.
 
 - The documentation site is live at <https://astro.merfolkjs.com>, with the merfolk-js logo and
   favicons. The package's `homepage` points to it.
+- <https://astro-mermaid-kit.merfolkjs.com> redirects to <https://astro.merfolkjs.com>.
 - The documentation site writes `/llms.txt`, `/llms-full.txt` and `/llms-small.txt` for AI tools,
   with the fix from the llms.txt page so each diagram comes out once. A new Use with AI tools page
   lists them, and an `llms.txt` button in the header leads to it from every page.
