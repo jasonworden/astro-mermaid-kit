@@ -128,7 +128,7 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
               include: [
                 '@merfolk-js/astro-mermaid-kit/client',
                 'mermaid',
-                'astro-mermaid-kit > mermaid-lightbox',
+                '@merfolk-js/astro-mermaid-kit > @merfolk-js/mermaid-lightbox',
               ],
             },
           },
