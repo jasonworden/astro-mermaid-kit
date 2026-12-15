@@ -1,8 +1,8 @@
 // Checks the packed tarball's file list, then installs it into copies of three fixtures outside
 // the workspace, each with its own install, and builds them. This proves what a site installing
 // from npm gets: the `files` and `exports` fields, the licence and README, and that
-// `<MermaidDiagram>`, which ships as source and imports `astro-mermaid-kit/internal` and
-// `astro-mermaid-kit/grammar`, resolves from a real node_modules. The three sites are the three
+// `<MermaidDiagram>`, which ships as source and imports `@merfolk-js/astro-mermaid-kit/internal` and
+// `@merfolk-js/astro-mermaid-kit/grammar`, resolves from a real node_modules. The three sites are the three
 // ways the component's source view is rendered:
 // - satteri-shiki: Shiki. `astro-expressive-code` is not installed, and the build must not need it.
 // - satteri-ec: Expressive Code, which the site depends on.
@@ -174,7 +174,7 @@ try {
       [
         '--input-type=module',
         '-e',
-        "console.log(new URL(import.meta.resolve('astro-mermaid-kit/styles.css')).pathname);",
+        "console.log(new URL(import.meta.resolve('@merfolk-js/astro-mermaid-kit/styles.css')).pathname);",
       ],
       { cwd: install, encoding: 'utf8', env: cleanEnv() },
     ).trim(),
@@ -186,10 +186,12 @@ try {
     ...(stylesheet.includes('pre.mermaid {') ? [] : ["lacks the kit's rules"]),
   ];
   if (stylesheetProblems.length) {
-    console.error(`packed-install: astro-mermaid-kit/styles.css ${stylesheetProblems.join(', ')}`);
+    console.error(
+      `packed-install: @merfolk-js/astro-mermaid-kit/styles.css ${stylesheetProblems.join(', ')}`,
+    );
     failed = true;
   } else {
-    console.log('packed-install: astro-mermaid-kit/styles.css is self-contained');
+    console.log('packed-install: @merfolk-js/astro-mermaid-kit/styles.css is self-contained');
   }
 
   // The browser-safe entry resolves from a real install and runs without the integration.
@@ -198,15 +200,15 @@ try {
     [
       '--input-type=module',
       '-e',
-      "const m = await import('astro-mermaid-kit/mermaid-config'); " +
+      "const m = await import('@merfolk-js/astro-mermaid-kit/mermaid-config'); " +
         "console.log(m.resolveMermaidConfig({ palette: 'rose-teal' }, 'dark').theme);",
     ],
     { cwd: install, encoding: 'utf8', env: cleanEnv() },
   ).trim();
   if (config === 'base') {
-    console.log('packed-install: astro-mermaid-kit/mermaid-config ok');
+    console.log('packed-install: @merfolk-js/astro-mermaid-kit/mermaid-config ok');
   } else {
-    console.error(`packed-install: astro-mermaid-kit/mermaid-config gave ${config}`);
+    console.error(`packed-install: @merfolk-js/astro-mermaid-kit/mermaid-config gave ${config}`);
     failed = true;
   }
 } catch (error) {

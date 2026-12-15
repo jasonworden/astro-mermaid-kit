@@ -20,7 +20,7 @@ a dialog; and a button that shows the highlighted source.
 ## Install
 
 ```bash
-pnpm add astro-mermaid-kit mermaid
+pnpm add @merfolk-js/astro-mermaid-kit mermaid
 ```
 
 ## Set up
@@ -28,7 +28,7 @@ pnpm add astro-mermaid-kit mermaid
 ```ts
 // astro.config.ts
 import { defineConfig } from 'astro/config';
-import mermaidKit from 'astro-mermaid-kit';
+import mermaidKit from '@merfolk-js/astro-mermaid-kit';
 
 export default defineConfig({
   integrations: [mermaidKit()],
@@ -69,8 +69,8 @@ Shiki's Mermaid grammar plus rules for `timeline` and the diagram types that gra
 ```ts
 import { defineConfig } from 'astro/config';
 import expressiveCode from 'astro-expressive-code';
-import mermaidKit from 'astro-mermaid-kit';
-import { mermaidGrammar } from 'astro-mermaid-kit/grammar';
+import mermaidKit from '@merfolk-js/astro-mermaid-kit';
+import { mermaidGrammar } from '@merfolk-js/astro-mermaid-kit/grammar';
 
 export default defineConfig({
   integrations: [mermaidKit(), expressiveCode({ shiki: { langs: [mermaidGrammar] } })],

@@ -1,7 +1,7 @@
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
-import mermaidKit from 'astro-mermaid-kit';
-import { mermaidGrammar } from 'astro-mermaid-kit/grammar';
+import mermaidKit from '@merfolk-js/astro-mermaid-kit';
+import { mermaidGrammar } from '@merfolk-js/astro-mermaid-kit/grammar';
 import { placeKit, shared, starlightExpressiveCode } from '../shared/fixture-config';
 import { fixtureIconPacks } from '../shared/icon-packs';
 

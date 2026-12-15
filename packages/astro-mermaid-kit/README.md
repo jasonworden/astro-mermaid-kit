@@ -7,21 +7,24 @@ an Enlarge button that opens the diagram in a dialog; and a button that shows th
 source. A `<MermaidDiagram>` component does the same in `.astro` files. For RSS feeds, a helper
 swaps each figure for a PNG or SVG of the diagram, drawn at build time.
 
-> **Status:** 0.3.0. The package stays on 0.x while its options and markup settle,
+> **Status:** 0.4.0. The package stays on 0.x while its options and markup settle,
 > so options may change in a minor release.
 
 ## Install
 
 ```bash
-pnpm add astro-mermaid-kit mermaid
+pnpm add @merfolk-js/astro-mermaid-kit mermaid
 ```
+
+Up to 0.3.0 this package was published as `astro-mermaid-kit`, which is now deprecated. To move,
+install the new name and change your imports; nothing else changed.
 
 ## Set up
 
 ```ts
 // astro.config.ts
 import { defineConfig } from 'astro/config';
-import mermaidKit from 'astro-mermaid-kit';
+import mermaidKit from '@merfolk-js/astro-mermaid-kit';
 
 export default defineConfig({
   integrations: [mermaidKit()],
@@ -68,7 +71,7 @@ mermaidKit({
 | `palette`       | `'neutral' \| 'rose-teal'`, or `{ preset?, light?, dark? }`           | `'neutral'`                                                           | See [Palettes](#palettes). Checked when the config loads: every colour six-digit hex, `series` eight distinct colours.                                                                                                                                                                                                             |
 | `darkSelector`  | CSS selector                                                          | `html[data-theme='dark']`                                             | Matched against `<html>` itself, so outside quotes and attribute brackets it cannot hold a space, `>`, `+`, `~` or a comma: `html.dark` and `html[data-theme='dark']` work, `body.dark` and `html .dark` do not. Diagrams are drawn again when `<html>` starts or stops matching. Starlight uses the default.                      |
 | `captions`      | `boolean \| { mermaidLink?, types?, generated?, order?, separator? }` | `true`                                                                | "A flowchart in Mermaid" under each diagram, with links to the Mermaid docs. The links open in a new tab with `rel="noreferrer noopener"`. The keyword is inline `code` in a dotted box, a rule with no specificity so any inline-code rule of your site's wins. An object rewords types: see [Caption wording](#caption-wording). |
-| `lightbox`      | `boolean`                                                             | `true`                                                                | The Enlarge button and dialog, from [`mermaid-lightbox`](https://www.npmjs.com/package/mermaid-lightbox). `false` also turns off the source view, which only the lightbox's `</>` button shows.                                                                                                                                    |
+| `lightbox`      | `boolean`                                                             | `true`                                                                | The Enlarge button and dialog, from [`@merfolk-js/mermaid-lightbox`](https://www.npmjs.com/package/@merfolk-js/mermaid-lightbox). `false` also turns off the source view, which only the lightbox's `</>` button shows.                                                                                                            |
 | `sourceView`    | `'auto' \| 'shiki' \| 'expressive-code' \| false`                     | `'auto'`                                                              | The highlighted source behind the `</>` button. `'auto'` picks Expressive Code when `astro-expressive-code` or Starlight is listed in `integrations`, otherwise Shiki, or plain text with `syntaxHighlight: false`. Always off with `lightbox: false`.                                                                             |
 | `figureClass`   | `string`                                                              | none                                                                  | Extra classes for the figure and the caption, such as `not-prose` on a Tailwind Typography site. Under Starlight the kit adds `not-content` itself.                                                                                                                                                                                |
 | `langs`         | `string[]`                                                            | `['mermaid']`                                                         | The fence languages that become figures. The list replaces the default: `['mermaid', 'mmd']` draws both, `['mmd']` leaves a `mermaid` fence a code block. Names match exactly. On a Shiki site the other names become aliases of the Mermaid grammar.                                                                              |
@@ -297,7 +300,7 @@ Two presets ship in the first release:
 
 - **`neutral`** (the default): cool grey surfaces with one indigo accent.
 - **`rose-teal`**: the palette from
-  [astro-mermaid-starter](https://github.com/jasonworden/astro-mermaid-starter). Three of its
+  [astro-mermaid-starter](https://github.com/merfolk-js/astro-mermaid-starter). Three of its
   light values are slightly darker than the starter's (two series colours and `doneBorder`), so it
   passes every contrast check.
 
@@ -311,8 +314,8 @@ Override some roles of a preset per mode. Roles you leave out come from the pres
 `preset` is not given. A `series` you set replaces all eight colours.
 
 ```ts
-import mermaidKit from 'astro-mermaid-kit';
-import { definePalette } from 'astro-mermaid-kit/palettes';
+import mermaidKit from '@merfolk-js/astro-mermaid-kit';
+import { definePalette } from '@merfolk-js/astro-mermaid-kit/palettes';
 
 const palette = definePalette({
   preset: 'rose-teal',
@@ -324,13 +327,13 @@ const palette = definePalette({
 mermaidKit({ palette });
 ```
 
-`astro-mermaid-kit/palettes` also exports the presets (`neutral`, `roseTeal`), `resolvePalette()`,
+`@merfolk-js/astro-mermaid-kit/palettes` also exports the presets (`neutral`, `roseTeal`), `resolvePalette()`,
 `themeVariables()` (see [below](#drawing-a-diagram-outside-a-figure)), `contrast(a, b)` and
 `checkPalette()`. `checkPalette()` checks one mode and lists the contrast
 checks it fails:
 
 ```ts
-import { checkPalette, roseTeal } from 'astro-mermaid-kit/palettes';
+import { checkPalette, roseTeal } from '@merfolk-js/astro-mermaid-kit/palettes';
 
 checkPalette(roseTeal.light); // [{ check: 'onSeries on series 2', ratio: ..., needed: 4.5 }, ...]
 ```
@@ -350,7 +353,7 @@ passes to `mermaid.initialize()`: the pinned settings, the palette's theme varia
 
 ```ts
 // src/mermaid-options.ts, imported by astro.config.ts and by the playground
-import type { MermaidKitOptions } from 'astro-mermaid-kit';
+import type { MermaidKitOptions } from '@merfolk-js/astro-mermaid-kit';
 
 export const mermaidOptions: MermaidKitOptions = { palette: 'rose-teal' };
 ```
@@ -358,7 +361,7 @@ export const mermaidOptions: MermaidKitOptions = { palette: 'rose-teal' };
 ```ts
 // in the playground's <script>
 import mermaid from 'mermaid';
-import { resolveMermaidConfig } from 'astro-mermaid-kit/mermaid-config';
+import { resolveMermaidConfig } from '@merfolk-js/astro-mermaid-kit/mermaid-config';
 import { mermaidOptions } from '../mermaid-options';
 
 const dark = document.documentElement.matches("html[data-theme='dark']");
@@ -366,16 +369,16 @@ mermaid.initialize(resolveMermaidConfig(mermaidOptions, dark ? 'dark' : 'light')
 const { svg } = await mermaid.render('preview', source);
 ```
 
-In browser code, import it from `astro-mermaid-kit/mermaid-config`, as above. That entry loads
+In browser code, import it from `@merfolk-js/astro-mermaid-kit/mermaid-config`, as above. That entry loads
 nothing from Node and none of the integration, and also exports `themeVariables()`,
 `resolvePalette()`, `definePalette()`, the presets and the palette types. The main entry exports
 `resolveMermaidConfig()` too, for code that runs in Node, such as `astro.config.ts`.
 
 For the theme variables alone, `themeVariables(palette, mode)`, from either entry above or from
-`astro-mermaid-kit/palettes`, turns one mode of a resolved palette into Mermaid's `themeVariables` for the `base` theme:
+`@merfolk-js/astro-mermaid-kit/palettes`, turns one mode of a resolved palette into Mermaid's `themeVariables` for the `base` theme:
 
 ```ts
-import { resolvePalette, themeVariables } from 'astro-mermaid-kit/mermaid-config';
+import { resolvePalette, themeVariables } from '@merfolk-js/astro-mermaid-kit/mermaid-config';
 
 const variables = themeVariables(resolvePalette('rose-teal').dark, 'dark');
 ```
@@ -423,7 +426,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { getIcons } from '@iconify/utils';
 import { defineConfig } from 'astro/config';
-import mermaidKit from 'astro-mermaid-kit';
+import mermaidKit from '@merfolk-js/astro-mermaid-kit';
 
 // Read, not imported: Astro bundles its config, and an import would inline the whole set.
 const require = createRequire(import.meta.url);
@@ -458,7 +461,7 @@ icon in both modes, and choose a variant that reads on both backgrounds. The kit
 brand logos.
 
 Monochrome sets such as `simple-icons` draw with `currentColor`, which inside a figure is the
-colour of the text around the diagram, so they follow the mode. The [Gallery](https://github.com/jasonworden/astro-mermaid-kit/blob/main/docs-site/src/content/docs/gallery.md#architecture-with-icons) mixes the
+colour of the text around the diagram, so they follow the mode. The [Gallery](https://github.com/merfolk-js/astro-mermaid-kit/blob/main/docs-site/src/content/docs/gallery.md#architecture-with-icons) mixes the
 two: full-colour `logos` icons, and Astro's mark from `simple-icons`, because `logos:astro-icon` is
 a dark rocket that vanishes on a dark page.
 
@@ -471,8 +474,8 @@ Shiki's Mermaid grammar plus rules for `timeline` and the diagram types that gra
 ```ts
 import { defineConfig } from 'astro/config';
 import expressiveCode from 'astro-expressive-code';
-import mermaidKit from 'astro-mermaid-kit';
-import { mermaidGrammar } from 'astro-mermaid-kit/grammar';
+import mermaidKit from '@merfolk-js/astro-mermaid-kit';
+import { mermaidGrammar } from '@merfolk-js/astro-mermaid-kit/grammar';
 
 export default defineConfig({
   integrations: [mermaidKit(), expressiveCode({ shiki: { langs: [mermaidGrammar] } })],
@@ -489,7 +492,7 @@ For diagrams in `.astro` files:
 
 ```astro
 ---
-import { MermaidDiagram } from 'astro-mermaid-kit/components';
+import { MermaidDiagram } from '@merfolk-js/astro-mermaid-kit/components';
 ---
 
 <MermaidDiagram code={`flowchart TD\n  A --> B`} />
@@ -584,7 +587,7 @@ any of them off, for two reasons:
 
   ```css
   @import 'tailwindcss';
-  @import 'astro-mermaid-kit/styles.css' layer(components);
+  @import '@merfolk-js/astro-mermaid-kit/styles.css' layer(components);
   ```
 
   or import the stylesheet in a layer that comes after the typography rules, where the kit's
@@ -592,7 +595,7 @@ any of them off, for two reasons:
 
   ```css
   @import 'tailwindcss';
-  @import 'astro-mermaid-kit/styles.css' layer(utilities);
+  @import '@merfolk-js/astro-mermaid-kit/styles.css' layer(utilities);
   ```
 
   The caption keyword's box has no specificity, so the prose's inline code style, where it
@@ -609,8 +612,8 @@ any of them off, for two reasons:
   ```astro
   ---
   // src/layouts/Post.astro
-  import 'astro-mermaid-kit/styles.css';
-  import { MermaidAssets } from 'astro-mermaid-kit/components';
+  import '@merfolk-js/astro-mermaid-kit/styles.css';
+  import { MermaidAssets } from '@merfolk-js/astro-mermaid-kit/components';
   ---
 
   <html>
@@ -635,7 +638,7 @@ once. It needs a prerendered page to emit anything: on a page rendered on demand
 nothing and logs one warning. Markdown figures are built on every page whatever `inject` says: a
 figure on a page without the runtime shows its source as text.
 
-The stylesheet `astro-mermaid-kit/styles.css` is self-contained: mermaid-lightbox's rules are
+The stylesheet `@merfolk-js/astro-mermaid-kit/styles.css` is self-contained: mermaid-lightbox's rules are
 inlined in it, with the version named in a comment at the top, so your CSS pipeline has no
 `@import` to resolve and your site needs no `mermaid-lightbox` dependency of its own.
 
@@ -655,7 +658,7 @@ import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { getCollection, render } from 'astro:content';
-import { feedHtml } from 'astro-mermaid-kit/feed';
+import { feedHtml } from '@merfolk-js/astro-mermaid-kit/feed';
 
 export const GET = async (context: APIContext) => {
   const container = await AstroContainer.create();
@@ -738,7 +741,7 @@ diagrams and their older URLs. Astro skips page files whose names start with `_`
 
 ```ts
 // src/pages/[file].ts
-import { feedImagePath } from 'astro-mermaid-kit/feed';
+import { feedImagePath } from '@merfolk-js/astro-mermaid-kit/feed';
 // [{ "from": "/blog/first-post/diagrams/0123456789abcdef.png", "source": "flowchart LR\n  A --> B" }]
 import published from '../published-diagrams.json';
 
@@ -782,8 +785,8 @@ Add the plugin yourself, with the options you want it to use (it does not read t
 ```ts
 import { unified } from '@astrojs/markdown-remark';
 import { defineConfig } from 'astro/config';
-import mermaidKit from 'astro-mermaid-kit';
-import { remarkMermaid } from 'astro-mermaid-kit/remark';
+import mermaidKit from '@merfolk-js/astro-mermaid-kit';
+import { remarkMermaid } from '@merfolk-js/astro-mermaid-kit/remark';
 
 export default defineConfig({
   markdown: {
@@ -793,7 +796,7 @@ export default defineConfig({
 });
 ```
 
-On Sätteri, add `satteriMermaid(options)` from `astro-mermaid-kit/satteri` to the processor's
+On Sätteri, add `satteriMermaid(options)` from `@merfolk-js/astro-mermaid-kit/satteri` to the processor's
 `mdastPlugins`. Both take `captions` (a boolean or the wording object, as
 `mermaidKit()` takes it), `lightbox`, `sourceView` (`'shiki'`, `'expressive-code'`,
 `'plain'` or `false`), `figureClasses` (an array) and `langs`. As with the integration,
@@ -817,7 +820,7 @@ const options = {
 Invalid fences are reported with `console.warn`, or pass `onInvalid: ({ file, line }) => ...` to
 report them yourself.
 
-The stylesheet is also exported as `astro-mermaid-kit/styles.css`, for sites that import it
+The stylesheet is also exported as `@merfolk-js/astro-mermaid-kit/styles.css`, for sites that import it
 themselves. See [Where the assets go](#where-the-assets-go).
 
 ## Coming from astro-mermaid

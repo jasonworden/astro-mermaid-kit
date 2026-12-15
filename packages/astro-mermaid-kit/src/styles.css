@@ -1,6 +1,6 @@
 /* The authoring source. `pnpm build` writes dist/styles.css, the stylesheet the package
    exports, with mermaid-lightbox's style.css inlined in place of this import. */
-@import 'mermaid-lightbox/style.css';
+@import '@merfolk-js/mermaid-lightbox/style.css';
 
 /* The --mermaid-* colours come from the palette the integration writes out
    (`palette.css`), for both colour modes. */

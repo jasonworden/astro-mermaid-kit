@@ -13,7 +13,7 @@ sidebar:
 
 ```ts
 import { defineConfig } from 'astro/config';
-import mermaidKit from 'astro-mermaid-kit';
+import mermaidKit from '@merfolk-js/astro-mermaid-kit';
 
 export default defineConfig({
   integrations: [mermaidKit()],

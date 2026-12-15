@@ -1,9 +1,9 @@
 import mdx from '@astrojs/mdx';
 import { defineConfig } from 'astro/config';
 import expressiveCode from 'astro-expressive-code';
-import mermaidKit from 'astro-mermaid-kit';
-import type { FeedMode } from 'astro-mermaid-kit';
-import { mermaidGrammar } from 'astro-mermaid-kit/grammar';
+import mermaidKit from '@merfolk-js/astro-mermaid-kit';
+import type { FeedMode } from '@merfolk-js/astro-mermaid-kit';
+import { mermaidGrammar } from '@merfolk-js/astro-mermaid-kit/grammar';
 import { placeKit, shared } from '../shared/fixture-config';
 import { fixtureIconPacks } from '../shared/icon-packs';
 

@@ -49,7 +49,7 @@ function registerPlugin(
     logger.error(
       `the Markdown processor "${processor?.name ?? 'none'}" is not supported, so mermaid ` +
         'fences are not turned into figures. Add the plugin by hand: satteriMermaid() from ' +
-        'astro-mermaid-kit/satteri or remarkMermaid from astro-mermaid-kit/remark.',
+        '@merfolk-js/astro-mermaid-kit/satteri or remarkMermaid from @merfolk-js/astro-mermaid-kit/remark.',
     );
   }
 }
@@ -126,7 +126,7 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
             ],
             optimizeDeps: {
               include: [
-                'astro-mermaid-kit/client',
+                '@merfolk-js/astro-mermaid-kit/client',
                 'mermaid',
                 'astro-mermaid-kit > mermaid-lightbox',
               ],
@@ -142,7 +142,7 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
         if (resolved.inject.runtime) {
           injectScript(
             'page',
-            `import { start } from 'astro-mermaid-kit/client';\n` +
+            `import { start } from '@merfolk-js/astro-mermaid-kit/client';\n` +
               // `<` escaped: icon packs carry SVG markup, and Astro may inline this script.
               `start(${JSON.stringify(clientConfig(resolved)).replaceAll('<', '\\u003c')});`,
           );
@@ -150,7 +150,7 @@ export function mermaidKit(options: MermaidKitOptions = {}): AstroIntegration {
         // In the page's CSS before any script runs: the Enlarge button must be hidden
         // before Mermaid draws.
         const css = [
-          ...(resolved.inject.styles ? [`import 'astro-mermaid-kit/styles.css';`] : []),
+          ...(resolved.inject.styles ? [`import '@merfolk-js/astro-mermaid-kit/styles.css';`] : []),
           ...(resolved.inject.palette ? [`import ${JSON.stringify(paletteCssPath())};`] : []),
         ];
         if (css.length) injectScript('page-ssr', css.join('\n'));

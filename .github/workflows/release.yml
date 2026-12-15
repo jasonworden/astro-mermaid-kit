@@ -25,7 +25,7 @@ concurrency:
 jobs:
   release:
     if: >-
-      ${{ github.repository == 'jasonworden/astro-mermaid-kit'
+      ${{ github.repository == 'merfolk-js/astro-mermaid-kit'
       && github.event.workflow_run.conclusion == 'success'
       && github.event.workflow_run.event == 'push'
       && github.event.workflow_run.head_branch == 'main'
@@ -104,7 +104,7 @@ jobs:
       # private. It needs a trusted publisher on npmjs.com naming this repository and release.yml.
       - name: Publish to npm
         if: steps.state.outputs.publish == 'true'
-        run: pnpm --filter astro-mermaid-kit publish --access public --no-git-checks
+        run: pnpm --filter @merfolk-js/astro-mermaid-kit publish --access public --no-git-checks
 
       # Through the API, so the checkout keeps no credentials. Tags the commit ci tested.
       - name: Tag the release

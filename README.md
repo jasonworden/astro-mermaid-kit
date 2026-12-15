@@ -1,6 +1,6 @@
 # astro-mermaid-kit
 
-[![ci](https://github.com/jasonworden/astro-mermaid-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/jasonworden/astro-mermaid-kit/actions/workflows/ci.yml)
+[![ci](https://github.com/merfolk-js/astro-mermaid-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/merfolk-js/astro-mermaid-kit/actions/workflows/ci.yml)
 
 An Astro integration that turns `mermaid` code fences into captioned, themed, enlargeable figures,
 and gives RSS feeds an image of each diagram.

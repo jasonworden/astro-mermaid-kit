@@ -1,4 +1,4 @@
-import { feedImagePath } from 'astro-mermaid-kit/feed';
+import { feedImagePath } from '@merfolk-js/astro-mermaid-kit/feed';
 // A list the site keeps of its published diagrams and their older image URLs.
 import published from '../published-diagrams.json';
 
