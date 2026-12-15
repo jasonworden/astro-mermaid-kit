@@ -5,6 +5,11 @@ release may change options or markup.
 
 ## Unreleased
 
+### Docs
+
+- The documentation site is live at <https://astro.merfolkjs.com>, with the merfolk-js logo and
+  favicons. The package's `homepage` points to it.
+
 ## 0.4.1
 
 ### Fixes

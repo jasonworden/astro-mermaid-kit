@@ -1,0 +1,30 @@
+/* merfolk-js branding for Starlight. Colours from tokens.css in merfolk-js/brand (BRAND.md):
+   teal for links and accents, the brand's page colours, and Fredoka 600 for page titles.
+   Starlight's own colours sit in a cascade layer, so these unlayered rules beat both of its
+   modes: the light block must set again every colour the :root block sets. */
+
+:root,
+::backdrop {
+  /* Dark mode, Starlight's default. Links use --sl-color-accent-high. */
+  --sl-color-accent-low: #0b3a35;
+  --sl-color-accent: #0e9f8e;
+  --sl-color-accent-high: #3fcfb8;
+  --sl-color-black: #14161f;
+  --sl-color-gray-6: #1d202c;
+}
+
+:root[data-theme='light'],
+[data-theme='light'] ::backdrop {
+  /* Links use --sl-color-accent here, so it is the brand's teal for text (5.2:1 on white). */
+  --sl-color-accent-low: #c9eee9;
+  --sl-color-accent: #0b7a6e;
+  --sl-color-accent-high: #064a43;
+  --sl-color-black: #ffffff;
+  --sl-color-gray-6: #f6f7f9;
+}
+
+h1#_top,
+.hero h1 {
+  font-family: 'Fredoka', ui-rounded, system-ui, sans-serif;
+  font-weight: 600;
+}
