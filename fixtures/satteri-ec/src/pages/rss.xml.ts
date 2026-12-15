@@ -1,7 +1,7 @@
 import rss from '@astrojs/rss';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { getCollection, render } from 'astro:content';
-import { feedHtml } from 'astro-mermaid-kit/feed';
+import { feedHtml } from '@merfolk-js/astro-mermaid-kit/feed';
 
 // The blog's feed route: each post's full HTML, with its diagrams swapped for images.
 export const GET = async () => {

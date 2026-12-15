@@ -30,7 +30,7 @@ Two presets ship in the first release:
 
 - **`neutral`** (the default): cool grey surfaces with one indigo accent.
 - **`rose-teal`**: the palette from
-  [astro-mermaid-starter](https://github.com/jasonworden/astro-mermaid-starter). Three of its
+  [astro-mermaid-starter](https://github.com/merfolk-js/astro-mermaid-starter). Three of its
   light values are slightly darker than the starter's (two series colours and `doneBorder`), so it
   passes every contrast check.
 
@@ -48,8 +48,8 @@ Override some roles of a preset per mode. Roles you leave out come from the pres
 `preset` is not given. A `series` you set replaces all eight colours.
 
 ```ts
-import mermaidKit from 'astro-mermaid-kit';
-import { definePalette } from 'astro-mermaid-kit/palettes';
+import mermaidKit from '@merfolk-js/astro-mermaid-kit';
+import { definePalette } from '@merfolk-js/astro-mermaid-kit/palettes';
 
 const palette = definePalette({
   preset: 'rose-teal',
@@ -63,13 +63,13 @@ mermaidKit({ palette });
 
 ## Check a palette
 
-`astro-mermaid-kit/palettes` also exports the presets (`neutral`, `roseTeal`), `resolvePalette()`,
+`@merfolk-js/astro-mermaid-kit/palettes` also exports the presets (`neutral`, `roseTeal`), `resolvePalette()`,
 `themeVariables()` (see [below](#drawing-a-diagram-outside-a-figure)), `contrast(a, b)` and
 `checkPalette()`. `checkPalette()` checks one mode and lists the contrast
 checks it fails:
 
 ```ts
-import { checkPalette, roseTeal } from 'astro-mermaid-kit/palettes';
+import { checkPalette, roseTeal } from '@merfolk-js/astro-mermaid-kit/palettes';
 
 checkPalette(roseTeal.light); // [{ check: 'onSeries on series 2', ratio: ..., needed: 4.5 }, ...]
 ```
@@ -97,7 +97,7 @@ passes to `mermaid.initialize()`: the pinned settings, the palette's theme varia
 
 ```ts
 // src/mermaid-options.ts, imported by astro.config.ts and by the playground
-import type { MermaidKitOptions } from 'astro-mermaid-kit';
+import type { MermaidKitOptions } from '@merfolk-js/astro-mermaid-kit';
 
 export const mermaidOptions: MermaidKitOptions = { palette: 'rose-teal' };
 ```
@@ -105,7 +105,7 @@ export const mermaidOptions: MermaidKitOptions = { palette: 'rose-teal' };
 ```ts
 // in the playground's <script>
 import mermaid from 'mermaid';
-import { resolveMermaidConfig } from 'astro-mermaid-kit/mermaid-config';
+import { resolveMermaidConfig } from '@merfolk-js/astro-mermaid-kit/mermaid-config';
 import { mermaidOptions } from '../mermaid-options';
 
 const dark = document.documentElement.matches("html[data-theme='dark']");
@@ -113,16 +113,16 @@ mermaid.initialize(resolveMermaidConfig(mermaidOptions, dark ? 'dark' : 'light')
 const { svg } = await mermaid.render('preview', source);
 ```
 
-In browser code, import it from `astro-mermaid-kit/mermaid-config`, as above. That entry loads
+In browser code, import it from `@merfolk-js/astro-mermaid-kit/mermaid-config`, as above. That entry loads
 nothing from Node and none of the integration, and also exports `themeVariables()`,
 `resolvePalette()`, `definePalette()`, the presets and the palette types. The main entry exports
 `resolveMermaidConfig()` too, for code that runs in Node, such as `astro.config.ts`.
 
 For the theme variables alone, `themeVariables(palette, mode)`, from either entry above or from
-`astro-mermaid-kit/palettes`, turns one mode of a resolved palette into Mermaid's `themeVariables` for the `base` theme:
+`@merfolk-js/astro-mermaid-kit/palettes`, turns one mode of a resolved palette into Mermaid's `themeVariables` for the `base` theme:
 
 ```ts
-import { resolvePalette, themeVariables } from 'astro-mermaid-kit/mermaid-config';
+import { resolvePalette, themeVariables } from '@merfolk-js/astro-mermaid-kit/mermaid-config';
 
 const variables = themeVariables(resolvePalette('rose-teal').dark, 'dark');
 ```

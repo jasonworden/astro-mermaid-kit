@@ -171,7 +171,7 @@ The Enlarge button's label and the feed's alt text still come from the diagram's
 Type: `boolean`. Default: `true`.
 
 The Enlarge button and dialog, from
-[`mermaid-lightbox`](https://www.npmjs.com/package/mermaid-lightbox). `false` also turns off the source view,
+[`@merfolk-js/mermaid-lightbox`](https://www.npmjs.com/package/@merfolk-js/mermaid-lightbox). `false` also turns off the source view,
 which only the lightbox's `</>` button shows.
 
 ## `sourceView`
@@ -281,7 +281,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { getIcons } from '@iconify/utils';
 import { defineConfig } from 'astro/config';
-import mermaidKit from 'astro-mermaid-kit';
+import mermaidKit from '@merfolk-js/astro-mermaid-kit';
 
 // Read, not imported: Astro bundles its config, and an import would inline the whole set.
 const require = createRequire(import.meta.url);

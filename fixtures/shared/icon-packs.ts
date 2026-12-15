@@ -1,4 +1,4 @@
-import type { IconPackOption } from 'astro-mermaid-kit';
+import type { IconPackOption } from '@merfolk-js/astro-mermaid-kit';
 
 // The fixtures' icon packs: `kit` inline, `kitremote` fetched from public/icons/kitremote.json.
 // Each icon is one flat, loud colour, so the browser and feed tests can find it in a drawing.

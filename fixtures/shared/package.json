@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "astro-mermaid-kit": "workspace:*"
+    "@merfolk-js/astro-mermaid-kit": "workspace:*"
   }
 }

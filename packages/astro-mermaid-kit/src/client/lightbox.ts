@@ -6,7 +6,7 @@
 //
 // Like Mermaid itself, the library is loaded only on a page that has a diagram, and only
 // with a dynamic import.
-import type { LightboxHandle } from 'mermaid-lightbox';
+import type { LightboxHandle } from '@merfolk-js/mermaid-lightbox';
 
 export interface Lightbox {
   /** Enhance the page's diagrams, once per page. Loads the library the first time. */
@@ -24,7 +24,7 @@ export function createLightbox(enabled: boolean): Lightbox {
 
   async function enhanceOnce() {
     if (enhancedBody === document.body) return;
-    const { enhanceMermaid } = await import('mermaid-lightbox');
+    const { enhanceMermaid } = await import('@merfolk-js/mermaid-lightbox');
     if (enhancedBody === document.body) return;
     handle?.destroy();
     // `<MermaidDiagram lightbox={false}>` marks its diagram, which gets no Enlarge button.

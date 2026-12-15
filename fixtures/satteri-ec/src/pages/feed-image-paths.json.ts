@@ -1,5 +1,5 @@
 import { getCollection } from 'astro:content';
-import { feedImagePath } from 'astro-mermaid-kit/feed';
+import { feedImagePath } from '@merfolk-js/astro-mermaid-kit/feed';
 
 // What `feedImagePath` gives for each diagram in the blog's posts, read from their Markdown. The
 // feed tests check it against the image paths in the feed.

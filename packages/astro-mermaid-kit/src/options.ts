@@ -62,7 +62,7 @@ export interface MermaidKitOptions {
   /**
    * What the integration adds to every page: the stylesheet (`styles`), the palette's custom
    * properties (`palette`) and the browser runtime (`runtime`). Turn one off to add it only
-   * where you want it: import `astro-mermaid-kit/styles.css` yourself, and place
+   * where you want it: import `@merfolk-js/astro-mermaid-kit/styles.css` yourself, and place
    * `<MermaidAssets />` for the palette and the runtime.
    */
   inject?: boolean | { styles?: boolean; palette?: boolean; runtime?: boolean };

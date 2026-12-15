@@ -16,8 +16,8 @@ Add the plugin yourself, with the options you want it to use. It does not read t
 ```ts
 import { unified } from '@astrojs/markdown-remark';
 import { defineConfig } from 'astro/config';
-import mermaidKit from 'astro-mermaid-kit';
-import { remarkMermaid } from 'astro-mermaid-kit/remark';
+import mermaidKit from '@merfolk-js/astro-mermaid-kit';
+import { remarkMermaid } from '@merfolk-js/astro-mermaid-kit/remark';
 
 export default defineConfig({
   markdown: {
@@ -27,7 +27,7 @@ export default defineConfig({
 });
 ```
 
-On Sätteri, add `satteriMermaid(options)` from `astro-mermaid-kit/satteri` to the processor's
+On Sätteri, add `satteriMermaid(options)` from `@merfolk-js/astro-mermaid-kit/satteri` to the processor's
 `mdastPlugins`. Both take `captions` (a boolean or the wording object, as
 `mermaidKit()` takes it), `lightbox`, `sourceView` (`'shiki'`, `'expressive-code'`,
 `'plain'` or `false`), `figureClasses` (an array) and [`langs`](../options/#langs). As with the
@@ -55,5 +55,5 @@ report them yourself.
 
 ## The stylesheet
 
-The stylesheet is also exported as `astro-mermaid-kit/styles.css`, for sites that import it
+The stylesheet is also exported as `@merfolk-js/astro-mermaid-kit/styles.css`, for sites that import it
 themselves. See [Where the assets go](../components/#where-the-assets-go).

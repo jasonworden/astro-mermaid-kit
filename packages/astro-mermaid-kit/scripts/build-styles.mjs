@@ -13,10 +13,10 @@ import autoprefixer from 'autoprefixer';
 import postcss from 'postcss';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const LIGHTBOX_IMPORT = "@import 'mermaid-lightbox/style.css';";
+const LIGHTBOX_IMPORT = "@import '@merfolk-js/mermaid-lightbox/style.css';";
 /** The import and the source's note on it, which the built file replaces. */
 const LIGHTBOX_IMPORT_WITH_NOTE =
-  /(?:\/\*[^]*?in place of this import\. \*\/\n)?@import 'mermaid-lightbox\/style\.css';/;
+  /(?:\/\*[^]*?in place of this import\. \*\/\n)?@import '@merfolk-js\/mermaid-lightbox\/style\.css';/;
 
 /**
  * The browsers the built stylesheet is prefixed for, as a Browserslist query: Vite 7's default
@@ -71,7 +71,7 @@ export function buildStyles() {
   }
   // Resolved from the kit's own dependencies, as installed for this build.
   const lightboxFile = createRequire(join(ROOT, 'package.json')).resolve(
-    'mermaid-lightbox/style.css',
+    '@merfolk-js/mermaid-lightbox/style.css',
   );
   const { version } = JSON.parse(
     readFileSync(join(packageRoot(lightboxFile), 'package.json'), 'utf8'),

@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
-import mermaidKit from 'astro-mermaid-kit';
-import { mermaidGrammar } from 'astro-mermaid-kit/grammar';
+import mermaidKit from '@merfolk-js/astro-mermaid-kit';
+import { mermaidGrammar } from '@merfolk-js/astro-mermaid-kit/grammar';
 import { getIcons } from '@iconify/utils';
 
 // The Gallery's architecture diagram with icons, from two sets: full-colour logos from `logos`,

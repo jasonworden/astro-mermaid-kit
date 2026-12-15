@@ -9,7 +9,7 @@ Fences work in Markdown and MDX. In `.astro` files, use the `<MermaidDiagram>` c
 
 ```astro
 ---
-import { MermaidDiagram } from 'astro-mermaid-kit/components';
+import { MermaidDiagram } from '@merfolk-js/astro-mermaid-kit/components';
 ---
 
 <MermaidDiagram code={`flowchart TD\n  A --> B`} />
@@ -106,7 +106,7 @@ any of them off, for two reasons:
 
   ```css
   @import 'tailwindcss';
-  @import 'astro-mermaid-kit/styles.css' layer(components);
+  @import '@merfolk-js/astro-mermaid-kit/styles.css' layer(components);
   ```
 
   or import the stylesheet in a layer that comes after the typography rules, where the kit's
@@ -114,7 +114,7 @@ any of them off, for two reasons:
 
   ```css
   @import 'tailwindcss';
-  @import 'astro-mermaid-kit/styles.css' layer(utilities);
+  @import '@merfolk-js/astro-mermaid-kit/styles.css' layer(utilities);
   ```
 
   The caption keyword's box has no specificity, so the prose's inline code style, where it
@@ -131,8 +131,8 @@ any of them off, for two reasons:
   ```astro
   ---
   // src/layouts/Post.astro
-  import 'astro-mermaid-kit/styles.css';
-  import { MermaidAssets } from 'astro-mermaid-kit/components';
+  import '@merfolk-js/astro-mermaid-kit/styles.css';
+  import { MermaidAssets } from '@merfolk-js/astro-mermaid-kit/components';
   ---
 
   <html>
@@ -157,7 +157,7 @@ once. It needs a prerendered page to emit anything: on a page rendered on demand
 nothing and logs one warning. Markdown figures are built on every page whatever `inject` says: a
 figure on a page without the runtime shows its source as text.
 
-The stylesheet `astro-mermaid-kit/styles.css` is self-contained: mermaid-lightbox's rules are
+The stylesheet `@merfolk-js/astro-mermaid-kit/styles.css` is self-contained: mermaid-lightbox's rules are
 inlined in it, with the version named in a comment at the top, so your CSS pipeline has no
 `@import` to resolve and your site needs no `mermaid-lightbox` dependency of its own.
 

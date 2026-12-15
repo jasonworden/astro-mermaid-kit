@@ -117,8 +117,8 @@ describe('registering the Markdown plugin', () => {
     const { logger } = await setup({}, { processor: { name: 'other', options: {} } });
     expect(logger.error).toHaveBeenCalledTimes(1);
     const message = String(logger.error.mock.calls[0]![0]);
-    expect(message).toContain('astro-mermaid-kit/satteri');
-    expect(message).toContain('astro-mermaid-kit/remark');
+    expect(message).toContain('@merfolk-js/astro-mermaid-kit/satteri');
+    expect(message).toContain('@merfolk-js/astro-mermaid-kit/remark');
   });
 });
 
@@ -195,7 +195,7 @@ describe('injecting the runtime and the stylesheet', () => {
     const call = injectScript.mock.calls.find(([stage]) => stage === 'page');
     expect(call).toBeDefined();
     const script = String(call![1]);
-    expect(script).toContain("from 'astro-mermaid-kit/client'");
+    expect(script).toContain("from '@merfolk-js/astro-mermaid-kit/client'");
     const json = /start\((.*)\);?\s*$/s.exec(script)?.[1];
     expect(json).toBeDefined();
     const config = JSON.parse(json!) as Record<string, Record<string, unknown>>;
@@ -247,7 +247,7 @@ describe('injecting the runtime and the stylesheet', () => {
     const call = injectScript.mock.calls.find(([stage]) => stage === 'page-ssr');
     expect(call).toBeDefined();
     const script = String(call![1]);
-    expect(script).toContain("import 'astro-mermaid-kit/styles.css';");
+    expect(script).toContain("import '@merfolk-js/astro-mermaid-kit/styles.css';");
     const palette = join(cacheRoot, 'astro-mermaid-kit', 'palette.css');
     expect(script).toContain(`import ${JSON.stringify(palette)};`);
   });
@@ -377,7 +377,7 @@ describe("Vite's dependency optimiser in astro dev", () => {
 
   it('pre-bundles the client, Mermaid and the lightbox', async () => {
     expect(await includes()).toEqual([
-      'astro-mermaid-kit/client',
+      '@merfolk-js/astro-mermaid-kit/client',
       'mermaid',
       'astro-mermaid-kit > mermaid-lightbox',
     ]);
@@ -448,7 +448,7 @@ describe('the inject option', () => {
     const ssr = injectScript.mock.calls.find(([stage]) => stage === 'page-ssr');
     return {
       stages: injectScript.mock.calls.map(([stage]) => String(stage)).sort(),
-      styles: String(ssr?.[1] ?? '').includes("import 'astro-mermaid-kit/styles.css'"),
+      styles: String(ssr?.[1] ?? '').includes("import '@merfolk-js/astro-mermaid-kit/styles.css'"),
       palette: String(ssr?.[1] ?? '').includes('palette.css'),
     };
   };

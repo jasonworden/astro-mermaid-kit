@@ -21,7 +21,7 @@ const handle = vi.hoisted(() => ({
   destroy: vi.fn(),
 }));
 const enhanceMermaid = vi.hoisted(() => vi.fn());
-vi.mock('mermaid-lightbox', () => ({
+vi.mock('@merfolk-js/mermaid-lightbox', () => ({
   get enhanceMermaid() {
     imports.lightbox++;
     return enhanceMermaid;

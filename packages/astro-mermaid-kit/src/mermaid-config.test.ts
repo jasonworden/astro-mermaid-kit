@@ -28,7 +28,7 @@ function importGraph(file: string, seen = new Map<string, string[]>()): Map<stri
 }
 
 // A playground imports this entry in the browser.
-describe('astro-mermaid-kit/mermaid-config', () => {
+describe('@merfolk-js/astro-mermaid-kit/mermaid-config', () => {
   const graph = importGraph(join(SRC, 'mermaid-config.ts'));
   const files = [...graph.keys()].map((file) => relative(SRC, file));
 

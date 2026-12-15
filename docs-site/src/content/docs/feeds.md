@@ -20,7 +20,7 @@ import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { getCollection, render } from 'astro:content';
-import { feedHtml } from 'astro-mermaid-kit/feed';
+import { feedHtml } from '@merfolk-js/astro-mermaid-kit/feed';
 
 export const GET = async (context: APIContext) => {
   const container = await AstroContainer.create();
@@ -99,7 +99,7 @@ diagrams and their older URLs. Astro skips page files whose names start with `_`
 
 ```ts
 // src/pages/[file].ts
-import { feedImagePath } from 'astro-mermaid-kit/feed';
+import { feedImagePath } from '@merfolk-js/astro-mermaid-kit/feed';
 // [{ "from": "/blog/first-post/diagrams/0123456789abcdef.png", "source": "flowchart LR\n  A --> B" }]
 import published from '../published-diagrams.json';
 

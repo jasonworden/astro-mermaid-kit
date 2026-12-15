@@ -1,5 +1,5 @@
 import { collectErrors, expect, expectDiagramsRendered, rgb, setMode, test } from './helpers.js';
-import { neutral } from 'astro-mermaid-kit/palettes';
+import { neutral } from '@merfolk-js/astro-mermaid-kit/palettes';
 
 // satteri-shiki built with `inject: false`. Only /assets/ has <MermaidAssets /> (twice) and the
 // stylesheet; /flowchart/ has neither.

@@ -1,5 +1,5 @@
 // Not public API. The `.astro` component ships as source, so it reaches the package's
-// compiled modules through this one entry point (`astro-mermaid-kit/internal`).
+// compiled modules through this one entry point (`@merfolk-js/astro-mermaid-kit/internal`).
 export { mermaidAssets } from './assets.js';
 export { separatorAfter } from './captions.js';
 export { diagramMeta, enlargeButtonAttributes } from './diagram-meta.js';

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { neutral } from 'astro-mermaid-kit/palettes';
+import { neutral } from '@merfolk-js/astro-mermaid-kit/palettes';
 import { collectErrors, expect, expectDiagramsRendered, rgb, setMode, test } from './helpers.js';
 
 // The one spec the Firefox and WebKit projects run, on a Shiki and an Expressive Code fixture;

@@ -1,4 +1,4 @@
-import { neutral } from 'astro-mermaid-kit/palettes';
+import { neutral } from '@merfolk-js/astro-mermaid-kit/palettes';
 import { expect, expectDiagramsRendered, rgb, setMode, test } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {

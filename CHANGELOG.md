@@ -1,9 +1,22 @@
 # Changelog
 
-All notable changes to `astro-mermaid-kit` are listed here. The package is on 0.x, so a minor
+All notable changes to `@merfolk-js/astro-mermaid-kit` (published as `astro-mermaid-kit` up to 0.3.0) are listed here. The package is on 0.x, so a minor
 release may change options or markup.
 
 ## Unreleased
+
+## 0.4.0
+
+### Package name
+
+- The package is now published as `@merfolk-js/astro-mermaid-kit`, and the repository has moved to
+  [merfolk-js/astro-mermaid-kit](https://github.com/merfolk-js/astro-mermaid-kit). Install the new
+  name and change imports from `astro-mermaid-kit` and its subpaths (`/components`, `/feed`,
+  `/grammar`, `/styles.css` and the rest) to `@merfolk-js/astro-mermaid-kit/...`. Nothing else
+  changed: options, markup and class names are the same. `astro-mermaid-kit` stays on npm at
+  0.3.0 and is deprecated.
+- The lightbox now comes from `@merfolk-js/mermaid-lightbox` 0.9 (the same library, renamed from
+  `mermaid-lightbox`), so the stylesheet imports `@merfolk-js/mermaid-lightbox/style.css`.
 
 ### Docs
 

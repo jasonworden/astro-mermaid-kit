@@ -76,7 +76,10 @@ export function installCopy(dir, tarball, fixture = FIXTURE) {
     name: 'astro-mermaid-kit-packed-install',
     private: true,
     type: 'module',
-    dependencies: { ...fixtureManifest.dependencies, 'astro-mermaid-kit': `file:${tarball}` },
+    dependencies: {
+      ...fixtureManifest.dependencies,
+      '@merfolk-js/astro-mermaid-kit': `file:${tarball}`,
+    },
     pnpm: { onlyBuiltDependencies: ['esbuild', 'sharp'] },
   };
   writeFileSync(join(dir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);

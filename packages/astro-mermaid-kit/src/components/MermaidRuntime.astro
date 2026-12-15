@@ -14,7 +14,7 @@ const { config } = Astro.props;
 
 <script is:inline type="application/json" data-astro-mermaid-kit-config set:html={config}></script>
 <script>
-  import { start } from 'astro-mermaid-kit/client';
+  import { start } from '@merfolk-js/astro-mermaid-kit/client';
 
   const element = document.querySelector('script[data-astro-mermaid-kit-config]');
   if (element?.textContent) start(JSON.parse(element.textContent));

@@ -1,5 +1,5 @@
 import type { AstroIntegration, AstroUserConfig } from 'astro';
-import type { MermaidKitOptions } from 'astro-mermaid-kit';
+import type { MermaidKitOptions } from '@merfolk-js/astro-mermaid-kit';
 import { fixtureIconPacks } from './icon-packs';
 
 /**
