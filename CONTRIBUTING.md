@@ -79,7 +79,10 @@ Cloudflare Workers Builds deploys it from this repository on each push to `main`
 `astro-mermaid-kit-docs`. Its build command is `pnpm build && pnpm docs:build` and its deploy
 command is `pnpm exec wrangler deploy`, both run from the repository root with the Node version in
 `.nvmrc` and the pnpm version in `packageManager`. [`wrangler.jsonc`](wrangler.jsonc) serves
-`docs-site/dist/` as static assets and attaches the custom domain. Workers Builds does not wait for
+`docs-site/dist/` as static assets and attaches the custom domains. The second,
+`astro-mermaid-kit.merfolkjs.com`, only redirects: a redirect rule in the merfolkjs.com zone's
+dashboard (Rules → Redirect Rules) sends it to `astro.merfolkjs.com` with a 301, keeping the path
+and query. Workers Builds does not wait for
 `ci`; the ruleset on `main`, which requires `ci`, is what keeps a failing change from going live.
 Builds of other branches are off, so pull requests get no preview.
 
