@@ -124,6 +124,15 @@ describe("the docs site's header, footer and phone menu", () => {
     expect(menu!.querySelector('.mobile-preferences a.llms-link')).not.toBeNull();
   });
 
+  it.each(PAGES)(
+    'has the one-button theme switch, not the Dark / Light / Auto menu, on /%s',
+    (route) => {
+      const doc = docsPage(route);
+      expect(doc.querySelector('header theme-toggle button')).not.toBeNull();
+      expect(doc.querySelector('starlight-theme-select')).toBeNull();
+    },
+  );
+
   it("leaves the docs pages to Starlight's own phone menu", () => {
     expect(docsPage('getting-started').querySelector('#site-menu')).toBeNull();
   });
@@ -142,10 +151,12 @@ describe("the docs site's llms.txt files", () => {
   it('keeps one copy of each drawn diagram, as a mermaid fence', () => {
     const full = read('llms-full.txt');
     // The home page comes first: from its title to the next page's.
-    const start = full.indexOf('# astro-mermaid-kit\n');
+    const start = full.indexOf('# Mermaid diagrams for Astro, from a code fence\n');
+    expect(start).toBeGreaterThan(-1);
     const home = full.slice(start, full.indexOf('\n# ', start + 1));
-    // The home page's one diagram: its source view, and not pre.mermaid's text as well.
-    expect(home.match(/A\[Write a fence\] --> B\[Build\]/g)).toHaveLength(1);
+    // The home page shows its diagram's fence as an example, then the drawn figure. The figure
+    // comes out once, from its source view, and not from pre.mermaid's text as well.
+    expect(home.match(/fence\["A mermaid fence"\] --> kit/g)).toHaveLength(2);
     expect(home).toContain('```mermaid\nflowchart LR');
   });
 });

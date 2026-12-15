@@ -51,3 +51,51 @@ h1#_top,
     padding-block: 0;
   }
 }
+
+/* The home page's "Write this, get this" demo, the fence beside the figure it becomes, and its two
+   setup snippets, Astro beside Starlight. Stacked on a narrow screen. */
+.demo,
+.setup {
+  display: grid;
+  /* minmax(0, …) lets a long code line scroll inside its block instead of widening the page. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  margin-block: 1.5rem;
+}
+.demo-pane > * + * {
+  margin-top: 0.75rem;
+}
+.demo-label {
+  margin: 0;
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+@media (min-width: 60rem) {
+  .demo {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+  .setup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.setup > div > * + * {
+  margin-top: 0.75rem;
+}
+
+/* The home page's hero buttons: one weight of text, and a 2px accent outline on the secondary ones
+   so they hold their own beside the filled one (Starlight draws a 1px outline). */
+.hero .sl-link-button {
+  font-weight: 600;
+}
+.hero .sl-link-button.secondary {
+  border-width: 2px;
+  border-color: var(--sl-color-text-accent);
+}
+.hero .sl-link-button.secondary:hover {
+  background-color: color-mix(in srgb, var(--sl-color-text-accent) 12%, transparent);
+  color: var(--sl-color-white);
+}

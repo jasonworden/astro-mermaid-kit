@@ -1,0 +1,132 @@
+---
+title: astro-mermaid-kit
+description: Mermaid diagrams for Astro, from plain code fences.
+template: splash
+hero:
+  title: Mermaid diagrams for Astro, from a code fence
+  tagline: Add one integration. Every Mermaid code fence in your Markdown becomes a figure with a caption, drawn in your site's light and dark colours, that opens full screen to zoom and pan.
+  actions:
+    - text: Get started
+      link: getting-started/
+      icon: right-arrow
+    - text: See every diagram type
+      link: gallery/
+      variant: secondary
+    - text: GitHub
+      link: https://github.com/merfolk-js/astro-mermaid-kit
+      icon: github
+      variant: secondary
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+## Write this, get this
+
+<div class="demo not-content">
+<div class="demo-pane">
+
+<p class="demo-label">You write a fence</p>
+
+````md
+```mermaid
+flowchart LR
+  fence["A mermaid fence"] --> kit{{"astro-mermaid-kit"}}
+  kit --> figure["A captioned figure"]
+  figure --> zoom["Zoom and pan"]
+  figure --> theme["Light and dark"]
+  figure --> source["Source view"]
+```
+````
+
+</div>
+<div class="demo-pane">
+
+<p class="demo-label">Your readers get this</p>
+
+```mermaid
+flowchart LR
+  fence["A mermaid fence"] --> kit{{"astro-mermaid-kit"}}
+  kit --> figure["A captioned figure"]
+  figure --> zoom["Zoom and pan"]
+  figure --> theme["Light and dark"]
+  figure --> source["Source view"]
+```
+
+</div>
+</div>
+
+Try it: press **Enlarge** to zoom and pan, the **source** button to see the fence, or switch the
+site's theme. This site is built with the kit, and every diagram on it is a plain fence like this
+one.
+
+## Set it up
+
+Install the kit and Mermaid, then add one line to your Astro config, with or without Starlight.
+
+```bash
+npm install @merfolk-js/astro-mermaid-kit mermaid
+```
+
+<div class="setup not-content">
+<div>
+
+<p class="demo-label">Astro</p>
+
+```ts {2,5} title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import mermaidKit from '@merfolk-js/astro-mermaid-kit';
+
+export default defineConfig({
+  integrations: [mermaidKit()],
+});
+```
+
+</div>
+<div>
+
+<p class="demo-label">Starlight</p>
+
+```ts {3,6} title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import starlight from '@astrojs/starlight';
+import mermaidKit from '@merfolk-js/astro-mermaid-kit';
+
+export default defineConfig({
+  integrations: [starlight({ title: 'My docs' }), mermaidKit()],
+});
+```
+
+</div>
+</div>
+
+That's it: every `mermaid` fence in your `.md` and `.mdx` pages is now a figure. Starting a new
+site? [astro-mermaid-starter](https://astro-starter.merfolkjs.com/) and
+[starlight-mermaid-starter](https://starlight-starter.merfolkjs.com/) come with all of it set up.
+
+## What you get
+
+<CardGrid>
+  <Card title="Captions" icon="document">
+    Each figure names its diagram type, linked to Mermaid's docs for it.
+  </Card>
+  <Card title="Zoom and pan" icon="magnifier">
+    Enlarge opens the diagram full screen in
+    [mermaid-lightbox](https://mermaid-lightbox.merfolkjs.com/).
+  </Card>
+  <Card title="Light and dark" icon="moon">
+    Diagrams follow your site's theme, in a [palette](palettes/) you pick.
+  </Card>
+  <Card title="Checked at build" icon="approve-check-circle">
+    With [`validate`](validation/), mermaid-lint checks each fence, and a broken one stays a code
+    block instead of failing in the browser.
+  </Card>
+  <Card title="RSS feeds" icon="rss">
+    A [helper](feeds/) swaps each figure for an image drawn at build time.
+  </Card>
+  <Card title="Every diagram type" icon="star">
+    All of Mermaid's diagrams, icons included: [see the Gallery](gallery/).
+  </Card>
+</CardGrid>
+
+The package is at 0.4.1 and stays on 0.x while its options and markup settle, so options may change
+in a minor release.

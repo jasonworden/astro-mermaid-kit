@@ -60,12 +60,15 @@ export default defineConfig({
       ],
       customCss: ['@fontsource/fredoka/600.css', './src/styles/merfolk.css'],
       // From starlight-mermaid-starter and mermaidlint.com's docs: an `llms.txt` button before the
-      // social links, a "Built with" line in the footer, and a phone menu on the pages that have
-      // no sidebar (the home page and the 404 page), where Starlight shows none.
+      // social links, a "Built with" line in the footer, a phone menu on the pages that have no
+      // sidebar (the home page and the 404 page), where Starlight shows none, and a one-button
+      // theme switch.
       components: {
         SocialIcons: './src/components/SocialIcons.astro',
         Footer: './src/components/Footer.astro',
         Header: './src/components/Header.astro',
+        // One sun/moon button in place of Starlight's Dark / Light / Auto menu.
+        ThemeSelect: './src/components/ThemeSelect.astro',
       },
       plugins: [
         // Writes /llms.txt, /llms-full.txt and /llms-small.txt for AI tools: see the Use with AI

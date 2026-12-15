@@ -13,7 +13,10 @@ release may change options or markup.
   with the fix from the llms.txt page so each diagram comes out once. A new Use with AI tools page
   lists them, and an `llms.txt` button in the header leads to it from every page.
 - The site's footer credits what it is built with, and the home page has a phone menu, which
-  Starlight leaves out on pages with no sidebar.
+  Starlight leaves out on pages with no sidebar. A sun/moon button replaces Starlight's
+  Dark / Light / Auto menu.
+- The home page shows a fence beside the figure it becomes, the setup for Astro and for Starlight,
+  and what the kit adds.
 
 ## 0.4.1
 
