@@ -1,0 +1,37 @@
+name: Bug report
+description: Something in the kit does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. If the diagram renders the same way in [Mermaid's live editor](https://mermaid.live), please report it to [Mermaid](https://github.com/mermaid-js/mermaid/issues) instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Your `astro.config` integration options, and the Mermaid source or Markdown that triggers it.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: '`@merfolk-js/astro-mermaid-kit`, Astro and Mermaid versions.'
+      placeholder: astro-mermaid-kit 0.4.1, astro 7.5.1, mermaid 12.4.1
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Node and package manager versions, browser if it is a runtime problem, and your OS.
+      placeholder: Node 26.5.0, pnpm 10.26.1, Chrome 140, macOS 15

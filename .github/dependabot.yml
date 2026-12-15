@@ -1,0 +1,52 @@
+version: 2
+updates:
+  # One pnpm workspace: the package, the fixtures and the docs site.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Let a new release age a week before proposing it, so a bad or compromised one is usually
+    # pulled first.
+    cooldown:
+      default-days: 7
+    groups:
+      astro:
+        patterns:
+          - astro
+          - '@astrojs/*'
+          - astro-expressive-code
+      mermaid:
+        patterns:
+          - mermaid
+          - '@merfolk-js/mermaid-lightbox'
+          - '@mermaid-lint/*'
+      unified:
+        patterns:
+          - unified
+          - 'remark-*'
+          - 'rehype-*'
+          - 'hast*'
+          - 'mdast*'
+          - '@types/hast'
+          - '@types/mdast'
+          - vfile
+          - shiki
+      test:
+        patterns:
+          - vitest
+          - '@playwright/test'
+          - playwright
+          - happy-dom
+          - jsdom
+          - '@types/jsdom'
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - '*'
