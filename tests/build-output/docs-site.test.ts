@@ -169,6 +169,6 @@ describe("the docs site's llms.txt files", () => {
     // The home page shows its diagram's fence as an example, then the drawn figure. The figure
     // comes out once, from its source view, and not from pre.mermaid's text as well.
     expect(home.match(/fence\["A mermaid fence"\] --> kit/g)).toHaveLength(2);
-    expect(home).toContain('```mermaid\nflowchart LR');
+    expect(home).toContain('```mermaid\nflowchart TD');
   });
 });

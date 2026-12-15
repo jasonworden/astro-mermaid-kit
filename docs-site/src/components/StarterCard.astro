@@ -63,6 +63,13 @@ const { label, name, href } = Astro.props;
   .starter-cta:is(:hover, :focus-visible) :global(svg) {
     translate: 2px 0;
   }
+  /* On a phone the label beside the button says which starter it is, so the button drops the name
+     and stays on one line. */
+  @media (max-width: 30rem) {
+    .starter-name {
+      display: none;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .starter-cta,
     .starter-cta :global(svg) {
