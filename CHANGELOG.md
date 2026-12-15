@@ -5,6 +5,15 @@ release may change options or markup.
 
 ## Unreleased
 
+## 0.4.1
+
+### Fixes
+
+- `astro dev` and `astro build` no longer warn `Failed to resolve dependency: astro-mermaid-kit >
+mermaid-lightbox`. The kit's Vite `optimizeDeps` entry for the lightbox still used the old
+  package names; it now names `@merfolk-js/astro-mermaid-kit > @merfolk-js/mermaid-lightbox`, so
+  dev servers pre-bundle the lightbox again.
+
 ## 0.4.0
 
 ### Package name

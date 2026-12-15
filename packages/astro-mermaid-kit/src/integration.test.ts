@@ -379,7 +379,7 @@ describe("Vite's dependency optimiser in astro dev", () => {
     expect(await includes()).toEqual([
       '@merfolk-js/astro-mermaid-kit/client',
       'mermaid',
-      'astro-mermaid-kit > mermaid-lightbox',
+      '@merfolk-js/astro-mermaid-kit > @merfolk-js/mermaid-lightbox',
     ]);
   });
 
