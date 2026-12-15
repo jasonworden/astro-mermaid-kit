@@ -28,7 +28,9 @@ import StarterCard from '../../components/StarterCard.astro';
 
 <p class="demo-label">You write a fence</p>
 
-````md
+{/* mmd: highlighted as Mermaid, but not drawn, since the kit draws only `mermaid` fences. */}
+
+````mmd title="src/content/blog/post.md"
 ```mermaid
 flowchart TD
   fence["A mermaid fence"] --> kit{{"astro-mermaid-kit"}}
