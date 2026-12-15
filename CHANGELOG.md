@@ -9,6 +9,15 @@ release may change options or markup.
 
 - The documentation site is live at <https://astro.merfolkjs.com>, with the merfolk-js logo and
   favicons. The package's `homepage` points to it.
+- The documentation site writes `/llms.txt`, `/llms-full.txt` and `/llms-small.txt` for AI tools,
+  with the fix from the llms.txt page so each diagram comes out once. A new Use with AI tools page
+  lists them, and an `llms.txt` button in the header leads to it from every page.
+- The site's footer credits what it is built with, and the home page has a phone menu, which
+  Starlight leaves out on pages with no sidebar. A sun/moon button replaces Starlight's
+  Dark / Light / Auto menu.
+- The home page shows a fence beside the figure it becomes, the setup for Astro and for Starlight,
+  and what the kit adds. Beside each setup snippet, a Use the template
+  button opens the live demo of astro-mermaid-starter or starlight-mermaid-starter.
 
 ## 0.4.1
 

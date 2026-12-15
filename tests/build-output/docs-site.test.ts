@@ -17,6 +17,7 @@ const PAGES = [
   'manual-setup',
   'coming-from-astro-mermaid',
   'gallery',
+  'ai-tools',
 ];
 
 /** The shared content page each Gallery diagram is copied from: one per diagram type. */
@@ -93,5 +94,81 @@ describe('the docs site', () => {
     expect(sources.filter((source) => !withIcons.includes(source))).toEqual(
       GALLERY_ROUTES.map(sourceOf),
     );
+  });
+});
+
+describe("the docs site's header, footer and phone menu", () => {
+  it.each(PAGES)('has the llms.txt button and the Built with line on /%s', (route) => {
+    const doc = docsPage(route);
+    const button = doc.querySelector('header a.llms-link');
+    expect(button?.getAttribute('href')).toBe('/ai-tools/');
+    expect(button?.textContent).toContain('llms.txt');
+    const credits = doc.querySelector('.site-footer p')?.textContent?.replace(/\s+/g, ' ').trim();
+    expect(credits).toMatch(
+      /^Built with Astro, Starlight, Mermaid, mermaid-lint and mermaid-lightbox\.$/,
+    );
+  });
+
+  it('adds a phone menu of the sidebar links to the home page, which has no sidebar', () => {
+    const doc = docsPage('');
+    const button = doc.querySelector('button[popovertarget="site-menu"]');
+    const menu = doc.querySelector('nav#site-menu[popover]');
+    expect(button).not.toBeNull();
+    expect(menu).not.toBeNull();
+    const hrefs = [...menu!.querySelectorAll('.menu-group a')].map((a) => a.getAttribute('href'));
+    // Every sidebar page, in the sidebar's order, Getting started first.
+    expect(hrefs[0]).toBe('/getting-started/');
+    for (const route of PAGES.filter(Boolean)) expect(hrefs).toContain(`/${route}/`);
+    expect(menu!.querySelector('.menu-group-label')?.textContent).toBe('Guide');
+    // Starlight's own menu footer: the llms.txt button, GitHub and the theme switch.
+    expect(menu!.querySelector('.mobile-preferences a.llms-link')).not.toBeNull();
+  });
+
+  it.each(PAGES)(
+    'has the one-button theme switch, not the Dark / Light / Auto menu, on /%s',
+    (route) => {
+      const doc = docsPage(route);
+      expect(doc.querySelector('header theme-toggle button')).not.toBeNull();
+      expect(doc.querySelector('starlight-theme-select')).toBeNull();
+    },
+  );
+
+  it("leaves the docs pages to Starlight's own phone menu", () => {
+    expect(docsPage('getting-started').querySelector('#site-menu')).toBeNull();
+  });
+});
+
+describe("the docs site's home page", () => {
+  it("links both starters' live demos from the setup section", () => {
+    const hrefs = [...docsPage('').querySelectorAll('.setup a.starter-cta')].map((a) =>
+      a.getAttribute('href'),
+    );
+    expect(hrefs).toEqual([
+      'https://astro-starter.merfolkjs.com/',
+      'https://starlight-starter.merfolkjs.com/',
+    ]);
+  });
+});
+
+describe("the docs site's llms.txt files", () => {
+  const read = (file: string) => readFileSync(join(DIST, file), 'utf8');
+
+  it('writes the index and links the other two', () => {
+    const index = read('llms.txt');
+    expect(index).toMatch(/^# astro-mermaid-kit\n/);
+    expect(index).toContain('https://astro.merfolkjs.com/llms-full.txt');
+    expect(index).toContain('https://astro.merfolkjs.com/llms-small.txt');
+  });
+
+  it('keeps one copy of each drawn diagram, as a mermaid fence', () => {
+    const full = read('llms-full.txt');
+    // The home page comes first: from its title to the next page's.
+    const start = full.indexOf('# Mermaid diagrams for Astro, from a code fence\n');
+    expect(start).toBeGreaterThan(-1);
+    const home = full.slice(start, full.indexOf('\n# ', start + 1));
+    // The home page shows its diagram's fence as an example, then the drawn figure. The figure
+    // comes out once, from its source view, and not from pre.mermaid's text as well.
+    expect(home.match(/fence\["A mermaid fence"\] --> kit/g)).toHaveLength(2);
+    expect(home).toContain('```mermaid\nflowchart TD');
   });
 });

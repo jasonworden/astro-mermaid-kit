@@ -1,0 +1,130 @@
+---
+// The theme switch, in place of Starlight's Dark / Light / Auto menu: one button that flips
+// between the light and the dark theme, with a sun that turns into a moon. A visitor who never
+// presses it keeps following their system's setting. Starlight's own script in the page head
+// still sets the theme on load, from the same `starlight-theme` storage key. From
+// starlight-mermaid-starter, as on merfolkjs.com and mermaidlint.com.
+//
+// To go back to Starlight's menu, remove `ThemeSelect` from `components` in astro.config.ts and
+// delete this file.
+---
+
+<theme-toggle>
+  <button type="button">
+    <span class="sr-only">Dark theme</span>
+    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        d="M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM22 12h1M12 2V1M12 23v-1M20 20l-1-1M20 4l-1 1M4 20l1-1M4 4l1 1M1 12h1"
+      ></path>
+    </svg>
+    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.500 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"
+      ></path>
+      <path d="M17 4a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2"></path>
+      <path d="M19 11h2m-1 -1v2"></path>
+    </svg>
+  </button>
+</theme-toggle>
+
+<style>
+  button {
+    position: relative;
+    display: block;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--sl-color-gray-1);
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+  button:hover {
+    color: var(--sl-color-text-accent);
+  }
+  svg {
+    position: absolute;
+    inset: 0.25rem;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition:
+      scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+      rotate 0.3s ease-out,
+      opacity 0.2s;
+  }
+  /* The sun shows in the light theme and the moon in the dark one; the other shrinks away. */
+  :global([data-theme='dark']) .sun,
+  :global([data-theme='light']) .moon {
+    scale: 0;
+    rotate: 90deg;
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    svg {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  type Theme = 'dark' | 'light';
+
+  /** The key Starlight's head script reads the saved theme from. */
+  const storageKey = 'starlight-theme';
+  const root = document.documentElement;
+  const systemLight = matchMedia('(prefers-color-scheme: light)');
+
+  const currentTheme = (): Theme => (root.dataset.theme === 'light' ? 'light' : 'dark');
+
+  // Storage can be blocked (privacy settings, sandboxed frames): the choice then lasts until the
+  // next page load.
+  function savedTheme(): string | null {
+    try {
+      return localStorage.getItem(storageKey);
+    } catch {
+      return null;
+    }
+  }
+  function saveTheme(theme: Theme): void {
+    try {
+      localStorage.setItem(storageKey, theme);
+    } catch {
+      // Not saved.
+    }
+  }
+
+  // Only the button saves a theme, so a visitor who never presses it follows their system.
+  systemLight.addEventListener('change', (event) => {
+    if (!savedTheme()) root.dataset.theme = event.matches ? 'light' : 'dark';
+  });
+
+  class ThemeToggle extends HTMLElement {
+    // Keeps aria-checked in step with data-theme, however the theme changed: this button, the
+    // copy of it in the mobile menu, or a change of the system's setting.
+    #observer: MutationObserver | undefined;
+
+    connectedCallback() {
+      const button = this.querySelector('button');
+      if (!button) return;
+      const sync = () => button.setAttribute('aria-checked', String(currentTheme() === 'dark'));
+      button.setAttribute('role', 'switch');
+      sync();
+      this.#observer = new MutationObserver(sync);
+      this.#observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+      button.addEventListener('click', () => {
+        const theme = currentTheme() === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = theme;
+        saveTheme(theme);
+      });
+    }
+
+    disconnectedCallback() {
+      this.#observer?.disconnect();
+    }
+  }
+  customElements.define('theme-toggle', ThemeToggle);
+</script>

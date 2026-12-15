@@ -1,0 +1,79 @@
+---
+// The head of a setup snippet on the home page: what it sets up (Astro or Starlight) and, beside it,
+// a button to that starter's live demo, for a new site with all of it set up.
+import { Icon } from '@astrojs/starlight/components';
+
+interface Props {
+  /** What the snippet below sets up, such as `Astro`. */
+  label: string;
+  /** The starter's name, such as `astro-mermaid-starter`. */
+  name: string;
+  /** The starter's live demo. */
+  href: string;
+}
+
+const { label, name, href } = Astro.props;
+---
+
+<div class="setup-head not-content">
+  <p class="demo-label">{label}</p>
+  <a class="starter-cta" href={href} title={`${name}: live demo`}>
+    <span>Use the template</span>
+    <span class="starter-name">{name}</span>
+    <Icon name="right-arrow" size="1rem" />
+  </a>
+</div>
+
+<style>
+  .setup-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .starter-cta {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+    padding: 0.35rem 0.5rem 0.35rem 0.85rem;
+    border: 2px solid var(--sl-color-text-accent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--sl-color-text-accent) 12%, transparent);
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: background-color 0.15s;
+  }
+  .starter-cta:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--sl-color-text-accent) 26%, transparent);
+  }
+  .starter-name {
+    color: var(--sl-color-gray-2);
+    font-family: var(--__sl-font-mono);
+    font-size: var(--sl-text-xs);
+    font-weight: 400;
+  }
+  .starter-cta :global(svg) {
+    color: var(--sl-color-text-accent);
+    transition: translate 0.15s;
+  }
+  .starter-cta:is(:hover, :focus-visible) :global(svg) {
+    translate: 2px 0;
+  }
+  /* On a phone the label beside the button says which starter it is, so the button drops the name
+     and stays on one line. */
+  @media (max-width: 30rem) {
+    .starter-name {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .starter-cta,
+    .starter-cta :global(svg) {
+      transition: none;
+    }
+  }
+</style>
