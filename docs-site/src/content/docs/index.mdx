@@ -18,7 +18,7 @@ hero:
       variant: secondary
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 ## Write this, get this
 
@@ -99,9 +99,28 @@ export default defineConfig({
 </div>
 </div>
 
-That's it: every `mermaid` fence in your `.md` and `.mdx` pages is now a figure. Starting a new
-site? [astro-mermaid-starter](https://astro-starter.merfolkjs.com/) and
-[starlight-mermaid-starter](https://starlight-starter.merfolkjs.com/) come with all of it set up.
+That's it: every `mermaid` fence in your `.md` and `.mdx` pages is now a figure.
+
+### Or start from a template
+
+Each starter comes with the kit and Mermaid linting and formatting set up. Use it as a template on
+GitHub, or try its live demo first.
+
+<CardGrid>
+  <LinkCard
+    title="astro-mermaid-starter"
+    description="A blog or site on plain Astro."
+    href="https://github.com/merfolk-js/astro-mermaid-starter"
+  />
+  <LinkCard
+    title="starlight-mermaid-starter"
+    description="A documentation site on Starlight."
+    href="https://github.com/merfolk-js/starlight-mermaid-starter"
+  />
+</CardGrid>
+
+Live demos: [astro-starter.merfolkjs.com](https://astro-starter.merfolkjs.com/) and
+[starlight-starter.merfolkjs.com](https://starlight-starter.merfolkjs.com/).
 
 ## What you get
 
