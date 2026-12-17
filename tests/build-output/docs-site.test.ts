@@ -146,6 +146,7 @@ describe("the docs site's header, footer and phone menu", () => {
       a.getAttribute('href'),
     ]);
     expect(links).toEqual([
+      ['npm', 'https://www.npmjs.com/package/@merfolk-js/astro-mermaid-kit'],
       ['GitHub', 'https://github.com/merfolk-js/astro-mermaid-kit'],
       ['Report an issue', 'https://github.com/merfolk-js/astro-mermaid-kit/issues/new'],
     ]);

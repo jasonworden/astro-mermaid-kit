@@ -99,7 +99,13 @@ export default defineConfig({
       ],
       // "Edit page" at the foot of each docs page, opening the page's source on GitHub.
       editLink: { baseUrl: 'https://github.com/merfolk-js/astro-mermaid-kit/edit/main/docs-site/' },
+      // npm first, so GitHub sits in the corner, as on merfolkjs.com.
       social: [
+        {
+          icon: 'npm',
+          label: 'npm',
+          href: 'https://www.npmjs.com/package/@merfolk-js/astro-mermaid-kit',
+        },
         {
           icon: 'github',
           label: 'GitHub',
