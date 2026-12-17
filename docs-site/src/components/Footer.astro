@@ -1,15 +1,23 @@
 ---
 // The page footer: Starlight's own (the edit link, last-updated date and previous / next links),
-// then a line of credits and the site's social links, the ones set as `social` in
-// astro.config.ts. From starlight-mermaid-starter. On a phone it is also where GitHub is: the
-// menu on the pages without a sidebar (Header.astro) leaves it out.
+// then two rows laid out like merfolkjs.com's footer: links (GitHub, Report an issue), and the
+// credits, Built with on the left and Made by on the right. Each row wraps on its own, so the
+// narrow docs column stays tidy. On a phone it is also where GitHub is: the menu on the pages
+// without a sidebar (Header.astro) leaves it out.
+import { Icon } from '@astrojs/starlight/components';
 import Default from '@astrojs/starlight/components/Footer.astro';
-import SocialLinks from './SocialLinks.astro';
 
 const newTab = { target: '_blank', rel: 'noopener' };
 /** Who makes the kit, credited on the right, as on merfolkjs.com. */
 const author = { name: 'Jason Worden', href: 'https://jasonworden.com/' };
-const newIssue = 'https://github.com/merfolk-js/astro-mermaid-kit/issues/new';
+const links = [
+  { text: 'GitHub', icon: 'github', href: 'https://github.com/merfolk-js/astro-mermaid-kit' },
+  {
+    text: 'Report an issue',
+    icon: 'warning',
+    href: 'https://github.com/merfolk-js/astro-mermaid-kit/issues/new',
+  },
+] as const;
 
 const builtWith = [
   { name: 'Astro', href: 'https://astro.build' },
@@ -31,44 +39,77 @@ const list = [
 
 <Default />
 
-<div class="site-footer not-content">
-  <p>
-    Built with{' '}
+<footer class="site-footer not-content">
+  <ul class="links">
     {
-      list.map(({ type, value }) =>
-        type === 'element' ? (
-          <a
-            href={builtWith.find(({ name }) => name === value)?.href}
-            {...newTab}
-            set:text={value}
-          />
-        ) : (
-          value
-        ),
-      )
+      links.map(({ text, icon, href }) => (
+        <li>
+          <a {href} {...newTab}>
+            <Icon name={icon} size="1rem" />
+            {text}
+          </a>
+        </li>
+      ))
     }
-  </p>
-  <div class="end">
-    <p class="made-by">
-      <a href={newIssue} {...newTab}>Report an issue</a> · Made by{' '}
-      <a href={author.href} {...newTab}>{author.name}</a>.
+  </ul>
+  <div class="credits">
+    <p>
+      Built with{' '}
+      {
+        list.map(({ type, value }) =>
+          type === 'element' ? (
+            <a
+              href={builtWith.find(({ name }) => name === value)?.href}
+              {...newTab}
+              set:text={value}
+            />
+          ) : (
+            value
+          ),
+        )
+      }
     </p>
-    <div class="social"><SocialLinks /></div>
+    <p class="made-by">
+      Made by <a href={author.href} {...newTab} set:text={author.name} />.
+    </p>
   </div>
-</div>
+</footer>
 
 <style>
   .site-footer {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem 1.5rem;
-    align-items: center;
-    justify-content: space-between;
+    display: grid;
+    gap: 1rem;
     margin-top: 3rem;
     padding-block: 1.5rem;
     border-top: 1px solid var(--sl-color-hairline);
     color: var(--sl-color-gray-3);
     font-size: var(--sl-text-sm);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .links a {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+    color: inherit;
+    text-decoration: none;
+  }
+  .links a:hover {
+    color: var(--sl-color-text-accent);
+  }
+  .credits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    justify-content: space-between;
+    padding-top: 1rem;
+    border-top: 1px solid var(--sl-color-hairline);
   }
   p {
     margin: 0;
@@ -84,24 +125,8 @@ const list = [
     color: var(--sl-color-text-accent);
     text-decoration-color: currentcolor;
   }
-  .end {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem 1.5rem;
-    align-items: center;
-  }
-  .social {
-    display: flex;
-    gap: 1rem;
-  }
-  .social :global(a) {
-    color: var(--sl-color-gray-3);
-  }
-  .social :global(a:hover) {
-    color: var(--sl-color-white);
-  }
   @media print {
-    .social {
+    .links {
       display: none;
     }
   }

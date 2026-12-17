@@ -103,7 +103,10 @@ describe("the docs site's header, footer and phone menu", () => {
     const button = doc.querySelector('header a.llms-link');
     expect(button?.getAttribute('href')).toBe('/ai-tools/');
     expect(button?.textContent).toContain('llms.txt');
-    const credits = doc.querySelector('.site-footer p')?.textContent?.replace(/\s+/g, ' ').trim();
+    const credits = doc
+      .querySelector('.site-footer .credits p')
+      ?.textContent?.replace(/\s+/g, ' ')
+      .trim();
     expect(credits).toMatch(
       /^Built with Astro, Starlight, Mermaid, mermaid-lint and mermaid-lightbox\.$/,
     );
@@ -136,13 +139,15 @@ describe("the docs site's header, footer and phone menu", () => {
   it.each(PAGES)('credits the maker and links to a new issue on /%s', (route) => {
     const doc = docsPage(route);
     const madeBy = doc.querySelector('.site-footer .made-by');
-    expect(madeBy?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'Report an issue · Made by Jason Worden.',
-    );
-    const hrefs = [...madeBy!.querySelectorAll('a')].map((a) => a.getAttribute('href'));
-    expect(hrefs).toEqual([
-      'https://github.com/merfolk-js/astro-mermaid-kit/issues/new',
-      'https://jasonworden.com/',
+    expect(madeBy?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Made by Jason Worden.');
+    expect(madeBy?.querySelector('a')?.getAttribute('href')).toBe('https://jasonworden.com/');
+    const links = [...doc.querySelectorAll('.site-footer .links a')].map((a) => [
+      a.textContent?.trim(),
+      a.getAttribute('href'),
+    ]);
+    expect(links).toEqual([
+      ['GitHub', 'https://github.com/merfolk-js/astro-mermaid-kit'],
+      ['Report an issue', 'https://github.com/merfolk-js/astro-mermaid-kit/issues/new'],
     ]);
   });
 
