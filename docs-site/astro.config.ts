@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import type { RehypePlugin } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import mermaidKit from '@merfolk-js/astro-mermaid-kit';
 import { mermaidGrammar } from '@merfolk-js/astro-mermaid-kit/grammar';
 import { getIcons } from '@iconify/utils';
 import starlightLlmsTxt from 'starlight-llms-txt';
+import { rehypeExternalLinks } from './src/rehype-external-links';
 
 // The Gallery's architecture diagram with icons, from two sets: full-colour logos from `logos`,
 // and Astro's from `simple-icons`, which draws in the text colour so it shows in dark mode too.
@@ -36,6 +38,10 @@ export default defineConfig({
   // The kit's `<MermaidDiagram>` needs lossless HTML; Markdown fences do not, but it keeps the
   // build free of the integration's warning.
   compressHTML: true,
+  markdown: {
+    // Links to other sites, the merfolkjs.com subdomains among them, open in a new tab.
+    rehypePlugins: [[rehypeExternalLinks as RehypePlugin, { site: 'https://astro.merfolkjs.com' }]],
+  },
   integrations: [
     mermaidKit({ validate: 'mermaid-lint', iconPacks }),
     starlight({
@@ -69,6 +75,8 @@ export default defineConfig({
         Header: './src/components/Header.astro',
         // One sun/moon button in place of Starlight's Dark / Light / Auto menu.
         ThemeSelect: './src/components/ThemeSelect.astro',
+        // "Edit page", in a new tab like the site's other links to GitHub.
+        EditLink: './src/components/EditLink.astro',
       },
       plugins: [
         // Writes /llms.txt, /llms-full.txt and /llms-small.txt for AI tools: see the Use with AI
@@ -89,6 +97,8 @@ export default defineConfig({
           },
         }),
       ],
+      // "Edit page" at the foot of each docs page, opening the page's source on GitHub.
+      editLink: { baseUrl: 'https://github.com/merfolk-js/astro-mermaid-kit/edit/main/docs-site/' },
       social: [
         {
           icon: 'github',

@@ -4,7 +4,12 @@
 // astro.config.ts. From starlight-mermaid-starter. On a phone it is also where GitHub is: the
 // menu on the pages without a sidebar (Header.astro) leaves it out.
 import Default from '@astrojs/starlight/components/Footer.astro';
-import SocialIcons from '@astrojs/starlight/components/SocialIcons.astro';
+import SocialLinks from './SocialLinks.astro';
+
+const newTab = { target: '_blank', rel: 'noopener' };
+/** Who makes the kit, credited on the right, as on merfolkjs.com. */
+const author = { name: 'Jason Worden', href: 'https://jasonworden.com/' };
+const newIssue = 'https://github.com/merfolk-js/astro-mermaid-kit/issues/new';
 
 const builtWith = [
   { name: 'Astro', href: 'https://astro.build' },
@@ -32,14 +37,24 @@ const list = [
     {
       list.map(({ type, value }) =>
         type === 'element' ? (
-          <a href={builtWith.find(({ name }) => name === value)?.href}>{value}</a>
+          <a
+            href={builtWith.find(({ name }) => name === value)?.href}
+            {...newTab}
+            set:text={value}
+          />
         ) : (
           value
         ),
       )
     }
   </p>
-  <div class="social"><SocialIcons /></div>
+  <div class="end">
+    <p class="made-by">
+      <a href={newIssue} {...newTab}>Report an issue</a> · Made by{' '}
+      <a href={author.href} {...newTab}>{author.name}</a>.
+    </p>
+    <div class="social"><SocialLinks /></div>
+  </div>
 </div>
 
 <style>
@@ -68,6 +83,12 @@ const list = [
   p a:hover {
     color: var(--sl-color-text-accent);
     text-decoration-color: currentcolor;
+  }
+  .end {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+    align-items: center;
   }
   .social {
     display: flex;
