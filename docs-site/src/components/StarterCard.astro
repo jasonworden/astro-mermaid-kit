@@ -17,7 +17,13 @@ const { label, name, href } = Astro.props;
 
 <div class="setup-head not-content">
   <p class="demo-label">{label}</p>
-  <a class="starter-cta" href={href} title={`${name}: live demo`}>
+  <a
+    class="starter-cta"
+    href={href}
+    title={`${name}: live demo`}
+    target="_blank"
+    rel="noopener"
+  >
     <span>Use the template</span>
     <span class="starter-name">{name}</span>
     <Icon name="right-arrow" size="1rem" />

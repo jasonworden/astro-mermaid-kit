@@ -1,0 +1,29 @@
+---
+// Starlight's social links (`social` in astro.config.ts), as its SocialIcons draws them, but
+// opening in a new tab, so leaving for GitHub keeps the docs page. Used in the header, through
+// SocialIcons.astro.
+import config from 'virtual:starlight/user-config';
+import { Icon } from '@astrojs/starlight/components';
+
+const links = config.social || [];
+---
+
+{
+  links.map(({ label, href, icon }) => (
+    <a {href} rel="me noopener" target="_blank" class="sl-flex">
+      <span class="sr-only">{label}</span>
+      <Icon name={icon} />
+    </a>
+  ))
+}
+
+<style>
+  a {
+    color: var(--sl-color-text-accent);
+    padding: 0.5em;
+    margin: -0.5em;
+  }
+  a:hover {
+    color: var(--sl-color-white);
+  }
+</style>

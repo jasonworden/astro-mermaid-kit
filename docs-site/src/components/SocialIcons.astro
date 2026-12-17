@@ -3,7 +3,7 @@
 // which lists the plain-text files AI tools read. It is in the header on every page and, on a
 // phone, in the menu's bottom row. The icon is a page with a folded corner and lines of text, with
 // a sparkle where its lower right corner would be. From starlight-mermaid-starter.
-import Default from '@astrojs/starlight/components/SocialIcons.astro';
+import SocialLinks from './SocialLinks.astro';
 
 const href = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/ai-tools/`;
 ---
@@ -16,7 +16,7 @@ const href = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/ai-tools/`;
   </svg>
   llms.txt
 </a>
-<Default />
+<SocialLinks />
 
 <style>
   .llms-link {

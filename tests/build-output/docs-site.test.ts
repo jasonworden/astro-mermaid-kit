@@ -103,7 +103,10 @@ describe("the docs site's header, footer and phone menu", () => {
     const button = doc.querySelector('header a.llms-link');
     expect(button?.getAttribute('href')).toBe('/ai-tools/');
     expect(button?.textContent).toContain('llms.txt');
-    const credits = doc.querySelector('.site-footer p')?.textContent?.replace(/\s+/g, ' ').trim();
+    const credits = doc
+      .querySelector('.site-footer .credits p')
+      ?.textContent?.replace(/\s+/g, ' ')
+      .trim();
     expect(credits).toMatch(
       /^Built with Astro, Starlight, Mermaid, mermaid-lint and mermaid-lightbox\.$/,
     );
@@ -132,6 +135,45 @@ describe("the docs site's header, footer and phone menu", () => {
       expect(doc.querySelector('starlight-theme-select')).toBeNull();
     },
   );
+
+  it.each(PAGES)('credits the maker and links to a new issue on /%s', (route) => {
+    const doc = docsPage(route);
+    const madeBy = doc.querySelector('.site-footer .made-by');
+    expect(madeBy?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Made by Jason Worden.');
+    expect(madeBy?.querySelector('a')?.getAttribute('href')).toBe('https://jasonworden.com/');
+    expect(doc.querySelector('.site-footer .row p')?.textContent).toBe(
+      'MIT licensed. Not affiliated with Mermaid or Mermaid Chart.',
+    );
+    const links = [...doc.querySelectorAll('.site-footer .links a')].map((a) => [
+      a.textContent?.trim(),
+      a.getAttribute('href'),
+    ]);
+    expect(links).toEqual([
+      ['npm', 'https://www.npmjs.com/package/@merfolk-js/astro-mermaid-kit'],
+      ['GitHub', 'https://github.com/merfolk-js/astro-mermaid-kit'],
+      ['Report an issue', 'https://github.com/merfolk-js/astro-mermaid-kit/issues/new'],
+    ]);
+  });
+
+  it.each(PAGES)('opens every link to another site in a new tab on /%s', (route) => {
+    const doc = docsPage(route);
+    const external = [...doc.querySelectorAll('a[href^="http"]')].filter(
+      (a) => new URL(a.getAttribute('href')!).host !== 'astro.merfolkjs.com',
+    );
+    expect(external.length).toBeGreaterThan(0);
+    for (const a of external) {
+      expect(a.getAttribute('target'), a.getAttribute('href')!).toBe('_blank');
+      expect(a.getAttribute('rel'), a.getAttribute('href')!).toMatch(/\bnoopener\b/);
+    }
+  });
+
+  it("links each docs page's source on GitHub from Edit page", () => {
+    const edit = docsPage('getting-started').querySelector('a[href*="/edit/"]');
+    expect(edit?.getAttribute('href')).toBe(
+      'https://github.com/merfolk-js/astro-mermaid-kit/edit/main/docs-site/src/content/docs/getting-started.md',
+    );
+    expect(edit?.textContent).toContain('Edit page');
+  });
 
   it("leaves the docs pages to Starlight's own phone menu", () => {
     expect(docsPage('getting-started').querySelector('#site-menu')).toBeNull();
