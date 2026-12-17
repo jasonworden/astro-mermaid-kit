@@ -1,10 +1,10 @@
 ---
 // The page footer: Starlight's own (the edit link, last-updated date and previous / next links),
-// then two rows laid out like merfolkjs.com's footer: links (npm, GitHub, Report an issue), and the
-// credits, Built with on the left and Made by on the right, over the licence and a note that the
-// kit is independent of Mermaid. Each row wraps on its own, so the
-// narrow docs column stays tidy. On a phone it is also where npm and GitHub are: the menu on the pages
-// without a sidebar (Header.astro) leaves it out.
+// then two rows laid out like merfolkjs.com's footer. The top row has the licence note on the left
+// and the links (npm, GitHub, Report an issue) on the right; the bottom row has Built with on the
+// left and Made by on the right. Each row wraps on its own, so in the narrow docs column the right
+// side drops under the left. On a phone it is also where npm and GitHub are: the menu on the
+// pages without a sidebar (Header.astro) leaves it out.
 import { Icon } from '@astrojs/starlight/components';
 import Default from '@astrojs/starlight/components/Footer.astro';
 
@@ -46,6 +46,8 @@ const list = [
 <Default />
 
 <footer class="site-footer not-content">
+  <div class="row">
+  <p>MIT licensed. Not affiliated with Mermaid or Mermaid Chart.</p>
   <ul class="links">
     {
       links.map(({ text, icon, href }) => (
@@ -58,7 +60,8 @@ const list = [
       ))
     }
   </ul>
-  <div class="credits">
+  </div>
+  <div class="row credits">
     <p>
       Built with{' '}
       {
@@ -78,7 +81,6 @@ const list = [
     <p class="made-by">
       Made by <a href={author.href} {...newTab} set:text={author.name} />.
     </p>
-    <p class="notice">MIT licensed. Not affiliated with Mermaid or Mermaid Chart.</p>
   </div>
 </footer>
 
@@ -91,6 +93,13 @@ const list = [
     border-top: 1px solid var(--sl-color-hairline);
     color: var(--sl-color-gray-3);
     font-size: var(--sl-text-sm);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    align-items: center;
+    justify-content: space-between;
   }
   .links {
     display: flex;
@@ -111,21 +120,12 @@ const list = [
     color: var(--sl-color-text-accent);
   }
   .credits {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-    justify-content: space-between;
     padding-top: 1rem;
     border-top: 1px solid var(--sl-color-hairline);
   }
   p {
     margin: 0;
     text-wrap: balance;
-  }
-  /* A footnote under the credits, on a line of its own. */
-  .notice {
-    flex-basis: 100%;
-    font-size: var(--sl-text-xs);
   }
   p a {
     color: inherit;

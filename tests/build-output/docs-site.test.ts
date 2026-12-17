@@ -141,7 +141,7 @@ describe("the docs site's header, footer and phone menu", () => {
     const madeBy = doc.querySelector('.site-footer .made-by');
     expect(madeBy?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Made by Jason Worden.');
     expect(madeBy?.querySelector('a')?.getAttribute('href')).toBe('https://jasonworden.com/');
-    expect(doc.querySelector('.site-footer .notice')?.textContent).toBe(
+    expect(doc.querySelector('.site-footer .row p')?.textContent).toBe(
       'MIT licensed. Not affiliated with Mermaid or Mermaid Chart.',
     );
     const links = [...doc.querySelectorAll('.site-footer .links a')].map((a) => [
