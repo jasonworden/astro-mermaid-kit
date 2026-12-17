@@ -1,7 +1,8 @@
 ---
 // The page footer: Starlight's own (the edit link, last-updated date and previous / next links),
 // then two rows laid out like merfolkjs.com's footer: links (npm, GitHub, Report an issue), and the
-// credits, Built with on the left and Made by on the right. Each row wraps on its own, so the
+// credits, Built with on the left and Made by on the right, over the licence and a note that the
+// kit is independent of Mermaid. Each row wraps on its own, so the
 // narrow docs column stays tidy. On a phone it is also where npm and GitHub are: the menu on the pages
 // without a sidebar (Header.astro) leaves it out.
 import { Icon } from '@astrojs/starlight/components';
@@ -77,6 +78,7 @@ const list = [
     <p class="made-by">
       Made by <a href={author.href} {...newTab} set:text={author.name} />.
     </p>
+    <p class="notice">MIT licensed. Not affiliated with Mermaid or Mermaid Chart.</p>
   </div>
 </footer>
 
@@ -119,6 +121,11 @@ const list = [
   p {
     margin: 0;
     text-wrap: balance;
+  }
+  /* A footnote under the credits, on a line of its own. */
+  .notice {
+    flex-basis: 100%;
+    font-size: var(--sl-text-xs);
   }
   p a {
     color: inherit;
