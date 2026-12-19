@@ -1,6 +1,11 @@
 ---
 title: astro-mermaid-kit
-description: Mermaid diagrams for Astro, from plain code fences.
+# Also the search snippet and link preview text.
+description: Add one integration, and every Mermaid code fence in your Astro Markdown becomes a captioned figure in your site's light and dark colours.
+# Starlight writes "<title> | <site title>", which here would repeat the name.
+head:
+  - tag: title
+    content: 'astro-mermaid-kit: Mermaid diagrams for Astro, from a code fence'
 template: splash
 hero:
   title: Mermaid diagrams for Astro, from a code fence
