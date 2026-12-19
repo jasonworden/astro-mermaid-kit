@@ -89,3 +89,10 @@ Builds of other branches are off, so pull requests get no preview.
 The logo, favicons and share card come from [merfolk-js/brand](https://github.com/merfolk-js/brand):
 `logo/projects/astro-mermaid-kit-on-*.svg` in `docs-site/src/assets/`, `favicon/*` and the card
 from `pnpm og` in `docs-site/public/`. Copy them again when the brand changes.
+
+Search and link-preview tags: `head` in `docs-site/astro.config.ts` links the icons and the share
+card, with the card's size and alt text. The home page sets its own `title` in its frontmatter, so it
+doesn't read "astro-mermaid-kit | astro-mermaid-kit", and its `description` is the search snippet and
+preview text. `docs-site/src/pages/robots.txt.ts` writes `robots.txt`, naming the sitemap, and
+`docs-site/src/route-data.ts` (Starlight route middleware) marks the 404 page `noindex, follow`
+and drops its canonical link. `tests/build-output/docs-site.test.ts` checks all of these.
