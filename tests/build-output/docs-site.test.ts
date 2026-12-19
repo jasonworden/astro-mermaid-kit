@@ -251,6 +251,6 @@ describe("the docs site's link previews and search tags", () => {
   it("names the sitemap's absolute address in robots.txt", () => {
     const robots = readFileSync(join(DIST, 'robots.txt'), 'utf8');
     expect(robots).toMatch(/^User-agent: \*$/m);
-    expect(robots).toMatch(new RegExp(`^Sitemap: ${SITE}/sitemap-index\\.xml$`, 'm'));
+    expect(robots.split('\n')).toContain(`Sitemap: ${SITE}/sitemap-index.xml`);
   });
 });
