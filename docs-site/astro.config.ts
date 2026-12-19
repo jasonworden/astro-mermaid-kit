@@ -58,13 +58,25 @@ export default defineConfig({
         { tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '48x48' } },
         { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
         { tag: 'link', attrs: { rel: 'manifest', href: '/site.webmanifest' } },
+        // The share card, drawn with merfolk-js/brand's card layout (scripts/og.mjs).
         {
           tag: 'meta',
           attrs: { property: 'og:image', content: 'https://astro.merfolkjs.com/og-card.png' },
         },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+        {
+          tag: 'meta',
+          attrs: {
+            property: 'og:image:alt',
+            content: 'astro-mermaid-kit: Mermaid diagrams for Astro',
+          },
+        },
         { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
       ],
       customCss: ['@fontsource/fredoka/600.css', './src/styles/merfolk.css'],
+      // Keeps the 404 page out of search results (src/route-data.ts).
+      routeMiddleware: './src/route-data.ts',
       // From starlight-mermaid-starter and mermaidlint.com's docs: an `llms.txt` button before the
       // social links, a "Built with" line in the footer, a phone menu on the pages that have no
       // sidebar (the home page and the 404 page), where Starlight shows none, and a one-button

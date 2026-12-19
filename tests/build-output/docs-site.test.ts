@@ -214,3 +214,43 @@ describe("the docs site's llms.txt files", () => {
     expect(home).toContain('```mermaid\nflowchart TD');
   });
 });
+
+describe("the docs site's link previews and search tags", () => {
+  const SITE = 'https://astro.merfolkjs.com';
+  const meta = (doc: ReturnType<typeof docsPage>, attr: string, name: string) =>
+    doc.querySelector(`meta[${attr}="${name}"]`)?.getAttribute('content');
+
+  it('ships a 1200x630 share card', () => {
+    const card = readFileSync(join(DIST, 'og-card.png'));
+    // A PNG's IHDR holds its width and height at bytes 16 and 20.
+    expect([card.readUInt32BE(16), card.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
+
+  it.each(PAGES)('links the card, with its size and alt text, from /%s', (route) => {
+    const doc = docsPage(route);
+    expect(meta(doc, 'property', 'og:image')).toBe(`${SITE}/og-card.png`);
+    expect(meta(doc, 'property', 'og:image:width')).toBe('1200');
+    expect(meta(doc, 'property', 'og:image:height')).toBe('630');
+    expect(meta(doc, 'property', 'og:image:alt')).toBeTruthy();
+    expect(meta(doc, 'name', 'robots')).toBeUndefined();
+  });
+
+  it('gives the home page a title that does not repeat the site name', () => {
+    expect(docsPage('').querySelector('title')?.textContent).toBe(
+      'astro-mermaid-kit: Mermaid diagrams for Astro, from a code fence',
+    );
+  });
+
+  it('keeps the 404 page out of the index, with no canonical address', () => {
+    const doc = parse(readFileSync(join(DIST, '404.html'), 'utf8'));
+    expect(meta(doc, 'name', 'robots')).toBe('noindex, follow');
+    expect(doc.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(meta(doc, 'property', 'og:url')).toBeUndefined();
+  });
+
+  it("names the sitemap's absolute address in robots.txt", () => {
+    const robots = readFileSync(join(DIST, 'robots.txt'), 'utf8');
+    expect(robots).toMatch(/^User-agent: \*$/m);
+    expect(robots).toMatch(new RegExp(`^Sitemap: ${SITE}/sitemap-index\\.xml$`, 'm'));
+  });
+});
